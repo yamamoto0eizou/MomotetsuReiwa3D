@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>桃鉄 令和3D 〜日本全国ぷに鉄大作戦〜</title>
+  <meta name="description" content="ブラウザでそのまま遊べる3D日本全国鉄道すごろくゲーム『桃鉄 令和3D』。オンライン対戦やCPU対戦に対応し、全国の駅や空路・海路を巡って資産日本一を目指そう！">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="桃鉄 令和3D 〜日本全国ぷに鉄大作戦〜">
+  <meta property="og:description" content="ブラウザでそのまま遊べる3D日本全国鉄道すごろくゲーム。オンライン対戦やCPU対戦に対応！">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='%23ff7eb6'/><path d='M32 54 C14 48 8 28 20 17 C26 11 32 16 32 21 C32 16 38 11 44 17 C56 28 50 48 32 54 Z' fill='%23ffffff'/></svg>">
+  <link rel="stylesheet" href="css/style.css?v=2026.11.30.4">
+</head>
+<body>
+  <div id="app" class="theme-p0">
+    <!-- 3D Board Viewport -->
+    <div id="webgl-container">
+      <div id="webgl-fallback" class="hidden">
+        <div class="fallback-card">
+          <h2>3D表示を初期化できませんでした</h2>
+          <p>WebGLが有効なブラウザ（Chrome / Edge / Safari等）でお試しください。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 1. Title & Mode Select Screen (Live 3D Backdrop + Switch Left Pill Stack) -->
+    <section id="title-screen" class="screen-overlay">
+      <div id="title-bg-art" class="title-showcase-layer"></div>
+      <div class="title-layout">
+        <nav class="title-left-menu" aria-label="タイトルメニュー">
+          <button type="button" id="btn-mode-continue" class="title-pill pill-continue" data-title-idx="0" disabled>
+            <span class="pill-icon" data-svg-icon="hand" data-icon-color="#f4689c"></span>
+            <span class="pill-main">つづきから</span>
+          </button>
+
+          <button type="button" id="btn-mode-solo" class="title-pill pill-solo active" data-title-idx="1">
+            <span class="pill-icon" data-svg-icon="train" data-icon-color="#1d9bf0"></span>
+            <span class="pill-main">ひとりで桃鉄</span>
+          </button>
+
+          <button type="button" id="btn-mode-party" class="title-pill pill-party" data-title-idx="2">
+            <span class="pill-icon" data-svg-icon="party" data-icon-color="#ff2e6e"></span>
+            <span class="pill-main">みんなで桃鉄</span>
+          </button>
+
+          <button type="button" id="btn-mode-online" class="title-pill pill-online" data-title-idx="3">
+            <span class="pill-icon" data-svg-icon="globe" data-icon-color="#5d3fd3"></span>
+            <span class="pill-main">ネットで桃鉄</span>
+          </button>
+
+          <button type="button" id="btn-title-quality" class="title-pill pill-quality" data-title-idx="4">
+            <span class="pill-icon" data-svg-icon="gear" data-icon-color="#e89c00"></span>
+            <span class="pill-main">画質・設定</span>
+            <span id="title-quality-label" class="pill-quality-badge">超軽量</span>
+          </button>
+
+          <button type="button" id="btn-title-howto" class="title-pill pill-howto" data-title-idx="5">
+            <span class="pill-icon" data-svg-icon="loupe" data-icon-color="#1fb89e"></span>
+            <span class="pill-main">遊びかた</span>
+          </button>
+        </nav>
+
+        <div class="title-right-showcase">
+          <header class="title-logo-wrap">
+            <div class="title-ribbon">日本全国 3D鉄道ボードゲーム</div>
+            <h1 class="title-logo">
+              <span class="logo-momo">桃鉄</span>
+              <span class="logo-reiwa">令和3D</span>
+            </h1>
+            <p id="continue-summary" class="title-save-note">めざせ日本一の大社長！</p>
+          </header>
+
+          <div id="title-showcase-art" class="title-showcase-art" aria-hidden="true"></div>
+
+          <div class="title-bottom-cta">
+            <button type="button" id="btn-title-confirm" class="teal-pill-btn">
+              <span class="btn-svg-icon" data-svg-icon="button_a" data-icon-color="#ffffff"></span>
+              <span>けってい</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="title-version-bar" class="title-version-bar"><span id="title-version-text">v2026.11.30.4</span><button type="button" id="btn-check-update" class="btn-check-update">更新確認</button></div>
+    </section>
+
+    <!-- 2. Game Setup Screen -->
+    <section id="setup-screen" class="screen-overlay hidden">
+      <div class="setup-window cream-panel">
+        <header class="setup-header">
+          <h2 id="setup-title">ゲーム設定</h2>
+          <div class="setup-rule-bar">
+            <div class="rule-toggle-group" role="group" aria-label="ルール選択">
+              <button type="button" id="btn-rule-battle3" class="rule-pill active">3年決戦！</button>
+              <button type="button" id="btn-rule-classic" class="rule-pill">いつもの桃鉄</button>
+            </div>
+            <div class="player-count-group" role="group" aria-label="対戦人数">
+              <span class="years-label">対戦人数:</span>
+              <button type="button" class="count-pill" data-player-count="2">2人</button>
+              <button type="button" class="count-pill" data-player-count="3">3人</button>
+              <button type="button" class="count-pill active" data-player-count="4">4人</button>
+            </div>
+            <div id="years-picker" class="years-picker">
+              <span class="years-label">プレイ年数:</span>
+              <button type="button" id="btn-years-minus" class="step-btn" aria-label="年数を減らす">－</button>
+              <strong id="setup-years-value">3年</strong>
+              <button type="button" id="btn-years-plus" class="step-btn" aria-label="年数を増やす">＋</button>
+              <input type="range" id="setup-years-slider" min="1" max="100" value="3" aria-label="プレイ年数スライダー">
+            </div>
+            <button type="button" id="btn-setup-100x" class="rule-pill" aria-pressed="false" title="60年目以降解禁の100倍乗っ取りを最初から遊べるようにします">100倍乗っ取り: 60年目〜</button>
+          </div>
+        </header>
+
+        <div id="setup-players-grid" class="setup-players-grid"></div>
+
+        <footer class="setup-footer">
+          <button type="button" id="btn-setup-back" class="teal-pill-btn">
+            <span class="btn-svg-icon" data-svg-icon="button_b" data-icon-color="#ffffff"></span>
+            <span>もどる</span>
+          </button>
+          <div id="setup-rule-summary" class="setup-rule-summary"></div>
+          <button type="button" id="btn-setup-start" class="btn-start-cta">出発進行！</button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- 3. Online Passphrase Room Modal -->
+    <section id="online-modal" class="screen-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="online-modal-title">
+      <div class="cream-panel online-panel">
+        <header class="panel-header-bar online-header">
+          <h2 id="online-modal-title">ネットで桃鉄（合言葉ルーム）</h2>
+          <button type="button" id="btn-online-close" class="btn-close-x" aria-label="とじる">
+            <span data-svg-icon="close" data-svg-size="20" aria-hidden="true"></span>
+          </button>
+        </header>
+        <div id="online-body" class="online-body"></div>
+      </div>
+    </section>
+
+    <!-- 4. In-Game HUD Layer -->
+    <div id="hud-layer" class="hud-layer hidden">
+      <!-- Top Full-Width Translucent Glossy Turn-Colored Status Bar (Hidden during dice/moving!) -->
+      <header id="hud-top-stack" class="hud-top-stack">
+        <div id="president-capsule" class="top-status-bar">
+          <div class="bar-peach-cap" aria-hidden="true">
+            <div id="hud-peach-emblem" class="bar-peach-emblem"></div>
+          </div>
+          <div class="bar-info-grid">
+            <div class="bar-row-top">
+              <div class="bar-player-group">
+                <span id="hud-player-name" class="hud-player-name">ももたろ社長</span>
+                <span id="hud-location" class="hud-location-tag">東京</span>
+                <span id="hud-buffs" class="hud-buffs"></span>
+              </div>
+              <span id="hud-money" class="hud-money">1億円</span>
+            </div>
+            <div class="bar-divider"></div>
+            <div class="bar-row-bottom">
+              <div class="hud-goal-wrap">
+                <span id="hud-goal-name" class="hud-goal-name">宇都宮</span>
+                <span class="hud-made">まで</span>
+                <span id="hud-goal-dist-num" class="hud-goal-dist-num">9マス</span>
+              </div>
+              <span id="hud-year-label" class="hud-year-pill">1年目</span>
+            </div>
+          </div>
+          <div id="hud-month-badge" class="bar-month-huge"><span class="month-num">4</span><span class="month-unit">月</span></div>
+        </div>
+
+        <div class="hud-sub-badges">
+          <div id="hud-bomby-alert" class="bomby-alert hidden"></div>
+          <div id="hud-network-pill" class="network-pill hidden"></div>
+          <div id="hud-turn-banner" class="turn-status-pill hidden"></div>
+        </div>
+      </header>
+
+      <!-- Shared Top-Left Dice Roll Banner (Rolling / Moving) -->
+      <div id="hud-dice-banner" class="dice-roll-banner hidden" aria-live="polite"></div>
+
+      <!-- Top-Right Huge Remaining Steps + Destination Stack (Moving Mode) -->
+      <div id="hud-top-right-moving" class="hud-top-right-moving">
+        <div id="hud-steps-pill" class="steps-plate hidden">
+          <span id="steps-dice-icon" class="steps-dice-icon"></span>
+          <span id="steps-count-text">あと 0 マス</span>
+          <span id="steps-actor-tag" class="steps-actor-tag hidden"></span>
+        </div>
+
+        <div id="move-controls-panel" class="move-goal-banner hidden">
+          <span class="move-goal-cap-l" aria-hidden="true"></span>
+          <span class="move-goal-inner">
+            <span id="move-goal-name" class="move-goal-name">宇都宮</span>
+            <span class="hud-made">まで</span>
+            <span id="move-goal-dist-num" class="move-goal-dist-num">9マス</span>
+          </span>
+          <span class="move-goal-cap-r" aria-hidden="true"></span>
+        </div>
+      </div>
+
+      <!-- Bottom-Left Cream Command Menu (Idle) -->
+      <div id="hud-command-wrap" class="hud-bottom-left">
+        <div id="cmd-spectator-badge" class="cmd-spectator-badge hidden"></div>
+        <div id="command-menu" class="command-menu cream-panel">
+          <button type="button" class="cmd-item active" data-cmd="roll">
+            <span class="cmd-peach" data-peach-cursor="1"></span>
+            <span class="cmd-label">サイコロ</span>
+          </button>
+          <button type="button" class="cmd-item" data-cmd="cards">
+            <span class="cmd-peach" data-peach-cursor="1"></span>
+            <span class="cmd-label">カード</span>
+            <span id="cmd-card-count" class="cmd-count">0/8</span>
+          </button>
+          <button type="button" class="cmd-item" data-cmd="company">
+            <span class="cmd-peach" data-peach-cursor="1"></span>
+            <span class="cmd-label">会社情報</span>
+          </button>
+          <button type="button" class="cmd-item" data-cmd="other">
+            <span class="cmd-peach" data-peach-cursor="1"></span>
+            <span class="cmd-label">その他</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Reachable 3D On-Screen Pins & Off-Screen Compasses (いけるかな ON) -->
+      <div id="reachable-markers-layer" class="reachable-markers-layer hidden" aria-hidden="true"></div>
+
+      <!-- Right-Side Reachable Stations Panel (いけるかな ON) -->
+      <aside id="reachable-panel" class="reachable-panel cream-panel hidden" aria-label="いけるかな候補一覧">
+        <header class="reachable-header">
+          <span>いけるかな 候補</span>
+          <span id="reachable-count-badge" class="tag-pill">0件</span>
+        </header>
+        <div id="reachable-context-bar" class="reachable-context-bar"></div>
+        <div id="reachable-list" class="reachable-list"></div>
+      </aside>
+
+      <!-- Persistent Bottom-Right Menu Button (Always visible offline & online) -->
+      <div id="hud-persistent-menu" class="hud-persistent-menu">
+        <button type="button" id="guide-btn-menu" class="teal-pill-btn hud-teal-pill">
+          <span class="btn-svg-icon" data-svg-icon="button_y" data-icon-color="#ffffff"></span>
+          <span>メニュー</span>
+        </button>
+      </div>
+
+      <!-- Bottom-Right Switch Teal Pills (Idle Mode) -->
+      <div id="hud-guides-idle" class="hud-bottom-right">
+        <button type="button" id="guide-btn-magnifier" class="teal-pill-btn hud-teal-pill">
+          <span class="btn-svg-icon" data-svg-icon="loupe" data-icon-color="#ffffff"></span>
+          <span>虫メガネ</span>
+        </button>
+        <button type="button" id="guide-btn-overview" class="teal-pill-btn hud-teal-pill">
+          <span class="btn-svg-icon" data-svg-icon="plus" data-icon-color="#ffffff"></span>
+          <span>全体マップ</span>
+        </button>
+      </div>
+
+      <!-- Bottom Full Bar of 4 Switch Teal Buttons (Moving Mode) -->
+      <div id="hud-guides-moving" class="hud-moving-bar hidden">
+        <button type="button" id="move-btn-other" class="teal-pill-btn hud-teal-pill">
+          <span class="btn-svg-icon" data-svg-icon="button_y" data-icon-color="#ffffff"></span>
+          <span>その他</span>
+        </button>
+        <button type="button" id="move-btn-reachable" class="teal-pill-btn hud-teal-pill">
+          <span class="btn-svg-icon" data-svg-icon="button_x" data-icon-color="#ffffff"></span>
+          <span>いけるかな</span>
+        </button>
+        <button type="button" id="move-btn-overview" class="teal-pill-btn hud-teal-pill">
+          <span class="btn-svg-icon" data-svg-icon="plus" data-icon-color="#ffffff"></span>
+          <span>全体マップ</span>
+        </button>
+        <button type="button" id="move-btn-shortest" class="teal-pill-btn hud-teal-pill" aria-pressed="false">
+          <span class="btn-svg-icon" data-svg-icon="button_r" data-icon-color="#ffffff"></span>
+          <span>最短ルート</span>
+        </button>
+      </div>
+
+      <!-- Left-Edge Collapsible Room Chat Drawer -->
+      <aside id="chat-drawer-wrap" class="chat-drawer-wrap" aria-label="ルームチャット">
+        <button type="button" id="chat-toggle-btn" class="chat-toggle-btn" aria-expanded="false" aria-controls="chat-drawer">
+          <span class="chat-toggle-label">チャット</span>
+          <span id="chat-toggle-arrow" class="chat-toggle-arrow" aria-hidden="true">&gt;</span>
+          <span id="chat-unread-badge" class="chat-unread-badge hidden">0</span>
+        </button>
+        <section id="chat-drawer" class="chat-drawer cream-panel hidden" aria-hidden="true">
+          <header class="chat-drawer-header">
+            <div class="chat-header-info">
+              <span class="chat-header-title">ルームチャット</span>
+              <span id="chat-room-label" class="chat-room-label">ルーム待機中</span>
+            </div>
+            <button type="button" id="chat-close-btn" class="chat-close-btn" aria-label="チャットを閉じる">&lt;</button>
+          </header>
+          <div id="chat-messages" class="chat-messages" aria-live="polite">
+            <div class="chat-empty">メッセージはまだありません</div>
+          </div>
+          <form id="chat-form" class="chat-form" autocomplete="off">
+            <input type="text" id="chat-input" class="chat-input" maxlength="120" placeholder="チャットを入力…" aria-label="チャットメッセージ入力">
+            <button type="submit" id="chat-send-btn" class="chat-send-btn">送信</button>
+          </form>
+        </section>
+      </aside>
+    </div>
+
+    <!-- 5. Magnifier Mode Overlay -->
+    <div id="magnifier-overlay" class="magnifier-overlay hidden">
+      <div class="magnifier-reticle" aria-hidden="true">
+        <div class="loupe-ring"></div>
+        <div class="loupe-handle"></div>
+      </div>
+
+      <div id="magnifier-station-popup" class="magnifier-popup cream-panel">
+        <div class="magnifier-empty">駅やマスにカーソルを合わせてください（ドラッグ / 矢印キー）</div>
+      </div>
+
+      <button type="button" id="btn-magnifier-cancel" class="teal-pill-btn mag-btn-left">
+        <span class="btn-svg-icon" data-svg-icon="button_b" data-icon-color="#ffffff"></span>
+        <span>やめる</span>
+      </button>
+      <button type="button" id="btn-magnifier-confirm" class="teal-pill-btn mag-btn-right hidden" aria-hidden="true">
+        <span class="btn-svg-icon" data-svg-icon="button_a" data-icon-color="#ffffff"></span>
+        <span>けってい</span>
+      </button>
+    </div>
+
+    <!-- 6. Overview Mode Overlay (添付5・6枚目準拠) -->
+    <div id="overview-overlay" class="overview-overlay hidden" role="dialog" aria-modal="true" aria-label="全国全体マップ">
+      <canvas id="overview-map-canvas" class="overview-map-canvas"></canvas>
+      <div id="overview-markers-layer" class="overview-markers-layer" aria-hidden="true"></div>
+
+      <!-- 左上: 濃紺白太枠・社長距離表 -->
+      <div id="ov-dist-board" class="ov-dist-board" aria-label="目的地までの距離一覧"></div>
+
+      <!-- 右上: ピンク目的地カード -->
+      <div id="ov-goal-card" class="ov-goal-card">
+        <div class="ov-goal-label">目的地</div>
+        <div id="overview-goal-text" class="ov-goal-name">--</div>
+      </div>
+
+      <!-- 便利駅一覧ドロワー -->
+      <div id="ov-special-drawer" class="ov-special-drawer hidden" aria-label="便利駅一覧">
+        <div class="ov-special-head">
+          <span>便利駅一覧</span>
+          <button type="button" id="btn-ov-special-close" class="ov-special-close" aria-label="閉じる">×</button>
+        </div>
+        <div id="ov-special-list" class="ov-special-list"></div>
+      </div>
+
+      <!-- 左下「もどる」 + 移動パッド / 右下「便利駅一覧」「縮小」「リセット」「拡大」 -->
+      <button type="button" id="btn-overview-exit" class="teal-pill-btn ov-btn-left">
+        <span class="btn-svg-icon" data-svg-icon="button_b" data-icon-color="#ffffff"></span>
+        <span>もどる</span>
+      </button>
+      <div id="ov-pan-pad" class="ov-pan-pad" aria-label="全体マップ移動">
+        <button type="button" class="ov-pan-btn ov-pan-up" data-ov-pan="up" aria-label="北へ移動">▲</button>
+        <button type="button" class="ov-pan-btn ov-pan-left" data-ov-pan="left" aria-label="西へ移動">◀</button>
+        <button type="button" class="ov-pan-btn ov-pan-right" data-ov-pan="right" aria-label="東へ移動">▶</button>
+        <button type="button" class="ov-pan-btn ov-pan-down" data-ov-pan="down" aria-label="南へ移動">▼</button>
+      </div>
+      <div class="ov-btn-right-group">
+        <button type="button" id="btn-ov-special" class="teal-pill-btn">
+          <span class="btn-svg-icon" data-svg-icon="button_y" data-icon-color="#ffffff"></span>
+          <span>便利駅一覧</span>
+        </button>
+        <button type="button" id="btn-ov-zoom-out" class="teal-pill-btn ov-zoom-btn" aria-label="全体マップを縮小">
+          <span>− 縮小</span>
+        </button>
+        <button type="button" id="btn-ov-zoom" class="teal-pill-btn ov-zoom-btn" aria-label="倍率リセット">
+          <span id="ov-zoom-label">100%</span>
+        </button>
+        <button type="button" id="btn-ov-zoom-in" class="teal-pill-btn ov-zoom-btn" aria-label="全体マップを拡大">
+          <span>＋ 拡大</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 7. Dynamic Modal Layer -->
+    <div id="modal-layer" class="modal-layer hidden" role="dialog" aria-modal="true">
+      <div id="modal-box" class="modal-box cream-panel"></div>
+    </div>
+
+    <!-- 8. Railway-Framed 2D Cut-in & Frosted Glass Event Message Overlay -->
+    <div id="cutin-layer" class="cutin-layer hidden">
+      <div id="cutin-frame" class="cutin-stack"></div>
+    </div>
+
+    <!-- 8b. Non-modal Widgets: Center-Bottom Message Window + Capsule Drum Roulette -->
+    <div id="widget-layer" class="widget-layer">
+      <div id="roulette-layer" class="roulette-layer hidden" data-kind="">
+        <div class="roulette-stage">
+          <div id="roulette-tab" class="roulette-tab"><span id="roulette-tab-label" class="roulette-tab-label"></span><span id="roulette-tab-actor" class="roulette-tab-actor hidden"></span></div>
+          <div id="roulette-capsule" class="roulette-capsule" aria-hidden="true">
+            <div id="roulette-window" class="roulette-window">
+              <div id="roulette-band" class="roulette-band"></div>
+              <div id="roulette-reel" class="roulette-reel"></div>
+            </div>
+          </div>
+          <div id="roulette-hint" class="roulette-hint hidden"></div>
+        </div>
+        <button type="button" id="btn-roulette-stop" class="teal-pill-btn roulette-stop-btn hidden" aria-label="けってい（Enterキー）">
+          <span class="btn-svg-icon" data-svg-icon="button_a" data-icon-color="#ffffff"></span>
+          <span>[ENTER] けってい</span>
+        </button>
+        <div id="roulette-live" class="sr-only" role="status" aria-live="polite"></div>
+      </div>
+
+      <div id="message-layer" class="message-layer hidden" role="status" aria-live="polite">
+        <button type="button" id="message-window" class="message-window bottom-message-box">
+          <span id="message-speaker" class="message-speaker hidden"></span>
+          <span id="message-text" class="message-text"></span>
+          <span class="message-next" aria-hidden="true"><svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true" focusable="false"><path d="M3.5 6.5 H20.5 L12 19.5 Z" fill="#1d7ff2" stroke="#0c2654" stroke-width="2.2" stroke-linejoin="round"/></svg></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 8c. Month Transition Blackout + Big Seasonal Banner -->
+    <div id="month-curtain" class="month-curtain hidden" aria-hidden="true"></div>
+    <div id="month-banner-layer" class="month-banner-layer hidden" aria-hidden="true">
+      <div class="autosave-pill">オートセーブ中…</div>
+      <div id="month-banner-center" class="month-banner-center"></div>
+    </div>
+
+    <!-- 8d. Big Center Character Entrance Overlay -->
+    <div id="char-entrance-layer" class="char-entrance-layer hidden">
+      <div id="char-entrance-card" class="char-entrance-card"></div>
+    </div>
+
+    <!-- 8e. Property Station 3-Choice Command Overlay (Switch Momotetsu Style) -->
+    <div id="prop-station-layer" class="prop-station-layer hidden" role="dialog" aria-modal="true" aria-labelledby="prop-station-badge">
+      <div class="prop-station-top-row">
+        <div id="prop-station-badge" class="prop-station-badge">物件駅　〇〇</div>
+        <div id="prop-station-spectator" class="prop-station-spectator hidden"></div>
+      </div>
+      <div id="prop-station-menu" class="prop-station-menu command-menu cream-panel">
+        <button type="button" class="cmd-item active" data-prop-cmd="buy" data-prop-idx="0">
+          <span class="cmd-peach" data-peach-cursor="1"></span>
+          <span class="cmd-label">買う</span>
+        </button>
+        <button type="button" class="cmd-item" data-prop-cmd="sell" data-prop-idx="1">
+          <span class="cmd-peach" data-peach-cursor="1"></span>
+          <span class="cmd-label">売る</span>
+        </button>
+        <button type="button" class="cmd-item" data-prop-cmd="card" data-prop-idx="2">
+          <span class="cmd-peach" data-peach-cursor="1"></span>
+          <span class="cmd-label">カード</span>
+        </button>
+        <button type="button" class="cmd-item" data-prop-cmd="quit" data-prop-idx="3">
+          <span class="cmd-peach" data-peach-cursor="1"></span>
+          <span class="cmd-label">やめる</span>
+        </button>
+      </div>
+      <div class="prop-station-desc-wrap">
+        <div id="prop-station-desc-box" class="bottom-message-box prop-station-desc-box">
+          <span id="prop-station-speaker" class="message-speaker"></span>
+          <span id="prop-station-desc-text" class="message-text">物件駅に出ている物件を買うためのコマンドです！</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 9. March Settlement Screen -->
+    <section id="settlement-screen" class="screen-overlay hidden">
+      <div id="settlement-bg-art" class="bg-svg-layer"></div>
+      <div id="settlement-content" class="settlement-content"></div>
+    </section>
+
+    <!-- 10. Game Over Podium Screen -->
+    <section id="gameover-screen" class="screen-overlay hidden">
+      <div id="gameover-bg-art" class="bg-svg-layer"></div>
+      <div id="gameover-content" class="gameover-content"></div>
+    </section>
+
+    <!-- Impact VFX Overlay Layers (Backdrop behind portraits + Telop/Flash cleanly layered) -->
+    <div id="vfx-layer" class="vfx-layer hidden" aria-hidden="true">
+      <div id="vfx-dim" class="vfx-dim"></div>
+      <div id="vfx-speedlines" class="vfx-speedlines"></div>
+      <div id="vfx-particles" class="vfx-particles"></div>
+    </div>
+    <div id="vfx-telop-layer" class="vfx-telop-layer hidden" aria-hidden="true">
+      <div id="vfx-flash" class="vfx-flash"></div>
+      <div id="vfx-telop-wrap" class="vfx-telop-wrap">
+        <div id="vfx-telop-main" class="vfx-telop-main"></div>
+        <div id="vfx-telop-sub" class="vfx-telop-sub"></div>
+      </div>
+    </div>
+
+    <!-- Transient Toast Notifications -->
+    <div id="toast-container" class="toast-container" aria-live="polite"></div>
+    <dialog id="update-banner" aria-labelledby="update-release-title" aria-describedby="update-release-version">
+      <h2 id="update-release-title">新しいバージョンがあります</h2>
+      <p id="update-release-version"></p>
+      <p id="update-release-notes" hidden></p>
+      <p id="update-progress-text" hidden></p>
+      <div class="update-banner-actions">
+        <button type="button" id="btn-update-local">ローカルフォルダを上書き更新</button>
+        <button type="button" id="btn-update-now" autofocus>オンライン最新版で開く（セーブ引継ぎ）</button>
+        <button type="button" id="btn-update-cancel">あとで</button>
+      </div>
+    </dialog>
+  </div>
+
+  <!-- Scripts loaded in exact dependency order (No ES modules, works via file:// and http://) -->
+  <script src="vendor/three.min.js"></script>
+  <script src="vendor/GLTFLoader.js"></script>
+  <script src="assets/models/models_bundle.js"></script>
+  <script src="vendor/peerjs.min.js"></script>
+  <script src="js/config.js?v=2026.11.30.4"></script>
+  <script src="js/map_data.js?v=2026.11.30.4"></script>
+  <script src="js/cards_events_data.js?v=2026.11.30.4"></script>
+  <script src="js/illustrations.js?v=2026.11.30.4"></script>
+  <script src="js/network.js?v=2026.11.30.4"></script>
+  <script src="js/engine.js?v=2026.11.30.4"></script>
+  <script src="js/ai.js?v=2026.11.30.4"></script>
+  <script src="js/map_decor_sprites.js?v=2026.11.30.4"></script>
+  <script src="js/renderer3d.js?v=2026.11.30.4"></script>
+  <script src="js/event-stage.js?v=2026.11.30.4"></script>
+  <script src="js/ui.js?v=2026.11.30.4"></script>
+  <script src="js/updater.js?v=2026.11.30.4"></script>
+  <script src="js/main.js?v=2026.11.30.4"></script>
+</body>
+</html>
