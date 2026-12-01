@@ -5190,7 +5190,7 @@
     var targetPlayer = (resolvedIdx >= 0 && stPlayers[resolvedIdx]) ? stPlayers[resolvedIdx] : null;
     if (btn) {
       if (targetPlayer) {
-        btn.dataset.playerColor = String(resolvedIdx % 4);
+        btn.dataset.playerColor = String(((resolvedIdx % 8) + 8) % 8);
       } else {
         delete btn.dataset.playerColor;
       }
