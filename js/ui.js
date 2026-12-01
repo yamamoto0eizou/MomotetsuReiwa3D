@@ -3729,14 +3729,25 @@
       if (cards.length === 0) {
         rowsHtml = '<div style="padding:18px;text-align:center;font-weight:800;color:#6b5847;">カードを1枚も持っていません。</div>';
       } else {
+        var hasDubbingCopyCandidate = false;
+        for (var dck = 0; dck < cards.length; dck++) {
+          var dcInst = cards[dck];
+          if (!dcInst || dcInst.id === 'dubbing') continue;
+          var dcDef = (Momo.ContentData && Momo.ContentData.CARDS_BY_ID && Momo.ContentData.CARDS_BY_ID[dcInst.id]) || {};
+          if (!dcDef.isDevil && dcDef.category !== 'devil' && dcDef.keepable !== false) {
+            hasDubbingCopyCandidate = true;
+            break;
+          }
+        }
         for (var i = 0; i < cards.length; i++) {
           var inst = cards[i];
           if (excludeUid && inst.uid === excludeUid) continue;
           var def = (Momo.ContentData && Momo.ContentData.CARDS_BY_ID && Momo.ContentData.CARDS_BY_ID[inst.id]) || {};
           var isPassive = !!(def.isDevil || (def.passive && def.id !== 'tora'));
+          var isDubbingAlone = (def.id === 'dubbing' && !hasDubbingCopyCandidate);
           var isDisabled = discardMode
             ? !!(def.isDevil || def.keepable === false)
-            : (isPassive || (opts.disabledCardUids && opts.disabledCardUids.indexOf(inst.uid) >= 0) || (opts.disableMove && def.category === 'move') || (opts.onlyPropertyCards && (def.category !== 'property' || def.id === 'bukken_tobi')));
+            : (isPassive || isDubbingAlone || (opts.disabledCardUids && opts.disabledCardUids.indexOf(inst.uid) >= 0) || (opts.disableMove && def.category === 'move') || (opts.onlyPropertyCards && (def.category !== 'property' || def.id === 'bukken_tobi')));
           var usesLeft = typeof inst.usesLeft === 'number' ? inst.usesLeft : (def.uses || 1);
           var usesBadge = (def.uses > 1 || def.isShuyu) ? ('残り' + usesLeft + '回') : '';
           rowsHtml +=

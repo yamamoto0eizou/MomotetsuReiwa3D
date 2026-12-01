@@ -119,13 +119,14 @@
     return idx;
   }
 
-  function createCardInstance(cardId) {
+  function createCardInstance(cardId, forcedUidOpt) {
     var content = getContent();
     var cardsById = content.CARDS_BY_ID || {};
     var def = cardsById[cardId];
     if (!def) return null;
+    var customUid = (typeof forcedUidOpt === 'string' && forcedUidOpt.trim()) ? forcedUidOpt.trim() : '';
     return {
-      uid: uid('card'),
+      uid: customUid || uid('card'),
       id: def.id,
       usesLeft: typeof def.uses === 'number' ? def.uses : 1
     };
@@ -3063,7 +3064,7 @@
     };
   };
 
-  Engine.prototype.buyCardFromShop = function (playerIdx, cardId, replaceUidOpt) {
+  Engine.prototype.buyCardFromShop = function (playerIdx, cardId, replaceUidOpt, forcedUidOpt) {
     if (!this.state) return { ok: false, reason: 'ゲームが開始されていません', error: 'ゲームが開始されていません' };
     var p = this.state.players[playerIdx];
     var def = getCardDef(cardId);
@@ -3094,7 +3095,7 @@
     }
 
     p.money -= cost;
-    var inst = createCardInstance(def.id);
+    var inst = createCardInstance(def.id, forcedUidOpt);
     p.cards.push(inst);
     this._syncPlayerFlags(p);
 
@@ -3238,9 +3239,21 @@
         return { ok: false, reason: stBlockMsg, error: stBlockMsg };
       }
     }
-    if (def.id === 'dubbing' && p.cards.length < 2) {
-      var dubMsg = 'ダビングできる他のカードがありません。';
-      return { ok: false, reason: dubMsg, error: dubMsg };
+    if (def.id === 'dubbing') {
+      var hasCopyTarget = false;
+      for (var di = 0; di < p.cards.length; di++) {
+        var dc = p.cards[di];
+        if (!dc || dc.uid === cardUid) continue;
+        var dcDef = getCardDef(dc);
+        if (!dcDef || (!dcDef.isDevil && dcDef.category !== 'devil' && dcDef.keepable !== false)) {
+          hasCopyTarget = true;
+          break;
+        }
+      }
+      if (!hasCopyTarget) {
+        var dubMsg = 'ダビングできる他のカードがありません。';
+        return { ok: false, reason: dubMsg, error: dubMsg };
+      }
     }
     return {
       ok: true,
@@ -4076,11 +4089,17 @@
         }
       }
       if (!copySource && p.cards.length > 0) {
-        copySource = p.cards.slice().sort(function (a, b) {
-          var da = getCardDef(a);
-          var db = getCardDef(b);
-          return ((db && db.rarity) || 0) - ((da && da.rarity) || 0);
-        })[0];
+        var copyPool = p.cards.filter(function (c) {
+          var cd = getCardDef(c);
+          return !cd || (!cd.isDevil && cd.category !== 'devil' && cd.keepable !== false);
+        });
+        if (copyPool.length > 0) {
+          copySource = copyPool.sort(function (a, b) {
+            var da = getCardDef(a);
+            var db = getCardDef(b);
+            return ((db && db.rarity) || 0) - ((da && da.rarity) || 0);
+          })[0];
+        }
       }
       if (!copySource) {
         return { ok: true, effectType: 'dubbing', cardId: def.id, cardName: def.name, message: '複製できるカードがありませんでした。', events: events };

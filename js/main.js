@@ -4538,7 +4538,7 @@
           }
           this._broadcastState({ event: 'prop_card_used', message: (uProp && (uProp.message || uProp.cardName)) || '' });
         } else if (act.type === 'buy_card') {
-          this.engine.buyCardFromShop(guestIdx, act.cardId, act.replaceUid);
+          this.engine.buyCardFromShop(guestIdx, act.cardId, act.replaceUid, act.cardUid || null);
           this._syncVisuals(false);
           this._broadcastState({ event: 'shop_updated' });
         } else if (act.type === 'fly_airport') {
@@ -6806,7 +6806,15 @@
       evt.state.phase === 'moving' &&
       evt.state.pendingSteps > 0
     );
-    if (!keepOptimistic) {
+    var staleCardModalSync = !!(
+      (incomingPre.event === 'shop_updated' || incomingPre.event === 'card_sold' || incomingPre.event === 'card_bank_updated') &&
+      this._activeMirrorSpec &&
+      this._activeMirrorSpec.actorIdx === this._localSlotIdx &&
+      (this._activeMirrorSpec.kind === 'card_shop' || this._activeMirrorSpec.kind === 'card_sell' || this._activeMirrorSpec.kind === 'card_bank') &&
+      this._guestActionSeq > 0 &&
+      (!incomingPre.ack || (incomingPre.ack[this._localSlotIdx] || 0) < this._guestActionSeq)
+    );
+    if (!keepOptimistic && !staleCardModalSync) {
       if (hasRemoteSideEffect || hostAhead || incomingPre.rejectedSlot === this._localSlotIdx || incomingPre.event === 'turn_start' || evt.state.pendingSteps <= 0 || evt.state.phase !== 'moving') {
         this._guestOptimisticQueue = [];
         this._queuedGuestMoveInput = null;
@@ -7081,7 +7089,7 @@
             buyCardFromShop: function (idx, cardId, repUid) {
               var r = self.engine.buyCardFromShop(idx, cardId, repUid);
               if (r && r.ok && self.netAdapter) {
-                self._sendGuestAction({ type: 'buy_card', cardId: cardId, replaceUid: repUid || null });
+                self._sendGuestAction({ type: 'buy_card', cardId: cardId, replaceUid: repUid || null, cardUid: r.card ? r.card.uid : null });
               }
               return r;
             }
@@ -7132,7 +7140,7 @@
               if (rep && rep.cardUid) {
                 var bRes = self.engine.buyCardFromShop(pIdx, res.buyCardId, rep.cardUid);
                 if (bRes && bRes.ok && self.netAdapter) {
-                  self._sendGuestAction({ type: 'buy_card', cardId: res.buyCardId, replaceUid: rep.cardUid });
+                  self._sendGuestAction({ type: 'buy_card', cardId: res.buyCardId, replaceUid: rep.cardUid, cardUid: bRes.card ? bRes.card.uid : null });
                 }
               }
             }
