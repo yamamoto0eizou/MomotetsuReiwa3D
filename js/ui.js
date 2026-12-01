@@ -1617,8 +1617,11 @@
     var contModalBtn = $('btn-online-continue-modal');
     if (contModalBtn && this._onlineContinueInfo) {
       contModalBtn.onclick = function () {
-        if (typeof self._onlineContinueInfo.onClick === 'function') self._onlineContinueInfo.onClick();
-        else if (st.callbacks && typeof st.callbacks.onOnlineContinue === 'function') st.callbacks.onOnlineContinue();
+        if (nameIn) st.playerName = nameIn.value;
+        if (passIn) st.passphrase = passIn.value;
+        if (pubCb) st.isPublic = !!pubCb.checked;
+        if (st.callbacks && typeof st.callbacks.onOnlineContinue === 'function') st.callbacks.onOnlineContinue();
+        else if (typeof self._onlineContinueInfo.onClick === 'function') self._onlineContinueInfo.onClick();
       };
     }
 

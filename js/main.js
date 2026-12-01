@@ -1282,6 +1282,9 @@
         },
         slots: slots
       };
+      if (self._isOnlineHost && self.netAdapter && typeof self.netAdapter.setMaxPlayers === 'function') {
+        self.netAdapter.setMaxPlayers(slots.length || 4);
+      }
       if (self._isOnlineHost && roomPublic && announcedRoomId && Momo.Network && Momo.Network.RoomDirectory) {
         Momo.Network.RoomDirectory.updateAnnouncement({
           roomId: announcedRoomId,
@@ -1449,6 +1452,15 @@
       if (!evt) return;
       if (evt.type === 'room_created') {
         announcedRoomId = evt.roomId || '';
+        var uiSt = (Momo.UI && Momo.UI._onlineState) || {};
+        var mode = uiSt.mode === 'classic' ? 'classic' : 'battle3';
+        var csNow = self._onlineContinueState;
+        var annMaxP = (csNow && csNow.continueMode && Array.isArray(csNow.slots) && csNow.slots.length >= 2)
+          ? Math.max(2, Math.min(getMaxPlayers(), csNow.slots.length))
+          : Math.max(2, Math.min(getMaxPlayers(), parseInt(uiSt.playerCount, 10) || 4));
+        if (self.netAdapter && typeof self.netAdapter.setMaxPlayers === 'function') {
+          self.netAdapter.setMaxPlayers(annMaxP);
+        }
         Momo.UI.updateOnlineLobby({
           connected: true,
           isHost: true,
@@ -1457,12 +1469,6 @@
           statusText: 'ルームを作成しました！同じ合言葉を友達に教えるか公開リストから参加できます。'
         });
         if (roomPublic && announcedRoomId && Momo.Network && Momo.Network.RoomDirectory) {
-          var uiSt = (Momo.UI && Momo.UI._onlineState) || {};
-          var mode = uiSt.mode === 'classic' ? 'classic' : 'battle3';
-          var csNow = self._onlineContinueState;
-          var annMaxP = (csNow && csNow.continueMode && Array.isArray(csNow.slots) && csNow.slots.length >= 2)
-            ? Math.max(2, Math.min(getMaxPlayers(), csNow.slots.length))
-            : Math.max(2, Math.min(getMaxPlayers(), parseInt(uiSt.playerCount, 10) || 4));
           Momo.Network.RoomDirectory.announceRoom({
             roomId: announcedRoomId,
             passphrase: roomPassphrase,
@@ -1476,13 +1482,15 @@
         }
       } else if (evt.type === 'joined') {
         maybeCheckPeerVersion(evt);
-        Momo.UI.updateOnlineLobby({
+        var joinedPatch = {
           connected: true,
           isHost: false,
           members: evt.members || [],
           myPeerId: evt.peerId || '',
           statusText: '入室しました！ホストがゲームを開始するのを待っています…'
-        });
+        };
+        if (evt.assignedName) joinedPatch.playerName = evt.assignedName;
+        Momo.UI.updateOnlineLobby(joinedPatch);
       } else if (evt.type === 'lobby_update' || evt.type === 'member_joined' || evt.type === 'member_left') {
         maybeCheckPeerVersion(evt);
         Momo.UI.updateOnlineLobby({ members: evt.members || [] });
@@ -1950,6 +1958,9 @@
             }
           }
         }
+        if (typeof self.netAdapter.setMaxPlayers === 'function' && stCont && Array.isArray(stCont.players)) {
+          self.netAdapter.setMaxPlayers(stCont.players.length);
+        }
         self._onlineMode = true;
         self._isOnlineHost = true;
         self._localSlotIdx = hostSlotIdx;
@@ -1975,6 +1986,9 @@
         var mode = cfg.mode === 'classic' ? 'classic' : 'battle3';
         var years = mode === 'battle3' ? 3 : (cfg.years || 10);
         var pCount = Math.max(2, Math.min(maxP, parseInt(cfg.playerCount, 10) || 4));
+        if (self.netAdapter && typeof self.netAdapter.setMaxPlayers === 'function') {
+          self.netAdapter.setMaxPlayers(pCount);
+        }
         if (roomPublic && announcedRoomId && Momo.Network && Momo.Network.RoomDirectory) {
           Momo.Network.RoomDirectory.updateAnnouncement({
             roomId: announcedRoomId,
@@ -2006,6 +2020,9 @@
         var maxP = getMaxPlayers();
         var targetCount = Math.max(2, Math.min(maxP, parseInt(cfg.playerCount, 10) || 4), maxSlot + 1);
         targetCount = Math.min(maxP, targetCount);
+        if (typeof self.netAdapter.setMaxPlayers === 'function') {
+          self.netAdapter.setMaxPlayers(targetCount);
+        }
         var cpuDefaults = ['mameoni', 'akaoni', 'gaki', 'enma', 'mameoni', 'akaoni', 'gaki', 'enma'];
         var players = [];
         for (var s = 0; s < targetCount; s++) {
@@ -2511,6 +2528,10 @@
       } else if (act === 'hero_select') {
         var stH = self.engine.getState();
         var hIdx = self._onlineMode ? self._localSlotIdx : (stH ? stH.currentPlayerIdx : 0);
+        if (hIdx < 0) {
+          Momo.UI.showToast('観戦中のため選択できません');
+          return;
+        }
         if (typeof Momo.UI.openHeroSelectModal === 'function') {
           Momo.UI.openHeroSelectModal(self.engine, hIdx).then(function (pickedHeroId) {
             if (!pickedHeroId) return;
@@ -6136,6 +6157,26 @@
       return;
     }
 
+    // resync / resumed のときは滞留キューやオーバーレイを即解除して正規状態を即時反映（デッドロック防止）
+    if (payload.type === 'STATE_SYNC' && payload.meta && (payload.meta.event === 'resync' || payload.meta.event === 'resumed')) {
+      if (typeof Momo.UI.isMessageOpen === 'function' && Momo.UI.isMessageOpen()) Momo.UI.hideMessage();
+      if (typeof Momo.UI.isCutinOpen === 'function' && Momo.UI.isCutinOpen()) Momo.UI.dismissCutin();
+      if (typeof Momo.UI.isGoalNewsOpen === 'function' && Momo.UI.isGoalNewsOpen()) Momo.UI.dismissGoalNewsRoulette();
+      if (typeof Momo.UI.dismissGoal16Roulette === 'function') Momo.UI.dismissGoal16Roulette();
+      if (typeof Momo.UI.isRouletteOpen === 'function' && Momo.UI.isRouletteOpen() && typeof Momo.UI.hideRoulette === 'function') {
+        Momo.UI.hideRoulette();
+      }
+      if (typeof Momo.UI.hideCharEntrance === 'function') Momo.UI.hideCharEntrance();
+      if (typeof Momo.UI.hideMonthTransitionBanner === 'function') Momo.UI.hideMonthTransitionBanner();
+      this._guestAnimActive = false;
+      this._currentGuestRouletteId = null;
+      this._guestEventQueue = Promise.resolve();
+      if (payload.state) {
+        this._onGuestStateSync({ state: payload.state, meta: payload.meta, fromGameEvent: true });
+      }
+      return;
+    }
+
     this._guestEventQueue = this._guestEventQueue.then(function () {
       return self._handleGuestGameEvent(payload);
     }).catch(function () {
@@ -6193,13 +6234,17 @@
         });
       }
       if (diceTotal > 0) {
+        if (stDice) {
+          stDice.phase = 'moving';
+          stDice.pendingSteps = diceTotal;
+          stDice.lastDiceValues = diceVals.slice();
+          stDice.currentPlayerIdx = payload.playerIdx;
+        }
         if (payload.playerIdx === this._localSlotIdx) {
-          var curStAfterDice = this.engine.getState();
-          if (curStAfterDice && curStAfterDice.phase === 'moving' && curStAfterDice.currentPlayerIdx === this._localSlotIdx) {
-            this._refreshGuestTurnUI({ event: 'moving' });
-          } else {
-            Momo.UI.setTurnControlMode('moving', { remainingSteps: diceTotal });
-          }
+          this._guestActionLock = false;
+          this._awaitingActionSeq = 0;
+          clearTimeout(this._actionWatchdog);
+          this._refreshGuestTurnUI({ event: 'moving', forceArrows: true });
         } else {
           Momo.UI.setTurnControlMode('busy', {
             remainingSteps: diceTotal,
@@ -6635,17 +6680,33 @@
       this._reachableVisible = false;
     }
     var incomingPre = evt.meta || {};
+    var curStPre = this.engine.getState();
+    var stepMetaPre = incomingPre.step || {};
+    var hasRemoteSideEffect = !!(
+      stepMetaPre.bombyTransferred ||
+      stepMetaPre.bombyReverted ||
+      (Array.isArray(stepMetaPre.events) && stepMetaPre.events.length > 0) ||
+      (Array.isArray(stepMetaPre.destroyEvents) && stepMetaPre.destroyEvents.length > 0)
+    );
+    var behindLocalPending = !!(
+      curStPre &&
+      typeof evt.state.pendingSteps === 'number' &&
+      typeof curStPre.pendingSteps === 'number' &&
+      evt.state.pendingSteps < curStPre.pendingSteps
+    );
     var keepOptimistic = !!(
       this._guestOptimisticQueue &&
       this._guestOptimisticQueue.length > 0 &&
       incomingPre.event === 'step' &&
+      !hasRemoteSideEffect &&
+      !behindLocalPending &&
       incomingPre.rejectedSlot !== this._localSlotIdx &&
       evt.state.currentPlayerIdx === this._localSlotIdx &&
       evt.state.phase === 'moving' &&
       evt.state.pendingSteps > 0
     );
     if (!keepOptimistic) {
-      if (incomingPre.rejectedSlot === this._localSlotIdx || incomingPre.event === 'turn_start' || evt.state.pendingSteps <= 0 || evt.state.phase !== 'moving') {
+      if (hasRemoteSideEffect || behindLocalPending || incomingPre.rejectedSlot === this._localSlotIdx || incomingPre.event === 'turn_start' || evt.state.pendingSteps <= 0 || evt.state.phase !== 'moving') {
         this._guestOptimisticQueue = [];
       }
       this.engine.importState(evt.state);

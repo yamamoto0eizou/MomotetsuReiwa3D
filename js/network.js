@@ -531,9 +531,18 @@
     this._connectTimer = null;
     this._boundBeforeUnload = null;
     this._sessionNonce = 0;
+    this._roomMaxPlayers = getMaxPlayers();
   }
   PeerJSAdapter.prototype = Object.create(BaseNetworkAdapter.prototype);
   PeerJSAdapter.prototype.constructor = PeerJSAdapter;
+
+  PeerJSAdapter.prototype.setMaxPlayers = function (maxCount) {
+    var hardMax = getMaxPlayers();
+    var parsed = parseInt(maxCount, 10);
+    if (!isFinite(parsed) || isNaN(parsed)) parsed = hardMax;
+    this._roomMaxPlayers = Math.max(2, Math.min(hardMax, parsed));
+    return this._roomMaxPlayers;
+  };
 
   PeerJSAdapter.prototype._getPeerOptions = function () {
     var base = {};
@@ -636,14 +645,17 @@
   };
 
   PeerJSAdapter.prototype._findFreeSlotIdx = function () {
-    var maxP = getMaxPlayers();
+    var hardMax = getMaxPlayers();
+    var maxP = (typeof this._roomMaxPlayers === 'number' && this._roomMaxPlayers >= 2)
+      ? Math.min(hardMax, this._roomMaxPlayers)
+      : hardMax;
     var used = {};
     var hostSlot = (typeof this._mySlotIdx === 'number' && this._mySlotIdx >= 0) ? this._mySlotIdx : 0;
     used[hostSlot] = true;
     var keys = Object.keys(this._guestConns);
     for (var i = 0; i < keys.length; i++) {
       var g = this._guestConns[keys[i]];
-      if (g && g.connected) {
+      if (g && g.connected && typeof g.slotIdx === 'number' && g.slotIdx >= 0) {
         used[g.slotIdx] = true;
       }
     }
@@ -805,7 +817,10 @@
               setTimeout(function () { try { conn.close(); } catch (e) {} }, 120);
               return;
             }
-            var maxP = getMaxPlayers();
+            var hardMaxP = getMaxPlayers();
+            var maxP = (typeof self._roomMaxPlayers === 'number' && self._roomMaxPlayers >= 2)
+              ? Math.min(hardMaxP, self._roomMaxPlayers)
+              : hardMaxP;
             var existingEntry = self._guestConns[priorId || remotePeerId];
             if (priorId && priorId !== remotePeerId) delete self._guestConns[priorId];
             var slotIdx = (existingEntry && typeof existingEntry.slotIdx === 'number' && existingEntry.slotIdx >= 0 && existingEntry.slotIdx < maxP)
@@ -1176,6 +1191,7 @@
               roomId: roomPeerId,
               peerId: self._peerId,
               slotIdx: self._mySlotIdx,
+              assignedName: acceptedName,
               members: safeClone(self._members),
               appVersion: hostVer
             });

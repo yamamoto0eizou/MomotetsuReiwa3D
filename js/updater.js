@@ -3,7 +3,7 @@
 
   var Momo = (global.Momo = global.Momo || {});
 
-  var CURRENT_VERSION = '2026.11.30.7';
+  var CURRENT_VERSION = '2026.11.30.8';
   // GitHub Pages 上の最新配布先URL
   var REMOTE_BASE_URL = 'https://yamamoto0eizou.github.io/MomotetsuReiwa3D/';
   var LOCAL_MANIFEST_URL = './js/version-manifest.js';
