@@ -2758,10 +2758,10 @@
     var limits = eventLimiter(this.state);
     var monthNo = monthNumber(this.state);
     var lucky = !!this.state.ginjiLuckyYear;
-    var ginjiRate = node.type === 'red' ? (lucky ? 0.032 : 0.015) :
-      node.type === 'property' ? (lucky ? 0.013 : 0) :
-      ['blue', 'card', 'nice_card', 'super_card', 'takara'].indexOf(node.type) >= 0 ? (lucky ? 0.022 : 0.009) : 0;
-    if (!goalReached && monthNo >= 4 && monthNo >= limits.rareBeatMonth && (p.zone || 'earth') === 'earth' && !node.isAirRoute && node.type !== 'card_shop' &&
+    var ginjiRate = (node.type === 'red' || node.type === 'sea_red') ? (lucky ? 0.08 : 0.055) :
+      node.type === 'property' ? (lucky ? 0.02 : 0.012) :
+      ['blue', 'card', 'sea_blue', 'sea_card', 'nice_card', 'super_card', 'takara'].indexOf(node.type) >= 0 ? (lucky ? 0.05 : 0.032) : 0;
+    if (!goalReached && monthNo >= 4 && monthNo >= limits.rareBeatMonth && monthNo >= (limits.ginjiGlobalMonth || 0) && (p.zone || 'earth') === 'earth' && !node.isAirRoute && node.type !== 'card_shop' &&
         p.money >= 10000 && this.state.turnNumber >= limits.ginjiTurn && monthNo >= (limits.ginjiPlayer[p.idx] || 0) && ginjiRate > 0) {
       var disguises = content.GINJI_DISGUISES || [];
       if (disguises.length && Math.random() < ginjiRate) {
@@ -2770,7 +2770,8 @@
         var disguisePool = disguises.filter(function (d) { return d.stealRate === rate; });
         var disguise = pickRandom(disguisePool.length ? disguisePool : disguises);
         limits.ginjiTurn = this.state.turnNumber + this.state.players.length + 1;
-        limits.ginjiPlayer[p.idx] = monthNo + 13;
+        limits.ginjiGlobalMonth = monthNo + 10;
+        limits.ginjiPlayer[p.idx] = monthNo + 12;
         limits.rareBeatMonth = monthNo + 2;
         var blocked = false;
         var blockedBy = null;
@@ -4657,7 +4658,7 @@
       }
     }
     if (activeHeroes.length === 0) return [];
-    if (monthNo < (limits.heroMonth[p.idx] || 0) || Math.random() >= Math.min(0.15, activeHeroes.length * 0.05)) return [];
+    if (monthNo < (limits.heroMonth[p.idx] || 0) || Math.random() >= Math.min(0.12, activeHeroes.length * 0.04)) return [];
     var candidates = shuf(activeHeroes);
     var results = [];
     var year = this.state.currentYear || 1;
@@ -5620,12 +5621,12 @@
       if (year === 1 && n.id === 'honolulu') continue;
       pool.push(n);
     }
-    // Fisher-Yates shuffle slice 15 + insert guaranteedNodeId
+    // Fisher-Yates shuffle slice 31 + insert guaranteedNodeId (total 32 candidates)
     for (var k = pool.length - 1; k > 0; k--) {
       var r = Math.floor(Math.random() * (k + 1));
       var tmp = pool[k]; pool[k] = pool[r]; pool[r] = tmp;
     }
-    var list = pool.slice(0, 15);
+    var list = pool.slice(0, 31);
     var gNode = guaranteedNodeId && md.byId ? md.byId[guaranteedNodeId] : null;
     if (gNode) {
       var insIdx = Math.floor(Math.random() * (list.length + 1));
@@ -7247,7 +7248,7 @@
         curP.buffs.chouZekkochoTurns = 0;
         curP._zekkochoElapsed = 0;
         if (wasZekThisTurn) {
-          curP._zekkochoCooldown = 4;
+          curP._zekkochoCooldown = 8;
         }
       } else if (curP.buffs.chouZekkochoTurns > remainZ) {
         curP.buffs.chouZekkochoTurns = remainZ;
@@ -7258,11 +7259,11 @@
     var nextP = this.getCurrentPlayer();
     if (nextP && !res.gameOver && !res.needSettlement && nextP.zone !== 'bombiras') {
       var nextZek = !!(nextP.zekkochoTurns > 0 || (nextP.buffs && (nextP.buffs.zekkochoTurns > 0 || nextP.buffs.chouZekkochoTurns > 0)));
-      // Natural per-turn Zekkocho rates from Config: 4.5% normal + 1.5% chou = 6% (< 8%)
+      // Natural per-turn Zekkocho rates from Config: 1.5% normal + 0.4% chou = 1.9%
       if (!nextZek && !(nextP._zekkochoCooldown > 0)) {
         var cfgZ = getConfig();
-        var zRate = typeof cfgZ.ZEKKOCHO_RATE === 'number' ? cfgZ.ZEKKOCHO_RATE : 0.045;
-        var cRate = typeof cfgZ.CHOU_ZEKKOCHO_RATE === 'number' ? cfgZ.CHOU_ZEKKOCHO_RATE : 0.015;
+        var zRate = typeof cfgZ.ZEKKOCHO_RATE === 'number' ? cfgZ.ZEKKOCHO_RATE : 0.015;
+        var cRate = typeof cfgZ.CHOU_ZEKKOCHO_RATE === 'number' ? cfgZ.CHOU_ZEKKOCHO_RATE : 0.004;
         var zRoll = Math.random();
         if (zRoll < (zRate + cRate)) {
           var isChouRoll = zRoll < cRate;

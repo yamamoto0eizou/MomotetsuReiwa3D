@@ -1681,8 +1681,13 @@
     this._foliageMesh = null;
     this._pineMesh = null;
     this._sakuraMesh = null;
+    this._treeTrunkMesh = null;
+    this._pineTrunkMesh = null;
+    this._sakuraTrunkMesh = null;
     this._buildingBodyMesh = null;
     this._buildingTopMesh = null;
+    this._buildingRoofDetailMesh = null;
+    this._officeBuildingIndices = [];
     this._mountainBodyMesh = null;
     this._static3DPropMeshes = [];
     this._sprite2DMeshes = [];
@@ -2185,8 +2190,13 @@
     this._foliageMesh = null;
     this._pineMesh = null;
     this._sakuraMesh = null;
+    this._treeTrunkMesh = null;
+    this._pineTrunkMesh = null;
+    this._sakuraTrunkMesh = null;
     this._buildingBodyMesh = null;
     this._buildingTopMesh = null;
+    this._buildingRoofDetailMesh = null;
+    this._officeBuildingIndices = [];
     this._mountainBodyMesh = null;
     this._static3DPropMeshes = [];
     this._sprite2DMeshes = [];
@@ -2719,7 +2729,11 @@
       galaxy_super_card: 8,
       galaxy_goal: 14,
       bombiras_red: 15,
-      bombiras_escape: 12
+      bombiras_escape: 12,
+      sea_blue: 1,
+      sea_red: 2,
+      sea_card: 3,
+      port: 1
     };
 
     var superCardTileInfos = [];
@@ -4110,8 +4124,12 @@
 
       // Rooftop mechanical penthouse + AC chiller + water tank for taller urban office towers (1 draw call)
       var officeList = [];
+      this._officeBuildingIndices = [];
       for (var oi = 0; oi < buildingList.length; oi++) {
-        if (!buildingList[oi].isHouse) officeList.push(buildingList[oi]);
+        if (!buildingList[oi].isHouse) {
+          officeList.push(buildingList[oi]);
+          this._officeBuildingIndices.push(oi);
+        }
       }
       if (officeList.length > 0) {
         var rPent = new THREE.BoxGeometry(0.42, 0.20, 0.36);
@@ -4133,6 +4151,7 @@
           roofDetailMesh.setMatrixAt(odi, makeMatrix(ob.x, ob.h + 0.18 + 0.07 * ws, ob.z, 0, (odi % 4) * (Math.PI * 0.5), 0, ob.w, ws, ob.d));
         }
         roofDetailMesh.instanceMatrix.needsUpdate = true;
+        this._buildingRoofDetailMesh = roofDetailMesh;
         this.worldGroup.add(roofDetailMesh);
       }
 
@@ -4453,28 +4472,44 @@
       this.worldGroup.add(sCrownMesh);
     }
 
-    // Shared warm brown trunks for all trees, pines & sakura (1 draw call total!)
+    // Shared warm brown trunks split per foliage kind so low-quality density hides trunks together with canopies
     var totalTrunks = treeList.length + pineList.length + sakuraList.length;
     if (totalTrunks > 0) {
       var trunkGeo = this._track(new THREE.CylinderGeometry(0.065, 0.105, 0.34, 6));
       var trunkMat = this._track(new THREE.MeshLambertMaterial({ color: 0x7c4a26 }));
-      var trunkMesh = new THREE.InstancedMesh(trunkGeo, trunkMat, totalTrunks);
-      trunkMesh.frustumCulled = false;
-      var tIdx = 0;
-      for (var tti = 0; tti < treeList.length; tti++) {
-        var trt = treeList[tti];
-        trunkMesh.setMatrixAt(tIdx++, makeMatrix(trt.x, 0.17 * trt.s + 0.12, trt.z, 0, 0, 0, trt.s, trt.s, trt.s));
+      if (treeList.length > 0) {
+        var tTrunkMesh = new THREE.InstancedMesh(trunkGeo, trunkMat, treeList.length);
+        tTrunkMesh.frustumCulled = false;
+        for (var tti = 0; tti < treeList.length; tti++) {
+          var trt = treeList[tti];
+          tTrunkMesh.setMatrixAt(tti, makeMatrix(trt.x, 0.17 * trt.s + 0.12, trt.z, 0, 0, 0, trt.s, trt.s, trt.s));
+        }
+        tTrunkMesh.instanceMatrix.needsUpdate = true;
+        this._treeTrunkMesh = tTrunkMesh;
+        this.worldGroup.add(tTrunkMesh);
       }
-      for (var pti = 0; pti < pineList.length; pti++) {
-        var pnt = pineList[pti];
-        trunkMesh.setMatrixAt(tIdx++, makeMatrix(pnt.x, 0.15 * pnt.s + 0.12, pnt.z, 0, 0, 0, pnt.s * 0.9, pnt.s * 0.95, pnt.s * 0.9));
+      if (pineList.length > 0) {
+        var pTrunkMesh = new THREE.InstancedMesh(trunkGeo, trunkMat, pineList.length);
+        pTrunkMesh.frustumCulled = false;
+        for (var pti = 0; pti < pineList.length; pti++) {
+          var pnt = pineList[pti];
+          pTrunkMesh.setMatrixAt(pti, makeMatrix(pnt.x, 0.15 * pnt.s + 0.12, pnt.z, 0, 0, 0, pnt.s * 0.9, pnt.s * 0.95, pnt.s * 0.9));
+        }
+        pTrunkMesh.instanceMatrix.needsUpdate = true;
+        this._pineTrunkMesh = pTrunkMesh;
+        this.worldGroup.add(pTrunkMesh);
       }
-      for (var sti = 0; sti < sakuraList.length; sti++) {
-        var skt = sakuraList[sti];
-        trunkMesh.setMatrixAt(tIdx++, makeMatrix(skt.x, 0.17 * skt.s + 0.12, skt.z, 0, 0, 0, skt.s, skt.s, skt.s));
+      if (sakuraList.length > 0) {
+        var sTrunkMesh = new THREE.InstancedMesh(trunkGeo, trunkMat, sakuraList.length);
+        sTrunkMesh.frustumCulled = false;
+        for (var sti = 0; sti < sakuraList.length; sti++) {
+          var skt = sakuraList[sti];
+          sTrunkMesh.setMatrixAt(sti, makeMatrix(skt.x, 0.17 * skt.s + 0.12, skt.z, 0, 0, 0, skt.s, skt.s, skt.s));
+        }
+        sTrunkMesh.instanceMatrix.needsUpdate = true;
+        this._sakuraTrunkMesh = sTrunkMesh;
+        this.worldGroup.add(sTrunkMesh);
       }
-      trunkMesh.instanceMatrix.needsUpdate = true;
-      this.worldGroup.add(trunkMesh);
     }
 
     // 3. 8 Static 3D Background Props (merged colored geometries -> 8 InstancedMeshes, strictly static!)
@@ -4678,19 +4713,29 @@
     var density = preset && typeof preset.treeDensity === 'number' ? preset.treeDensity : 1.0;
     var bRatio = preset && preset.buildingDetail === 'low' ? 0.58 : 1.0;
 
-    if (this._foliageMesh) {
-      this._foliageMesh.count = Math.max(0, Math.floor(this._sceneryCounts.trees * density));
-    }
-    if (this._pineMesh) {
-      this._pineMesh.count = Math.max(0, Math.floor(this._sceneryCounts.pines * density));
-    }
-    if (this._sakuraMesh) {
-      this._sakuraMesh.count = Math.max(0, Math.floor(this._sceneryCounts.sakura * density));
-    }
+    var tc = Math.max(0, Math.floor(this._sceneryCounts.trees * density));
+    if (this._foliageMesh) this._foliageMesh.count = tc;
+    if (this._treeTrunkMesh) this._treeTrunkMesh.count = tc;
+
+    var pc = Math.max(0, Math.floor(this._sceneryCounts.pines * density));
+    if (this._pineMesh) this._pineMesh.count = pc;
+    if (this._pineTrunkMesh) this._pineTrunkMesh.count = pc;
+
+    var sc = Math.max(0, Math.floor(this._sceneryCounts.sakura * density));
+    if (this._sakuraMesh) this._sakuraMesh.count = sc;
+    if (this._sakuraTrunkMesh) this._sakuraTrunkMesh.count = sc;
+
     if (this._buildingBodyMesh) {
       var bc = Math.max(0, Math.floor(this._sceneryCounts.buildings * bRatio));
       this._buildingBodyMesh.count = bc;
       if (this._buildingTopMesh) this._buildingTopMesh.count = bc;
+      if (this._buildingRoofDetailMesh && Array.isArray(this._officeBuildingIndices)) {
+        var rc = 0;
+        for (var oi = 0; oi < this._officeBuildingIndices.length; oi++) {
+          if (this._officeBuildingIndices[oi] < bc) rc++;
+        }
+        this._buildingRoofDetailMesh.count = rc;
+      }
     }
   };
 

@@ -3577,7 +3577,7 @@ textarea:focus-visible,
 }
 
 .prop-col-rate {
-  font-size: clamp(19px, 1.9vw, 23px);
+  font-size: clamp(22px, 2.2vw, 26px);
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   text-align: right;
@@ -6501,18 +6501,9 @@ textarea:focus-visible,
   filter: brightness(1.06);
 }
 
-/* 5-8P 2-Row Compact HUD Strip */
+/* 5-8P 2-Row Compact HUD Strip (非表示) */
 .hud-players-strip {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px 6px;
-  width: min(920px, 94vw);
-  margin: 4px auto 0;
-  padding: 4px 6px;
-  border-radius: 12px;
-  background: rgba(15, 23, 42, 0.90);
-  border: 1.5px solid rgba(255, 255, 255, 0.36);
-  pointer-events: none;
+  display: none !important;
 }
 .hud-players-strip.is-compact-8p .hud-pstrip-item {
   display: flex;
@@ -6628,7 +6619,7 @@ textarea:focus-visible,
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(7, 16, 36, 0.72);
+  background: linear-gradient(rgba(15, 23, 42, 0.22), rgba(15, 23, 42, 0.34)), url("../assets/art/bg_goal_news_studio.jpg") center / cover no-repeat;
   pointer-events: auto;
   padding: 16px;
 }
@@ -6636,7 +6627,8 @@ textarea:focus-visible,
   width: min(860px, 94vw);
   border-radius: 18px;
   overflow: hidden;
-  background: #fffdf5;
+  background: rgba(255, 253, 245, 0.94);
+  backdrop-filter: blur(4px);
   border: 3px solid #f59e0b;
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
 }
@@ -6816,7 +6808,7 @@ textarea:focus-visible,
   justify-content: space-between;
   gap: 6px;
   width: 100%;
-  font-size: 12px;
+  font-size: 13px;
 }
 .prop-card-cat {
   color: #64748b;
@@ -6826,13 +6818,58 @@ textarea:focus-visible,
   white-space: nowrap;
 }
 .prop-card-price {
+  font-size: 13.5px;
   font-weight: 900;
   white-space: nowrap;
 }
 .prop-card-rate {
+  font-size: clamp(16px, 1.45vw, 20px);
   font-weight: 900;
   color: #0f766e;
+  background: #ccfbf1;
+  border: 1.5px solid #5eead4;
+  border-radius: 6px;
+  padding: 1px 7px;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* カード売場（買う / 売る切替タブ） */
+.card-shop-mode-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 10px 18px 2px;
+  background: #fffbeb;
+  border-bottom: 2px solid #fde68a;
+}
+.card-shop-tab {
+  appearance: none;
+  border: 2px solid #cbd5e1;
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+  background: #f1f5f9;
+  color: #475569;
+  font-size: 14px;
+  font-weight: 900;
+  padding: 9px 12px;
+  cursor: pointer;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.card-shop-tab:hover:not(:disabled) {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+.card-shop-tab.is-active {
+  background: #0f766e;
+  color: #ffffff;
+  border-color: #0f766e;
+  box-shadow: 0 -2px 8px rgba(15, 118, 110, 0.22);
+}
+.card-shop-tab:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
 }
 .prop-top-station {
   font-size: 15px;

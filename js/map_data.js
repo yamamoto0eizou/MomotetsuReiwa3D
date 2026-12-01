@@ -2665,7 +2665,7 @@
   {
     "id": "oma",
     "name": "大間",
-    "type": "nice_card",
+    "type": "card",
     "region": "tohoku",
     "gx": 28,
     "gz": -42,
@@ -6747,7 +6747,7 @@
   {
     "id": "muroto",
     "name": "室戸",
-    "type": "nice_card",
+    "type": "blue",
     "region": "shikoku",
     "gx": -34,
     "gz": 20,
@@ -11409,7 +11409,7 @@
   {
     "id": "rail_fill_7",
     "name": "",
-    "type": "nice_card",
+    "type": "red",
     "region": "kanto",
     "gx": 20,
     "gz": -2,
@@ -11489,7 +11489,7 @@
   {
     "id": "rail_fill_15",
     "name": "",
-    "type": "nice_card",
+    "type": "card",
     "region": "kanto",
     "gx": 10,
     "gz": -6,
@@ -11569,7 +11569,7 @@
   {
     "id": "rail_fill_23",
     "name": "",
-    "type": "nice_card",
+    "type": "blue",
     "region": "kanto",
     "gx": 28,
     "gz": -10,
@@ -11649,7 +11649,7 @@
   {
     "id": "rail_fill_31",
     "name": "",
-    "type": "nice_card",
+    "type": "red",
     "region": "kanto",
     "gx": 4,
     "gz": 12,
@@ -11809,7 +11809,7 @@
   {
     "id": "rail_fill_47",
     "name": "",
-    "type": "nice_card",
+    "type": "card",
     "region": "tohoku",
     "gx": 26,
     "gz": -42,
@@ -11889,7 +11889,7 @@
   {
     "id": "rail_fill_55",
     "name": "",
-    "type": "nice_card",
+    "type": "blue",
     "region": "hokkaido",
     "gx": 38,
     "gz": -56,
@@ -11969,7 +11969,7 @@
   {
     "id": "rail_fill_63",
     "name": "",
-    "type": "nice_card",
+    "type": "red",
     "region": "hokkaido",
     "gx": 50,
     "gz": -62,
@@ -12129,7 +12129,7 @@
   {
     "id": "rail_fill_79",
     "name": "",
-    "type": "nice_card",
+    "type": "card",
     "region": "kansai",
     "gx": -24,
     "gz": 20,
@@ -12209,7 +12209,7 @@
   {
     "id": "rail_fill_87",
     "name": "",
-    "type": "nice_card",
+    "type": "blue",
     "region": "kansai",
     "gx": -34,
     "gz": 6,
@@ -12289,7 +12289,7 @@
   {
     "id": "rail_fill_95",
     "name": "",
-    "type": "nice_card",
+    "type": "red",
     "region": "chugoku",
     "gx": -40,
     "gz": 4,
@@ -12369,7 +12369,7 @@
   {
     "id": "rail_fill_103",
     "name": "",
-    "type": "nice_card",
+    "type": "card",
     "region": "chugoku",
     "gx": -56,
     "gz": 8,
@@ -12449,7 +12449,7 @@
   {
     "id": "rail_fill_111",
     "name": "",
-    "type": "nice_card",
+    "type": "blue",
     "region": "shikoku",
     "gx": -38,
     "gz": 18,
@@ -12609,7 +12609,7 @@
   {
     "id": "rail_fill_127",
     "name": "",
-    "type": "nice_card",
+    "type": "red",
     "region": "kyushu",
     "gx": -58,
     "gz": 32,
@@ -12689,7 +12689,7 @@
   {
     "id": "rail_fill_135",
     "name": "",
-    "type": "nice_card",
+    "type": "card",
     "region": "kanto",
     "gx": 2,
     "gz": -12,
@@ -12769,7 +12769,7 @@
   {
     "id": "rail_fill_143",
     "name": "",
-    "type": "nice_card",
+    "type": "blue",
     "region": "chubu",
     "gx": 8,
     "gz": -22,
@@ -12849,7 +12849,7 @@
   {
     "id": "rail_fill_151",
     "name": "",
-    "type": "nice_card",
+    "type": "red",
     "region": "chubu",
     "gx": -20,
     "gz": -6,
@@ -12929,7 +12929,7 @@
   {
     "id": "rail_fill_159",
     "name": "",
-    "type": "nice_card",
+    "type": "card",
     "region": "chugoku",
     "gx": -38,
     "gz": -2,
@@ -13043,7 +13043,7 @@
   {
     "id": "air_fill_8",
     "name": "房総南沖空路",
-    "type": "nice_card",
+    "type": "blue",
     "region": "air",
     "gx": 27,
     "gz": 20,
@@ -13091,7 +13091,7 @@
   {
     "id": "air_fill_12",
     "name": "遠州灘空路",
-    "type": "nice_card",
+    "type": "red",
     "region": "air",
     "gx": -10,
     "gz": 20,
@@ -13187,7 +13187,7 @@
   {
     "id": "air_fill_20",
     "name": "紀伊水道空路",
-    "type": "nice_card",
+    "type": "card",
     "region": "air",
     "gx": -30,
     "gz": 22,
@@ -13331,7 +13331,7 @@
   {
     "id": "air_fill_32",
     "name": "対馬海峡空路",
-    "type": "nice_card",
+    "type": "blue",
     "region": "air",
     "gx": -76,
     "gz": 21.33,
@@ -13379,7 +13379,7 @@
   {
     "id": "air_fill_36",
     "name": "房総沖空路",
-    "type": "nice_card",
+    "type": "red",
     "region": "air",
     "gx": 46.67,
     "gz": 20,
@@ -13427,7 +13427,7 @@
   {
     "id": "air_fill_40",
     "name": "伊豆諸島空路",
-    "type": "nice_card",
+    "type": "card",
     "region": "air",
     "gx": 34,
     "gz": 26,
@@ -15153,7 +15153,7 @@
   {
     "id": "takara_dohoku",
     "name": "北見滝ノ上",
-    "type": "nice_card",
+    "type": "blue",
     "region": "hokkaido",
     "gx": 44,
     "gz": -64,
@@ -15373,7 +15373,7 @@
   {
     "id": "biei_s",
     "name": "上富良野",
-    "type": "nice_card",
+    "type": "red",
     "region": "hokkaido",
     "gx": 42,
     "gz": -58,
@@ -15593,7 +15593,7 @@
   {
     "id": "teshikaga",
     "name": "弟子屈",
-    "type": "nice_card",
+    "type": "card",
     "region": "hokkaido",
     "gx": 52,
     "gz": -58,
@@ -16003,7 +16003,7 @@
   {
     "id": "nikaho",
     "name": "にかほ",
-    "type": "nice_card",
+    "type": "blue",
     "region": "tohoku",
     "gx": 14,
     "gz": -30,
@@ -16463,7 +16463,7 @@
   {
     "id": "sano",
     "name": "佐野",
-    "type": "nice_card",
+    "type": "red",
     "region": "kanto",
     "gx": 12,
     "gz": -10,
@@ -17185,7 +17185,7 @@
   {
     "id": "kiyosato",
     "name": "清里",
-    "type": "nice_card",
+    "type": "card",
     "region": "chubu",
     "gx": -2,
     "gz": -2,
@@ -17647,7 +17647,7 @@
   {
     "id": "sekigahara",
     "name": "関ヶ原",
-    "type": "nice_card",
+    "type": "blue",
     "region": "chubu",
     "gx": -16,
     "gz": 2,
@@ -17787,7 +17787,7 @@
   {
     "id": "takeda_castle",
     "name": "竹田城",
-    "type": "nice_card",
+    "type": "red",
     "region": "kansai",
     "gx": -32,
     "gz": -2,
@@ -18199,7 +18199,7 @@
   {
     "id": "shima",
     "name": "田辺南",
-    "type": "nice_card",
+    "type": "card",
     "region": "kansai",
     "gx": -24,
     "gz": 24,
@@ -18439,7 +18439,7 @@
   {
     "id": "takehara",
     "name": "竹原",
-    "type": "nice_card",
+    "type": "blue",
     "region": "chugoku",
     "gx": -48,
     "gz": 10,
@@ -18829,7 +18829,7 @@
   {
     "id": "tosashimizu_n",
     "name": "黒潮",
-    "type": "nice_card",
+    "type": "red",
     "region": "shikoku",
     "gx": -42,
     "gz": 22,
@@ -19199,7 +19199,7 @@
   {
     "id": "tarumizu",
     "name": "南さつま",
-    "type": "nice_card",
+    "type": "card",
     "region": "kyushu",
     "gx": -62,
     "gz": 34,
@@ -19290,11 +19290,6 @@
 
   var edges = [
   {
-    "a": "shinjuku",
-    "b": "rail_fill_1",
-    "kind": "rail"
-  },
-  {
     "a": "rail_fill_1",
     "b": "sendagaya",
     "kind": "rail"
@@ -19372,11 +19367,6 @@
   {
     "a": "rail_fill_8",
     "b": "kashiwa",
-    "kind": "rail"
-  },
-  {
-    "a": "kashiwa",
-    "b": "rail_fill_9",
     "kind": "rail"
   },
   {
@@ -19492,11 +19482,6 @@
   {
     "a": "rail_fill_21",
     "b": "hitachi",
-    "kind": "rail"
-  },
-  {
-    "a": "fukaya",
-    "b": "rail_fill_22",
     "kind": "rail"
   },
   {
@@ -19715,11 +19700,6 @@
     "kind": "rail"
   },
   {
-    "a": "tsuruoka",
-    "b": "rail_fill_38",
-    "kind": "rail"
-  },
-  {
     "a": "rail_fill_38",
     "b": "sakata",
     "kind": "rail"
@@ -19752,11 +19732,6 @@
   {
     "a": "rail_fill_40",
     "b": "goshogawara",
-    "kind": "rail"
-  },
-  {
-    "a": "sendai_airport",
-    "b": "matsushima",
     "kind": "rail"
   },
   {
@@ -19825,11 +19800,6 @@
     "kind": "rail"
   },
   {
-    "a": "yamagata",
-    "b": "rail_fill_45",
-    "kind": "rail"
-  },
-  {
     "a": "rail_fill_45",
     "b": "shinjo",
     "kind": "rail"
@@ -19842,16 +19812,6 @@
   {
     "a": "yokote",
     "b": "rail_fill_46",
-    "kind": "rail"
-  },
-  {
-    "a": "rail_fill_46",
-    "b": "odate",
-    "kind": "rail"
-  },
-  {
-    "a": "odate",
-    "b": "goshogawara",
     "kind": "rail"
   },
   {
@@ -19940,11 +19900,6 @@
     "kind": "rail"
   },
   {
-    "a": "niseko",
-    "b": "rail_fill_54",
-    "kind": "rail"
-  },
-  {
     "a": "rail_fill_54",
     "b": "otaru",
     "kind": "rail"
@@ -19972,11 +19927,6 @@
   {
     "a": "rail_fill_56",
     "b": "shintoku",
-    "kind": "rail"
-  },
-  {
-    "a": "erimo",
-    "b": "rail_fill_57",
     "kind": "rail"
   },
   {
@@ -20010,11 +19960,6 @@
     "kind": "rail"
   },
   {
-    "a": "rail_fill_59",
-    "b": "rumoi",
-    "kind": "rail"
-  },
-  {
     "a": "asahikawa",
     "b": "rail_fill_60",
     "kind": "rail"
@@ -20045,11 +19990,6 @@
     "kind": "rail"
   },
   {
-    "a": "nayoro",
-    "b": "rail_fill_62",
-    "kind": "rail"
-  },
-  {
     "a": "rail_fill_62",
     "b": "monbetsu",
     "kind": "rail"
@@ -20062,11 +20002,6 @@
   {
     "a": "rail_fill_63",
     "b": "shari",
-    "kind": "rail"
-  },
-  {
-    "a": "rubeshibe",
-    "b": "kitami",
     "kind": "rail"
   },
   {
@@ -20125,11 +20060,6 @@
     "kind": "rail"
   },
   {
-    "a": "okazaki",
-    "b": "rail_fill_66",
-    "kind": "rail"
-  },
-  {
     "a": "rail_fill_66",
     "b": "nagoya",
     "kind": "rail"
@@ -20167,11 +20097,6 @@
   {
     "a": "gero",
     "b": "rail_fill_69",
-    "kind": "rail"
-  },
-  {
-    "a": "rail_fill_69",
-    "b": "gujo",
     "kind": "rail"
   },
   {
@@ -20345,16 +20270,6 @@
     "kind": "rail"
   },
   {
-    "a": "fukuchiyama",
-    "b": "rail_fill_83",
-    "kind": "rail"
-  },
-  {
-    "a": "rail_fill_83",
-    "b": "amanohashidate",
-    "kind": "rail"
-  },
-  {
     "a": "amanohashidate",
     "b": "rail_fill_84",
     "kind": "rail"
@@ -20455,11 +20370,6 @@
     "kind": "rail"
   },
   {
-    "a": "rail_fill_93",
-    "b": "masuda",
-    "kind": "rail"
-  },
-  {
     "a": "masuda",
     "b": "rail_fill_94",
     "kind": "rail"
@@ -20490,18 +20400,8 @@
     "kind": "rail"
   },
   {
-    "a": "niimi",
-    "b": "rail_fill_97",
-    "kind": "rail"
-  },
-  {
     "a": "rail_fill_97",
     "b": "kurashiki",
-    "kind": "rail"
-  },
-  {
-    "a": "miyoshi",
-    "b": "rail_fill_98",
     "kind": "rail"
   },
   {
@@ -20517,11 +20417,6 @@
   {
     "a": "rail_fill_99",
     "b": "hiroshima",
-    "kind": "rail"
-  },
-  {
-    "a": "hiroshima",
-    "b": "rail_fill_100",
     "kind": "rail"
   },
   {
@@ -20560,18 +20455,8 @@
     "kind": "rail"
   },
   {
-    "a": "rail_fill_103",
-    "b": "yamaguchi",
-    "kind": "rail"
-  },
-  {
     "a": "yamaguchi",
     "b": "rail_fill_104",
-    "kind": "rail"
-  },
-  {
-    "a": "rail_fill_104",
-    "b": "ube",
     "kind": "rail"
   },
   {
@@ -20625,11 +20510,6 @@
     "kind": "rail"
   },
   {
-    "a": "rail_fill_109",
-    "b": "muroto",
-    "kind": "rail"
-  },
-  {
     "a": "tokushima",
     "b": "rail_fill_110",
     "kind": "rail"
@@ -20657,16 +20537,6 @@
   {
     "a": "rail_fill_112",
     "b": "matsuyama",
-    "kind": "rail"
-  },
-  {
-    "a": "shimanto",
-    "b": "rail_fill_113",
-    "kind": "rail"
-  },
-  {
-    "a": "rail_fill_113",
-    "b": "kochi",
     "kind": "rail"
   },
   {
@@ -20750,11 +20620,6 @@
     "kind": "rail"
   },
   {
-    "a": "rail_fill_119",
-    "b": "arita",
-    "kind": "rail"
-  },
-  {
     "a": "arita",
     "b": "sasebo",
     "kind": "rail"
@@ -20805,11 +20670,6 @@
     "kind": "rail"
   },
   {
-    "a": "nobeoka",
-    "b": "miyazaki",
-    "kind": "rail"
-  },
-  {
     "a": "saiki",
     "b": "takahachi",
     "kind": "rail"
@@ -20820,18 +20680,8 @@
     "kind": "rail"
   },
   {
-    "a": "rail_fill_124",
-    "b": "hitoyoshi",
-    "kind": "rail"
-  },
-  {
     "a": "kumamoto",
     "b": "yatsushiro",
-    "kind": "rail"
-  },
-  {
-    "a": "yatsushiro",
-    "b": "rail_fill_125",
     "kind": "rail"
   },
   {
@@ -20855,11 +20705,6 @@
     "kind": "rail"
   },
   {
-    "a": "miyazaki",
-    "b": "miyakonojo",
-    "kind": "rail"
-  },
-  {
     "a": "miyakonojo",
     "b": "rail_fill_127",
     "kind": "rail"
@@ -20880,11 +20725,6 @@
     "kind": "rail"
   },
   {
-    "a": "naha",
-    "b": "rail_fill_128",
-    "kind": "rail"
-  },
-  {
     "a": "rail_fill_128",
     "b": "naha_airport",
     "kind": "rail"
@@ -20902,11 +20742,6 @@
   {
     "a": "tokyo",
     "b": "nihonbashi",
-    "kind": "rail"
-  },
-  {
-    "a": "nihonbashi",
-    "b": "akihabara",
     "kind": "rail"
   },
   {
@@ -20952,11 +20787,6 @@
   {
     "a": "ebisu",
     "b": "shinagawa",
-    "kind": "rail"
-  },
-  {
-    "a": "tokyo",
-    "b": "funabashi",
     "kind": "rail"
   },
   {
@@ -21065,11 +20895,6 @@
     "kind": "rail"
   },
   {
-    "a": "koga",
-    "b": "rail_fill_134",
-    "kind": "rail"
-  },
-  {
     "a": "rail_fill_134",
     "b": "nikko",
     "kind": "rail"
@@ -21105,11 +20930,6 @@
     "kind": "rail"
   },
   {
-    "a": "kasama",
-    "b": "kashima",
-    "kind": "rail"
-  },
-  {
     "a": "odawara",
     "b": "takara_tokyo_south",
     "kind": "rail"
@@ -21117,11 +20937,6 @@
   {
     "a": "takara_tokyo_south",
     "b": "rail_fill_136",
-    "kind": "rail"
-  },
-  {
-    "a": "rail_fill_136",
-    "b": "atsugi",
     "kind": "rail"
   },
   {
@@ -21242,11 +21057,6 @@
   {
     "a": "omagarib",
     "b": "kakunodate",
-    "kind": "rail"
-  },
-  {
-    "a": "kakunodate",
-    "b": "tazawako",
     "kind": "rail"
   },
   {
@@ -21435,11 +21245,6 @@
     "kind": "rail"
   },
   {
-    "a": "kamo",
-    "b": "uonuma",
-    "kind": "rail"
-  },
-  {
     "a": "nagaoka",
     "b": "izumozaki",
     "kind": "rail"
@@ -21580,11 +21385,6 @@
     "kind": "rail"
   },
   {
-    "a": "tenryu",
-    "b": "hamamatsu",
-    "kind": "rail"
-  },
-  {
     "a": "suwa",
     "b": "narai",
     "kind": "rail"
@@ -21625,11 +21425,6 @@
     "kind": "rail"
   },
   {
-    "a": "ichinomiya",
-    "b": "nagoya",
-    "kind": "rail"
-  },
-  {
     "a": "nagoya",
     "b": "tokoname",
     "kind": "rail"
@@ -21650,11 +21445,6 @@
     "kind": "rail"
   },
   {
-    "a": "toyohashi",
-    "b": "hamanako",
-    "kind": "rail"
-  },
-  {
     "a": "hamanako",
     "b": "hamamatsu",
     "kind": "rail"
@@ -21662,11 +21452,6 @@
   {
     "a": "hamamatsu",
     "b": "iwata",
-    "kind": "rail"
-  },
-  {
-    "a": "iwata",
-    "b": "kakegawa",
     "kind": "rail"
   },
   {
@@ -21830,18 +21615,8 @@
     "kind": "rail"
   },
   {
-    "a": "kusatsu_shiga",
-    "b": "otsu",
-    "kind": "rail"
-  },
-  {
     "a": "kyoto",
     "b": "suita",
-    "kind": "rail"
-  },
-  {
-    "a": "suita",
-    "b": "osaka",
     "kind": "rail"
   },
   {
@@ -21890,11 +21665,6 @@
     "kind": "rail"
   },
   {
-    "a": "arashiyama",
-    "b": "takarazuka",
-    "kind": "rail"
-  },
-  {
     "a": "takarazuka",
     "b": "arima",
     "kind": "rail"
@@ -21905,16 +21675,6 @@
     "kind": "rail"
   },
   {
-    "a": "toyooka",
-    "b": "sasayama",
-    "kind": "rail"
-  },
-  {
-    "a": "sasayama",
-    "b": "rail_fill_147",
-    "kind": "rail"
-  },
-  {
     "a": "rail_fill_147",
     "b": "sandacity",
     "kind": "rail"
@@ -21922,11 +21682,6 @@
   {
     "a": "sandacity",
     "b": "takarazuka",
-    "kind": "rail"
-  },
-  {
-    "a": "shingu",
-    "b": "kumano",
     "kind": "rail"
   },
   {
@@ -21972,11 +21727,6 @@
   {
     "a": "mihara",
     "b": "onomichi",
-    "kind": "rail"
-  },
-  {
-    "a": "saijo",
-    "b": "takara_chugoku",
     "kind": "rail"
   },
   {
@@ -22035,16 +21785,6 @@
     "kind": "rail"
   },
   {
-    "a": "oboke",
-    "b": "takara_shikoku",
-    "kind": "rail"
-  },
-  {
-    "a": "takara_shikoku",
-    "b": "shimanto",
-    "kind": "rail"
-  },
-  {
     "a": "matsuyama",
     "b": "iyo_ozu",
     "kind": "rail"
@@ -22090,11 +21830,6 @@
     "kind": "rail"
   },
   {
-    "a": "rail_fill_150",
-    "b": "dazaifu",
-    "kind": "rail"
-  },
-  {
     "a": "dazaifu",
     "b": "kurume",
     "kind": "rail"
@@ -22112,11 +21847,6 @@
   {
     "a": "kumamoto",
     "b": "misumi",
-    "kind": "rail"
-  },
-  {
-    "a": "misumi",
-    "b": "amakusa",
     "kind": "rail"
   },
   {
@@ -22205,11 +21935,6 @@
     "kind": "rail"
   },
   {
-    "a": "akanko",
-    "b": "rail_fill_154",
-    "kind": "rail"
-  },
-  {
     "a": "rail_fill_154",
     "b": "mashu",
     "kind": "rail"
@@ -22280,11 +22005,6 @@
     "kind": "rail"
   },
   {
-    "a": "rail_fill_158",
-    "b": "tsuyama",
-    "kind": "rail"
-  },
-  {
     "a": "tottori",
     "b": "rail_fill_159",
     "kind": "rail"
@@ -22352,11 +22072,6 @@
   {
     "a": "otsu",
     "b": "extra_otsu_uji",
-    "kind": "rail"
-  },
-  {
-    "a": "extra_otsu_uji",
-    "b": "uji",
     "kind": "rail"
   },
   {
@@ -23595,11 +23310,6 @@
     "kind": "rail"
   },
   {
-    "a": "horokanai",
-    "b": "rail_fill_155",
-    "kind": "rail"
-  },
-  {
     "a": "kenbuchi",
     "b": "shibetsu_h",
     "kind": "rail"
@@ -23645,11 +23355,6 @@
     "kind": "rail"
   },
   {
-    "a": "takara_dohoku",
-    "b": "rail_fill_142",
-    "kind": "rail"
-  },
-  {
     "a": "yubetsu_n",
     "b": "saroma",
     "kind": "rail"
@@ -23671,27 +23376,12 @@
   },
   {
     "a": "kyogoku",
-    "b": "kimobetsu",
-    "kind": "rail"
-  },
-  {
-    "a": "kyogoku",
-    "b": "rail_fill_53",
-    "kind": "rail"
-  },
-  {
-    "a": "kyogoku",
     "b": "rail_fill_51",
     "kind": "rail"
   },
   {
     "a": "kyogoku",
     "b": "rail_fill_54",
-    "kind": "rail"
-  },
-  {
-    "a": "kimobetsu",
-    "b": "jozankei",
     "kind": "rail"
   },
   {
@@ -23746,11 +23436,6 @@
   },
   {
     "a": "ashibetsu",
-    "b": "akabira",
-    "kind": "rail"
-  },
-  {
-    "a": "ashibetsu",
     "b": "rail_fill_139",
     "kind": "rail"
   },
@@ -23772,11 +23457,6 @@
   {
     "a": "biei_s",
     "b": "kamishihoro",
-    "kind": "rail"
-  },
-  {
-    "a": "biei_s",
-    "b": "rail_fill_61",
     "kind": "rail"
   },
   {
@@ -23805,11 +23485,6 @@
     "kind": "rail"
   },
   {
-    "a": "shihoro",
-    "b": "kamishihoro",
-    "kind": "rail"
-  },
-  {
     "a": "kamishihoro",
     "b": "ashoro",
     "kind": "rail"
@@ -23817,11 +23492,6 @@
   {
     "a": "kamishihoro",
     "b": "oketo",
-    "kind": "rail"
-  },
-  {
-    "a": "oketo",
-    "b": "kunneppu",
     "kind": "rail"
   },
   {
@@ -23851,22 +23521,7 @@
   },
   {
     "a": "makubetsu",
-    "b": "otofuke",
-    "kind": "rail"
-  },
-  {
-    "a": "makubetsu",
     "b": "ashoro",
-    "kind": "rail"
-  },
-  {
-    "a": "ashoro",
-    "b": "rikubetsu",
-    "kind": "rail"
-  },
-  {
-    "a": "rikubetsu",
-    "b": "tsubetsu",
     "kind": "rail"
   },
   {
@@ -23891,22 +23546,12 @@
   },
   {
     "a": "taiki_h",
-    "b": "rail_fill_57",
-    "kind": "rail"
-  },
-  {
-    "a": "taiki_h",
     "b": "otofuke",
     "kind": "rail"
   },
   {
     "a": "urakawa",
     "b": "rail_fill_57",
-    "kind": "rail"
-  },
-  {
-    "a": "urakawa",
-    "b": "rail_fill_56",
     "kind": "rail"
   },
   {
@@ -23922,21 +23567,6 @@
   {
     "a": "shiranuka",
     "b": "ikeda",
-    "kind": "rail"
-  },
-  {
-    "a": "shiranuka",
-    "b": "rail_fill_154",
-    "kind": "rail"
-  },
-  {
-    "a": "teshikaga",
-    "b": "koshimizu",
-    "kind": "rail"
-  },
-  {
-    "a": "teshikaga",
-    "b": "tsubetsu",
     "kind": "rail"
   },
   {
@@ -23961,11 +23591,6 @@
   },
   {
     "a": "koshimizu",
-    "b": "shibetsu_e",
-    "kind": "rail"
-  },
-  {
-    "a": "koshimizu",
     "b": "kushiro_n",
     "kind": "rail"
   },
@@ -23976,22 +23601,12 @@
   },
   {
     "a": "shibetsu_e",
-    "b": "rail_fill_64",
-    "kind": "rail"
-  },
-  {
-    "a": "shibetsu_e",
     "b": "betsukai",
     "kind": "rail"
   },
   {
     "a": "shibetsu_e",
     "b": "utoro",
-    "kind": "rail"
-  },
-  {
-    "a": "betsukai",
-    "b": "nakashibetsu",
     "kind": "rail"
   },
   {
@@ -24007,21 +23622,6 @@
   {
     "a": "kushiro_n",
     "b": "mashu",
-    "kind": "rail"
-  },
-  {
-    "a": "kushiro_n",
-    "b": "rail_fill_58",
-    "kind": "rail"
-  },
-  {
-    "a": "tsugaru_kanagi",
-    "b": "rail_fill_46",
-    "kind": "rail"
-  },
-  {
-    "a": "tsugaru_kanagi",
-    "b": "rail_fill_39",
     "kind": "rail"
   },
   {
@@ -24046,11 +23646,6 @@
   },
   {
     "a": "tappi_s",
-    "b": "omagarib",
-    "kind": "rail"
-  },
-  {
-    "a": "tappi_s",
     "b": "kazuno",
     "kind": "rail"
   },
@@ -24066,17 +23661,7 @@
   },
   {
     "a": "shichinohe",
-    "b": "rail_fill_138",
-    "kind": "rail"
-  },
-  {
-    "a": "shichinohe",
     "b": "oma",
-    "kind": "rail"
-  },
-  {
-    "a": "kuji",
-    "b": "rail_fill_43",
     "kind": "rail"
   },
   {
@@ -24102,11 +23687,6 @@
   {
     "a": "takanosu",
     "b": "odate",
-    "kind": "rail"
-  },
-  {
-    "a": "takanosu",
-    "b": "noshiro",
     "kind": "rail"
   },
   {
@@ -24155,18 +23735,8 @@
     "kind": "rail"
   },
   {
-    "a": "otsuchi",
-    "b": "rail_fill_42",
-    "kind": "rail"
-  },
-  {
     "a": "kitakami_city",
     "b": "hanamaki",
-    "kind": "rail"
-  },
-  {
-    "a": "kitakami_city",
-    "b": "hiraizumi",
     "kind": "rail"
   },
   {
@@ -24186,27 +23756,12 @@
   },
   {
     "a": "yuzawa_akita",
-    "b": "kurihara",
-    "kind": "rail"
-  },
-  {
-    "a": "yuzawa_akita",
     "b": "obanazawa",
     "kind": "rail"
   },
   {
     "a": "yuzawa_akita",
     "b": "kakunodate",
-    "kind": "rail"
-  },
-  {
-    "a": "nikaho",
-    "b": "shinjo",
-    "kind": "rail"
-  },
-  {
-    "a": "nikaho",
-    "b": "sakata",
     "kind": "rail"
   },
   {
@@ -24241,11 +23796,6 @@
   },
   {
     "a": "murayama",
-    "b": "obanazawa",
-    "kind": "rail"
-  },
-  {
-    "a": "murayama",
     "b": "rail_fill_45",
     "kind": "rail"
   },
@@ -24276,11 +23826,6 @@
   },
   {
     "a": "kurihara",
-    "b": "ichinoseki",
-    "kind": "rail"
-  },
-  {
-    "a": "kurihara",
     "b": "tazawako",
     "kind": "rail"
   },
@@ -24292,11 +23837,6 @@
   {
     "a": "tome",
     "b": "rikuzentakata",
-    "kind": "rail"
-  },
-  {
-    "a": "natori",
-    "b": "rail_fill_34",
     "kind": "rail"
   },
   {
@@ -24317,11 +23857,6 @@
   {
     "a": "watari",
     "b": "marumori",
-    "kind": "rail"
-  },
-  {
-    "a": "watari",
-    "b": "tamura",
     "kind": "rail"
   },
   {
@@ -24352,11 +23887,6 @@
   {
     "a": "tamura",
     "b": "namie",
-    "kind": "rail"
-  },
-  {
-    "a": "tamura",
-    "b": "onahama",
     "kind": "rail"
   },
   {
@@ -24391,11 +23921,6 @@
   },
   {
     "a": "tomioka",
-    "b": "rail_fill_17",
-    "kind": "rail"
-  },
-  {
-    "a": "tomioka",
     "b": "ikaho",
     "kind": "rail"
   },
@@ -24410,18 +23935,8 @@
     "kind": "rail"
   },
   {
-    "a": "annaka",
-    "b": "rail_fill_135",
-    "kind": "rail"
-  },
-  {
     "a": "fujioka_g",
     "b": "fukaya",
-    "kind": "rail"
-  },
-  {
-    "a": "isesaki",
-    "b": "kiryu",
     "kind": "rail"
   },
   {
@@ -24445,11 +23960,6 @@
     "kind": "rail"
   },
   {
-    "a": "kiryu",
-    "b": "rail_fill_18",
-    "kind": "rail"
-  },
-  {
     "a": "ota_gunma",
     "b": "ashikaga",
     "kind": "rail"
@@ -24462,11 +23972,6 @@
   {
     "a": "ashikaga",
     "b": "kumagaya",
-    "kind": "rail"
-  },
-  {
-    "a": "sano",
-    "b": "rail_fill_134",
     "kind": "rail"
   },
   {
@@ -24536,11 +24041,6 @@
   },
   {
     "a": "tsuchiura",
-    "b": "rail_fill_16",
-    "kind": "rail"
-  },
-  {
-    "a": "tsuchiura",
     "b": "toride",
     "kind": "rail"
   },
@@ -24561,11 +24061,6 @@
   },
   {
     "a": "oarai",
-    "b": "rail_fill_16",
-    "kind": "rail"
-  },
-  {
-    "a": "oarai",
     "b": "kasama",
     "kind": "rail"
   },
@@ -24582,11 +24077,6 @@
   {
     "a": "tokorozawa",
     "b": "chichibu",
-    "kind": "rail"
-  },
-  {
-    "a": "tokorozawa",
-    "b": "higashimurayama",
     "kind": "rail"
   },
   {
@@ -24615,11 +24105,6 @@
     "kind": "rail"
   },
   {
-    "a": "higashimurayama",
-    "b": "kokubunji",
-    "kind": "rail"
-  },
-  {
     "a": "kokubunji",
     "b": "chofu",
     "kind": "rail"
@@ -24642,21 +24127,6 @@
   {
     "a": "kichijoji",
     "b": "fuchu_t",
-    "kind": "rail"
-  },
-  {
-    "a": "kichijoji",
-    "b": "rail_fill_132",
-    "kind": "rail"
-  },
-  {
-    "a": "kichijoji",
-    "b": "chofu",
-    "kind": "rail"
-  },
-  {
-    "a": "fuchu_t",
-    "b": "rail_fill_133",
     "kind": "rail"
   },
   {
@@ -24687,11 +24157,6 @@
   {
     "a": "matsudo",
     "b": "abiko",
-    "kind": "rail"
-  },
-  {
-    "a": "abiko",
-    "b": "rail_fill_8",
     "kind": "rail"
   },
   {
@@ -24731,17 +24196,7 @@
   },
   {
     "a": "yachimata",
-    "b": "rail_fill_29",
-    "kind": "rail"
-  },
-  {
-    "a": "yachimata",
     "b": "chonan",
-    "kind": "rail"
-  },
-  {
-    "a": "yachimata",
-    "b": "sakura_chiba",
     "kind": "rail"
   },
   {
@@ -24786,16 +24241,6 @@
   },
   {
     "a": "ojiya",
-    "b": "muikamachi",
-    "kind": "rail"
-  },
-  {
-    "a": "ojiya",
-    "b": "kashiwazaki_s",
-    "kind": "rail"
-  },
-  {
-    "a": "ojiya",
     "b": "yuzawa",
     "kind": "rail"
   },
@@ -24812,11 +24257,6 @@
   {
     "a": "kashiwazaki_s",
     "b": "izumozaki",
-    "kind": "rail"
-  },
-  {
-    "a": "muikamachi",
-    "b": "minamiuonuma",
     "kind": "rail"
   },
   {
@@ -24865,11 +24305,6 @@
     "kind": "rail"
   },
   {
-    "a": "tateshina",
-    "b": "komoro",
-    "kind": "rail"
-  },
-  {
     "a": "kiyosato",
     "b": "kobuchizawa",
     "kind": "rail"
@@ -24891,11 +24326,6 @@
   },
   {
     "a": "enkyo",
-    "b": "rail_fill_3",
-    "kind": "rail"
-  },
-  {
-    "a": "enkyo",
     "b": "otsuki",
     "kind": "rail"
   },
@@ -24905,18 +24335,8 @@
     "kind": "rail"
   },
   {
-    "a": "tomei_gotemba",
-    "b": "rail_fill_131",
-    "kind": "rail"
-  },
-  {
     "a": "fujinomiya",
     "b": "fuji_city",
-    "kind": "rail"
-  },
-  {
-    "a": "fujinomiya",
-    "b": "minobu",
     "kind": "rail"
   },
   {
@@ -24935,11 +24355,6 @@
     "kind": "rail"
   },
   {
-    "a": "fuji_city",
-    "b": "rail_fill_25",
-    "kind": "rail"
-  },
-  {
     "a": "mishima",
     "b": "atami",
     "kind": "rail"
@@ -24950,11 +24365,6 @@
     "kind": "rail"
   },
   {
-    "a": "mishima",
-    "b": "rail_fill_156",
-    "kind": "rail"
-  },
-  {
     "a": "kakegawa_s",
     "b": "yaizu",
     "kind": "rail"
@@ -24962,11 +24372,6 @@
   {
     "a": "kakegawa_s",
     "b": "iwata_s",
-    "kind": "rail"
-  },
-  {
-    "a": "kakegawa_s",
-    "b": "iwata",
     "kind": "rail"
   },
   {
@@ -25025,16 +24430,6 @@
     "kind": "rail"
   },
   {
-    "a": "ena",
-    "b": "narai",
-    "kind": "rail"
-  },
-  {
-    "a": "kakamigahara",
-    "b": "nakatsugawa",
-    "kind": "rail"
-  },
-  {
     "a": "kakamigahara",
     "b": "mino",
     "kind": "rail"
@@ -25061,17 +24456,7 @@
   },
   {
     "a": "gero_n",
-    "b": "rail_fill_69",
-    "kind": "rail"
-  },
-  {
-    "a": "gero_n",
     "b": "johana",
-    "kind": "rail"
-  },
-  {
-    "a": "johana",
-    "b": "takara_chubu",
     "kind": "rail"
   },
   {
@@ -25095,18 +24480,8 @@
     "kind": "rail"
   },
   {
-    "a": "tonami",
-    "b": "himi",
-    "kind": "rail"
-  },
-  {
     "a": "takaoka",
     "b": "namerikawa",
-    "kind": "rail"
-  },
-  {
-    "a": "takaoka",
-    "b": "tateyama_mt",
     "kind": "rail"
   },
   {
@@ -25117,11 +24492,6 @@
   {
     "a": "namerikawa",
     "b": "hakuba",
-    "kind": "rail"
-  },
-  {
-    "a": "namerikawa",
-    "b": "uozu",
     "kind": "rail"
   },
   {
@@ -25161,16 +24531,6 @@
   },
   {
     "a": "takefu",
-    "b": "seki",
-    "kind": "rail"
-  },
-  {
-    "a": "takefu",
-    "b": "rail_fill_68",
-    "kind": "rail"
-  },
-  {
-    "a": "takefu",
     "b": "imajo",
     "kind": "rail"
   },
@@ -25182,16 +24542,6 @@
   {
     "a": "imajo",
     "b": "tsuruga",
-    "kind": "rail"
-  },
-  {
-    "a": "imajo",
-    "b": "sekigahara",
-    "kind": "rail"
-  },
-  {
-    "a": "sekigahara",
-    "b": "mino",
     "kind": "rail"
   },
   {
@@ -25220,28 +24570,13 @@
     "kind": "rail"
   },
   {
-    "a": "yokkaichi",
-    "b": "ogaki",
-    "kind": "rail"
-  },
-  {
     "a": "suzuka",
     "b": "nagoya",
     "kind": "rail"
   },
   {
     "a": "suzuka",
-    "b": "hikone",
-    "kind": "rail"
-  },
-  {
-    "a": "suzuka",
     "b": "koka_shop",
-    "kind": "rail"
-  },
-  {
-    "a": "tsu_mie",
-    "b": "tenri",
     "kind": "rail"
   },
   {
@@ -25281,22 +24616,12 @@
   },
   {
     "a": "ako",
-    "b": "bizen",
-    "kind": "rail"
-  },
-  {
-    "a": "ako",
     "b": "yokaichi_shiga",
     "kind": "rail"
   },
   {
     "a": "tatsuno",
     "b": "himeji",
-    "kind": "rail"
-  },
-  {
-    "a": "tatsuno",
-    "b": "nishiwaki",
     "kind": "rail"
   },
   {
@@ -25331,11 +24656,6 @@
   },
   {
     "a": "kameoka",
-    "b": "rail_fill_82",
-    "kind": "rail"
-  },
-  {
-    "a": "kameoka",
     "b": "sandacity",
     "kind": "rail"
   },
@@ -25352,11 +24672,6 @@
   {
     "a": "sonobe",
     "b": "fukuchiyama",
-    "kind": "rail"
-  },
-  {
-    "a": "sonobe",
-    "b": "rail_fill_147",
     "kind": "rail"
   },
   {
@@ -25396,11 +24711,6 @@
   },
   {
     "a": "obama_w",
-    "b": "izumisano",
-    "kind": "rail"
-  },
-  {
-    "a": "obama_w",
     "b": "rail_fill_83",
     "kind": "rail"
   },
@@ -25425,11 +24735,6 @@
     "kind": "rail"
   },
   {
-    "a": "omihachiman",
-    "b": "obama",
-    "kind": "rail"
-  },
-  {
     "a": "yokaichi_shiga",
     "b": "tsuyama",
     "kind": "rail"
@@ -25447,11 +24752,6 @@
   {
     "a": "hikone_city",
     "b": "maizuru",
-    "kind": "rail"
-  },
-  {
-    "a": "tenri",
-    "b": "kashihara",
     "kind": "rail"
   },
   {
@@ -25485,16 +24785,6 @@
     "kind": "rail"
   },
   {
-    "a": "yamatokoriyama",
-    "b": "totsukawa",
-    "kind": "rail"
-  },
-  {
-    "a": "nabari",
-    "b": "rail_fill_159",
-    "kind": "rail"
-  },
-  {
     "a": "nabari",
     "b": "rail_fill_88",
     "kind": "rail"
@@ -25516,27 +24806,12 @@
   },
   {
     "a": "izumisano",
-    "b": "rail_fill_152",
-    "kind": "rail"
-  },
-  {
-    "a": "izumisano",
     "b": "maizuru",
     "kind": "rail"
   },
   {
     "a": "izumisano",
     "b": "shingu_s",
-    "kind": "rail"
-  },
-  {
-    "a": "koyasan",
-    "b": "gojo",
-    "kind": "rail"
-  },
-  {
-    "a": "koyasan",
-    "b": "rail_fill_71",
     "kind": "rail"
   },
   {
@@ -25570,11 +24845,6 @@
     "kind": "rail"
   },
   {
-    "a": "totsukawa",
-    "b": "rail_fill_86",
-    "kind": "rail"
-  },
-  {
     "a": "toba",
     "b": "kumano_city",
     "kind": "rail"
@@ -25590,23 +24860,8 @@
     "kind": "rail"
   },
   {
-    "a": "kumano_city",
-    "b": "rail_fill_70",
-    "kind": "rail"
-  },
-  {
     "a": "shingu_s",
     "b": "sabae",
-    "kind": "rail"
-  },
-  {
-    "a": "yasugi",
-    "b": "shobara",
-    "kind": "rail"
-  },
-  {
-    "a": "yasugi",
-    "b": "unnan",
     "kind": "rail"
   },
   {
@@ -25640,16 +24895,6 @@
     "kind": "rail"
   },
   {
-    "a": "oda_e",
-    "b": "rail_fill_92",
-    "kind": "rail"
-  },
-  {
-    "a": "maniwa",
-    "b": "kagamino",
-    "kind": "rail"
-  },
-  {
     "a": "maniwa",
     "b": "niimi",
     "kind": "rail"
@@ -25657,11 +24902,6 @@
   {
     "a": "maniwa",
     "b": "kurayoshi",
-    "kind": "rail"
-  },
-  {
-    "a": "kagamino",
-    "b": "rail_fill_159",
     "kind": "rail"
   },
   {
@@ -25677,11 +24917,6 @@
   {
     "a": "soja",
     "b": "rail_fill_158",
-    "kind": "rail"
-  },
-  {
-    "a": "soja",
-    "b": "rail_fill_97",
     "kind": "rail"
   },
   {
@@ -25702,11 +24937,6 @@
   {
     "a": "ibara",
     "b": "rail_fill_98",
-    "kind": "rail"
-  },
-  {
-    "a": "ibara",
-    "b": "rail_fill_96",
     "kind": "rail"
   },
   {
@@ -25741,11 +24971,6 @@
   },
   {
     "a": "fuchu_h",
-    "b": "rail_fill_98",
-    "kind": "rail"
-  },
-  {
-    "a": "fuchu_h",
     "b": "higashihiroshima",
     "kind": "rail"
   },
@@ -25776,22 +25001,12 @@
   },
   {
     "a": "kaita",
-    "b": "takara_chugoku",
-    "kind": "rail"
-  },
-  {
-    "a": "kaita",
     "b": "rail_fill_102",
     "kind": "rail"
   },
   {
     "a": "kaita",
     "b": "rail_fill_101",
-    "kind": "rail"
-  },
-  {
-    "a": "ohtake",
-    "b": "yanai",
     "kind": "rail"
   },
   {
@@ -25817,11 +25032,6 @@
   {
     "a": "yanai",
     "b": "rail_fill_103",
-    "kind": "rail"
-  },
-  {
-    "a": "hofu",
-    "b": "rail_fill_105",
     "kind": "rail"
   },
   {
@@ -25856,17 +25066,7 @@
   },
   {
     "a": "toyora",
-    "b": "rail_fill_104",
-    "kind": "rail"
-  },
-  {
-    "a": "toyora",
     "b": "shimonoseki",
-    "kind": "rail"
-  },
-  {
-    "a": "niihama",
-    "b": "oboke",
     "kind": "rail"
   },
   {
@@ -25917,11 +25117,6 @@
   {
     "a": "mima",
     "b": "marugame",
-    "kind": "rail"
-  },
-  {
-    "a": "yoshinogawa",
-    "b": "rail_fill_111",
     "kind": "rail"
   },
   {
@@ -25996,17 +25191,7 @@
   },
   {
     "a": "iizuka",
-    "b": "rail_fill_117",
-    "kind": "rail"
-  },
-  {
-    "a": "iizuka",
     "b": "hakata_nakasu",
-    "kind": "rail"
-  },
-  {
-    "a": "tosu",
-    "b": "dazaifu",
     "kind": "rail"
   },
   {
@@ -26017,16 +25202,6 @@
   {
     "a": "tosu",
     "b": "yanagawa",
-    "kind": "rail"
-  },
-  {
-    "a": "takeo",
-    "b": "rail_fill_118",
-    "kind": "rail"
-  },
-  {
-    "a": "takeo",
-    "b": "rail_fill_161",
     "kind": "rail"
   },
   {
@@ -26071,11 +25246,6 @@
   },
   {
     "a": "omuta",
-    "b": "tamana",
-    "kind": "rail"
-  },
-  {
-    "a": "omuta",
     "b": "misumi",
     "kind": "rail"
   },
@@ -26092,11 +25262,6 @@
   {
     "a": "tamana",
     "b": "kurume",
-    "kind": "rail"
-  },
-  {
-    "a": "kikuchi",
-    "b": "rail_fill_126",
     "kind": "rail"
   },
   {
@@ -26126,11 +25291,6 @@
   },
   {
     "a": "hyuga",
-    "b": "rail_fill_123",
-    "kind": "rail"
-  },
-  {
-    "a": "hyuga",
     "b": "saito_miyazaki",
     "kind": "rail"
   },
@@ -26151,11 +25311,6 @@
   },
   {
     "a": "takanabe",
-    "b": "saiki",
-    "kind": "rail"
-  },
-  {
-    "a": "takanabe",
     "b": "usuki",
     "kind": "rail"
   },
@@ -26172,11 +25327,6 @@
   {
     "a": "kushikino",
     "b": "kirishima",
-    "kind": "rail"
-  },
-  {
-    "a": "kushikino",
-    "b": "sendai_kago",
     "kind": "rail"
   },
   {

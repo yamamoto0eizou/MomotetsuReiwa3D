@@ -1941,43 +1941,7 @@
 
     var stripEl = $('hud-players-strip');
     if (stripEl) {
-      var pCount = state.players.length;
-      if (pCount >= 5) {
-        var stripKeyParts = [];
-        for (var sp = 0; sp < pCount; sp++) {
-          var pl = state.players[sp];
-          var isBombyHolder = hasBomby && state.bomby.holderIdx === sp;
-          var isZekP = !!(pl.zekkochoTurns > 0 || (pl.buffs && (pl.buffs.zekkochoTurns > 0 || pl.buffs.chouZekkochoTurns > 0)));
-          stripKeyParts.push(
-            sp + ':' + pl.name + ':' + (rouletteSpinning && sp === idx && !opts.forceMoneyUpdate ? '?' : pl.money) +
-            ':' + (sp === idx ? 1 : 0) + ':' + (isBombyHolder ? 1 : 0) + ':' + (isZekP ? 1 : 0) + ':' + (pl.isHuman ? 1 : 0)
-          );
-        }
-        var stripKey = pCount + '|' + stripKeyParts.join('|');
-        if (cache.playersStripKey !== stripKey) {
-          cache.playersStripKey = stripKey;
-          stripEl.classList.remove('hidden');
-          stripEl.classList.toggle('is-compact-8p', pCount >= 5);
-          var stripHtml = '';
-          for (var si = 0; si < pCount; si++) {
-            var spObj = state.players[si];
-            var sCol = (Momo.Config.PLAYER_COLORS && Momo.Config.PLAYER_COLORS[si % Momo.Config.PLAYER_COLORS.length]) || { hex: '#1d7ff2' };
-            var isCurTurn = si === idx;
-            var sBomby = hasBomby && state.bomby.holderIdx === si;
-            var sZek = !!(spObj.zekkochoTurns > 0 || (spObj.buffs && (spObj.buffs.zekkochoTurns > 0 || spObj.buffs.chouZekkochoTurns > 0)));
-            var sMoneyStr = (rouletteSpinning && si === idx && !opts.forceMoneyUpdate) ? '---' : formatMoney(spObj.money);
-            stripHtml +=
-              '<div class="hud-pstrip-item' + (isCurTurn ? ' is-active' : '') + (sBomby ? ' has-bomby' : '') + (sZek ? ' is-zek' : '') + '" style="--p-color:' + sCol.hex + ';">' +
-                '<span class="hud-pstrip-dot" style="background:' + sCol.hex + ';"></span>' +
-                '<span class="hud-pstrip-name">' + escapeHtml(spObj.name) + (!spObj.isHuman ? '<em>CPU</em>' : '') + '</span>' +
-                '<span class="hud-pstrip-money' + (spObj.money < 0 ? ' negative' : '') + '">' + escapeHtml(sMoneyStr) + '</span>' +
-                (sBomby ? '<span class="hud-pstrip-flag bomby">貧</span>' : '') +
-                (sZek ? '<span class="hud-pstrip-flag zek">絶</span>' : '') +
-              '</div>';
-          }
-          stripEl.innerHTML = stripHtml;
-        }
-      } else if (cache.playersStripKey !== 'hidden') {
+      if (cache.playersStripKey !== 'hidden') {
         cache.playersStripKey = 'hidden';
         stripEl.classList.add('hidden');
         stripEl.classList.remove('is-compact-8p');
@@ -3458,6 +3422,11 @@
       layer.classList.remove('has-prop-3tier');
       layer.onclick = null;
     }
+    if (this._modalCleanupFn) {
+      var cleanupFn = this._modalCleanupFn;
+      this._modalCleanupFn = null;
+      try { cleanupFn(); } catch (errClean) { /* ignore */ }
+    }
     if (this._modalKeyHandler) {
       window.removeEventListener('keydown', this._modalKeyHandler, true);
       this._modalKeyHandler = null;
@@ -3826,6 +3795,10 @@
             '<span class="modal-header-title">カード売場</span>' +
             '<span class="modal-header-money">' + escapeHtml(curPlayer.name) + '社長 ／ ' + escapeHtml(formatMoney(curPlayer.money)) + '</span>' +
           '</div>' +
+          '<div class="card-shop-mode-tabs" role="tablist" aria-label="カード売場メニュー">' +
+            '<button type="button" id="btn-shop-tab-buy" class="card-shop-tab is-active" role="tab" aria-selected="true">🛒 カードを買う</button>' +
+            '<button type="button" id="btn-shop-tab-sell" class="card-shop-tab" role="tab" aria-selected="false"' + (canSellCards ? '' : ' disabled') + '>💰 カードを売る（所持 ' + curPlayer.cards.length + '枚）</button>' +
+          '</div>' +
           '<div class="modal-body">' +
             (isFull ? '<div class="modal-subbanner">手持ちカードがいっぱい（' + maxCards + '枚）です。購入すると入れ替えるカードを選べます。</div>' : '') +
             '<div class="modal-list">' + rowsHtml + '</div>' +
@@ -3854,6 +3827,12 @@
             } else if (res && res.reason) {
               self.showToast(res.reason);
             }
+          };
+        }
+        var tabSellBtn = $('btn-shop-tab-sell');
+        if (tabSellBtn && !tabSellBtn.disabled) {
+          tabSellBtn.onclick = function () {
+            finish({ openSell: true });
           };
         }
         var sellBtn = $('btn-shop-sell-cards');
@@ -5625,6 +5604,18 @@
     return true;
   };
 
+  UIManager.prototype.advanceRoulette = function () {
+    if (this.isRouletteStoppable()) {
+      return this.requestRouletteStop();
+    }
+    var st = this._rouletteState;
+    if (this.isRouletteOpen() && st && st.phase === 'holding') {
+      this._finishRoulette(typeof st.lastWinner === 'number' ? st.lastWinner : 0);
+      return true;
+    }
+    return false;
+  };
+
   UIManager.prototype._finishRoulette = function (winnerIndex) {
     var st = this._rouletteState;
     if (!st) return;
@@ -5644,6 +5635,7 @@
     if (layer) {
       layer.classList.add('hidden');
       layer.classList.remove('is-landed', 'is-stoppable');
+      layer.onclick = null;
     }
     this._dismissEventStage(layer);
     var stopBtn = $('btn-roulette-stop');
@@ -5733,10 +5725,17 @@
       stopBtn.classList.add('hidden');
       stopBtn.onclick = null;
     }
+    if (layer) {
+      layer.onclick = function (e) {
+        if (e && e.target && e.target.closest && e.target.closest('#btn-roulette-stop')) return;
+        self.advanceRoulette();
+      };
+    }
     var capsule = $('roulette-capsule');
     if (capsule) {
-      capsule.onclick = function () {
-        if (canStop) self.requestRouletteStop();
+      capsule.onclick = function (e) {
+        if (e && e.stopPropagation) e.stopPropagation();
+        self.advanceRoulette();
       };
     }
     if (hintEl) {
@@ -5744,7 +5743,7 @@
         hintEl.textContent = 'ルーレット抽選中…';
         hintEl.classList.remove('hidden');
       } else {
-        hintEl.textContent = '画面タップ または Enter で決定！';
+        hintEl.textContent = 'クリック / Space / Enter で決定！';
         hintEl.classList.remove('hidden');
       }
     }
@@ -6637,8 +6636,8 @@
         '</div>';
       }
       box.innerHTML =
-        '<h2 class="modal-header-title" id="modal-box-title">つぎの目的地 16駅ルーレット！</h2>' +
-        '<div id="r16-status" class="modal-subbanner">全国16の候補地から抽選中……！！</div>' +
+        '<h2 class="modal-header-title" id="modal-box-title">つぎの目的地 ' + cands.length + '駅ルーレット！</h2>' +
+        '<div id="r16-status" class="modal-subbanner">全国' + cands.length + 'の候補地から抽選中……！！</div>' +
         '<div class="roulette-16-grid">' + cells + '</div>' +
         '<div class="modal-actions-row"><button type="button" id="btn-r16-ok" class="btn-start-cta" disabled>抽選中…</button></div>';
 
@@ -7084,7 +7083,8 @@
 
       // Space / Enter / Arrow keyboard navigation inside property buy modal
       var onPropKeyDown = function (e) {
-        if (!box || box.classList.contains('hidden')) return;
+        if (!self.isModalOpen() || !box || !box.classList.contains('is-prop-compact-grid')) return;
+        if (self.isRouletteOpen && self.isRouletteOpen()) return;
         var k = e.key;
         if (k === ' ' || k === 'Spacebar' || k === 'Enter') {
           var active = document.activeElement;
@@ -7110,13 +7110,13 @@
       };
       document.addEventListener('keydown', onPropKeyDown, true);
 
-      function cleanupAndFinish() {
+      function cleanupModalHooks() {
         document.removeEventListener('keydown', onPropKeyDown, true);
-        box.classList.remove('is-prop-compact-grid');
-        finish(propResult);
+        if (box) box.classList.remove('is-prop-compact-grid');
       }
+      self._modalCleanupFn = cleanupModalHooks;
 
-      $('btn-prop-done').onclick = cleanupAndFinish;
+      $('btn-prop-done').onclick = function () { finish(propResult); };
       self._applySpectatorBanner(box, mirrorOpts);
       updateInPlace(true);
     }, propResult, mirrorOpts);
@@ -7570,9 +7570,9 @@
             '<div id="goal-roulette-dot" class="goal-roulette-dot" aria-hidden="true"></div>' +
           '</div>' +
           '<div class="goal-news-info">' +
-            '<div id="goal-news-region" class="goal-news-region">抽選中…</div>' +
+            '<div id="goal-news-region" class="goal-news-region">全国' + cands.length + '候補から抽選中…</div>' +
             '<div id="goal-news-station-name" class="goal-news-station-name">---</div>' +
-            '<div id="goal-news-desc" class="goal-news-desc">全国から次の目的地を選んでいます…</div>' +
+            '<div id="goal-news-desc" class="goal-news-desc">全国' + cands.length + '候補から次の目的地を選んでいます…</div>' +
             '<div id="goal-news-bonus" class="goal-news-bonus hidden"></div>' +
             '<div class="goal-news-actions">' +
               '<button type="button" id="btn-goal-news-ok" class="btn-start-cta" disabled>抽選中…</button>' +
@@ -7668,7 +7668,15 @@
 
       var curIdx = 0;
       var step = 0;
-      var totalSteps = cands.length * 2 + winIdx;
+      var spinSteps = cands.length > 20 ? Math.min(28, cands.length) : (cands.length * 2 + winIdx);
+      var totalSteps = spinSteps;
+      var spinOrder = [];
+      if (cands.length > 20) {
+        for (var so = 0; so < spinSteps - 1; so++) {
+          spinOrder.push(Math.floor((so * cands.length) / Math.max(1, spinSteps - 1)) % cands.length);
+        }
+        spinOrder.push(winIdx);
+      }
       var reduced = prefersReducedMotion();
       if (reduced) totalSteps = 0;
 
@@ -7683,7 +7691,7 @@
         }
         if (okBtn) {
           okBtn.disabled = false;
-          okBtn.textContent = 'けってい / OK [Enter]';
+          okBtn.textContent = 'けってい / OK [Space / Enter]';
           okBtn.onclick = function () {
             if (typeof o.onConfirm === 'function') o.onConfirm();
             else self.dismissGoalNewsRoulette();
@@ -7713,19 +7721,24 @@
       document.addEventListener('keydown', st.keyHandler, true);
 
       overlay.onclick = function (e) {
-        if (self._goalNewsState !== st || st.decided) return;
+        if (self._goalNewsState !== st) return;
         if (e && e.target && e.target.closest && e.target.closest('button')) return;
-        if (typeof o.onSkipVote === 'function') o.onSkipVote();
+        if (!st.decided) {
+          if (typeof o.onSkipVote === 'function') o.onSkipVote();
+          return;
+        }
+        if (typeof o.onConfirm === 'function') o.onConfirm();
+        else self.dismissGoalNewsRoulette();
       };
 
       function tick() {
         if (self._goalNewsState !== st) return;
         if (step < totalSteps) {
-          curIdx = (curIdx + 1) % cands.length;
+          curIdx = spinOrder.length ? spinOrder[step] : ((curIdx + 1) % cands.length);
           focusCandidate(curIdx);
           step++;
           var rem = totalSteps - step;
-          var delay = rem > 10 ? 55 : (rem > 5 ? 95 : (rem > 2 ? 160 : 250));
+          var delay = rem > 10 ? 48 : (rem > 5 ? 90 : (rem > 2 ? 155 : 240));
           st.spinTimer = setTimeout(tick, delay);
         } else {
           landWinner();
@@ -7742,6 +7755,7 @@
     var self = this;
     this.setTurnColor(player.idx);
     var soldAny = false;
+    var isSpectatorSell = !!(mirrorOpts && mirrorOpts.spectatorMode);
     return this._openModalPromise(function (box, finish) {
       function render() {
         var st = engine.getState();
@@ -7764,14 +7778,18 @@
         box.innerHTML =
           '<div class="modal-header">' +
             '<span class="modal-header-title">カード売場 — カードを売る</span>' +
-            '<span class="modal-header-money">持ち金: ' + escapeHtml(formatMoney(curP.money)) + '</span>' +
+            '<span class="modal-header-money">' + escapeHtml(curP.name) + '社長 ／ ' + escapeHtml(formatMoney(curP.money)) + '</span>' +
+          '</div>' +
+          '<div class="card-shop-mode-tabs" role="tablist" aria-label="カード売場メニュー">' +
+            '<button type="button" id="btn-sell-tab-buy" class="card-shop-tab" role="tab" aria-selected="false"' + (isSpectatorSell ? ' disabled' : '') + '>🛒 カードを買う</button>' +
+            '<button type="button" id="btn-sell-tab-sell" class="card-shop-tab is-active" role="tab" aria-selected="true">💰 カードを売る（所持 ' + cards.length + '枚）</button>' +
           '</div>' +
           '<div class="modal-body">' +
             '<div class="modal-list">' + (rows || '<div style="padding:12px;">売却できるカードがありません。</div>') + '</div>' +
           '</div>' +
           '<div class="modal-footer">' +
             '<span>売却したいカードを選んでください</span>' +
-            '<button type="button" id="btn-card-sell-done" class="teal-pill-btn">とじる [ESC]</button>' +
+            '<button type="button" id="btn-card-sell-done" class="teal-pill-btn">買う画面へ戻る [ESC]</button>' +
           '</div>';
         var btns = box.querySelectorAll('[data-sell-uid]');
         for (var b = 0; b < btns.length; b++) {
@@ -7791,6 +7809,10 @@
               finish({ soldUid: uid });
             }
           };
+        }
+        var buyTabBtn = $('btn-sell-tab-buy');
+        if (buyTabBtn && !buyTabBtn.disabled) {
+          buyTabBtn.onclick = function () { finish({ done: true, soldAny: soldAny }); };
         }
         $('btn-card-sell-done').onclick = function () { finish({ done: true, soldAny: soldAny }); };
         self._applySpectatorBanner(box, mirrorOpts);

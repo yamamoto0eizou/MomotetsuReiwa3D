@@ -2,15 +2,16 @@
   'use strict';
 
   var manifest = {
-    version: '2026.11.30.12',
-    releasedAt: '2026-12-01T23:15:00+09:00',
-    notes: 'メッセージウィンドウ右下の送り三角（▼）と8人全社長のメッセージ枠・見出し色を社長カラー（赤・黄・緑・紫・オレンジ・シアン・ピンク等）に統一',
+    version: '2026.11.30.13',
+    releasedAt: '2026-12-01T23:45:00+09:00',
+    notes: '10分無人ルーム自動削除、絶好調＆確率調整、マップ四角形マス15個化＆ナイスカード整理、ルーレットEnter誤爆修正＆Space/Enter/Click操作統一、物件利益率の文字拡大、超軽量画質の幹・屋上パーツ残存修正、カード売場「買う／売る」タブ追加、オンライン遅延短縮',
     files: [
       'index.html',
       'css/style.css',
       'vendor/three.min.js',
       'vendor/GLTFLoader.js',
       'vendor/peerjs.min.js',
+      'assets/art/bg_goal_news_studio.jpg',
       'assets/art/char_big_bomby.jpg',
       'assets/art/char_bomby.jpg',
       'assets/art/char_destroy.jpg',

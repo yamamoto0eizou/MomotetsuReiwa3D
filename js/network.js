@@ -268,6 +268,10 @@
       ? options.idleExpireMs
       : 900000; // 15 minutes default
     this._idleExpireTimer = null;
+    this._lobbyEmptyExpireMs = (options && typeof options.lobbyEmptyExpireMs === 'number' && options.lobbyEmptyExpireMs > 0)
+      ? options.lobbyEmptyExpireMs
+      : 600000; // 10 minutes default when no guest joins lobby
+    this._lobbyEmptyExpireTimer = null;
     this._lastHumanActivityAt = 0;
     this._isExpiring = false;
   }
@@ -279,6 +283,25 @@
     }
   };
 
+  BaseNetworkAdapter.prototype._clearLobbyEmptyTimer = function () {
+    if (this._lobbyEmptyExpireTimer) {
+      clearTimeout(this._lobbyEmptyExpireTimer);
+      this._lobbyEmptyExpireTimer = null;
+    }
+  };
+
+  BaseNetworkAdapter.prototype._resetLobbyEmptyTimer = function () {
+    var self = this;
+    this._clearLobbyEmptyTimer();
+    if (!this._connected || !this._isHost || this._started) return;
+    this._lobbyEmptyExpireTimer = setTimeout(function () {
+      self._lobbyEmptyExpireTimer = null;
+      if (self._connected && self._isHost && !self._started) {
+        self._expireRoom('10分以上参加者が来なかったため、ルームを自動削除しました。', 'lobby_empty_timeout');
+      }
+    }, this._lobbyEmptyExpireMs);
+  };
+
   BaseNetworkAdapter.prototype._resetIdleExpireTimer = function () {
     var self = this;
     this._clearIdleExpireTimer();
@@ -287,7 +310,7 @@
     this._idleExpireTimer = setTimeout(function () {
       self._idleExpireTimer = null;
       if (self._connected) {
-        self._expireRoom('人間不在が15分続いたため、ルームを自動消去しました。');
+        self._expireRoom('人間不在が15分続いたため、ルームを自動消去しました。', 'idle_timeout');
       }
     }, this._idleExpireMs);
   };
@@ -296,19 +319,21 @@
     // Subclasses may notify connected peers before tearing down
   };
 
-  BaseNetworkAdapter.prototype._expireRoom = function (msg) {
+  BaseNetworkAdapter.prototype._expireRoom = function (msg, reason) {
     if (!this._connected) return;
     var cb = this._onEvent;
     var text = String(msg || '人間不在が15分続いたため、ルームを自動消去しました。');
+    var reasonStr = reason || 'idle_timeout';
     this._isExpiring = true;
     try {
       this._notifyBeforeExpire(text);
     } catch (e) {}
+    clearSavedRejoinInfo();
     this.disconnect();
     this._isExpiring = false;
     if (typeof cb === 'function') {
       try {
-        cb({ type: 'room_expired', message: text });
+        cb({ type: 'room_expired', reason: reasonStr, message: text });
       } catch (e) {}
     }
   };
@@ -399,6 +424,7 @@
 
   BaseNetworkAdapter.prototype.disconnect = function () {
     this._clearIdleExpireTimer();
+    this._clearLobbyEmptyTimer();
     this._connected = false;
     this._started = false;
     this._roomId = '';
@@ -569,6 +595,16 @@
       clearTimeout(this._connectTimer);
       this._connectTimer = null;
     }
+    this._clearLobbyEmptyTimer();
+  };
+
+  PeerJSAdapter.prototype._hasConnectedGuests = function () {
+    var keys = Object.keys(this._guestConns || {});
+    for (var i = 0; i < keys.length; i++) {
+      var g = this._guestConns[keys[i]];
+      if (g && g.connected) return true;
+    }
+    return false;
   };
 
   PeerJSAdapter.prototype._attachUnloadGuard = function () {
@@ -765,6 +801,7 @@
         self._peerId = id;
         self._connected = true;
         self._resetIdleExpireTimer();
+        self._resetLobbyEmptyTimer();
         saveRejoinInfo({
           passphrase: cleanPass,
           roomPeerId: roomPeerId,
@@ -876,6 +913,7 @@
               appVersion: hostAppVer
             });
             self._broadcastToGuests({ type: 'lobby_update', members: members, appVersion: hostAppVer });
+            self._clearLobbyEmptyTimer();
             self._resetIdleExpireTimer();
             self._emit({
               type: 'member_joined', resumed: !!(priorId || allowMidGameJoin),
@@ -1008,6 +1046,9 @@
             members: members
           });
           self._emit({ type: 'lobby_update', members: members });
+          if (!self._started && !self._hasConnectedGuests()) {
+            self._resetLobbyEmptyTimer();
+          }
         }
 
         attachPcMonitor();
@@ -1379,6 +1420,9 @@
     var members = this._rebuildHostMembers(this._roomHostName);
     this._broadcastToGuests({ type:'lobby_update', members:members });
     this._emit({ type:'member_left', kicked: true, member:{slotIdx:slotIdx, peerId:peerId, name:entry.name, isHost:false, connected:false}, members:members });
+    if (!this._started && !this._hasConnectedGuests()) {
+      this._resetLobbyEmptyTimer();
+    }
     setTimeout(function(){try{entry.conn.close();}catch(e){}},180);
     return true;
   };
@@ -1399,6 +1443,7 @@
   PeerJSAdapter.prototype.startGame = function (payload) {
     if (!this._connected || !this._isHost) return false;
     this._started = true;
+    this._clearLobbyEmptyTimer();
     this.touchHumanActivity();
     var hostRj = getSavedRejoinInfo({ tabOnly: true });
     if (hostRj && hostRj.roomPeerId === this._roomId) {
