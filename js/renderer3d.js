@@ -7012,6 +7012,23 @@
 
   Renderer3D.prototype._updateStationMonopolies = function (propertyOwners, monopolies) {
     if (!this._signMonopolyAttr) return;
+    // 物件所有者・独占状態の簡易シグネチャで前回と同一なら全駅ループをスキップ
+    var poKeys = propertyOwners ? Object.keys(propertyOwners) : [];
+    var moKeys = monopolies ? Object.keys(monopolies) : [];
+    var sigParts = [poKeys.length, moKeys.length];
+    for (var si = 0; si < poKeys.length; si++) {
+      var pk = poKeys[si];
+      var pr = propertyOwners[pk];
+      sigParts.push(pk + ':' + (pr ? pr.ownerIdx : -1));
+    }
+    for (var mi = 0; mi < moKeys.length; mi++) {
+      var mk = moKeys[mi];
+      sigParts.push('m:' + mk + ':' + monopolies[mk]);
+    }
+    var nextMonoSig = sigParts.join('|');
+    if (this._lastMonopolySig === nextMonoSig) return;
+    this._lastMonopolySig = nextMonoSig;
+
     var pColors = (Momo.Config && Momo.Config.PLAYER_COLORS) || [];
     var arr = this._signMonopolyAttr.array;
     var col = this._tmpColor;
@@ -7619,7 +7636,7 @@
     this._diceFadeOut = null;
   };
 
-  Renderer3D.prototype.animateTrainStep = function (playerIdx, fromNodeId, toNodeId, undone) {
+  Renderer3D.prototype.animateTrainStep = function (playerIdx, fromNodeId, toNodeId, undone, opts) {
     var self = this;
     var fromNode = this.byId[fromNodeId];
     var toNode = this.byId[toNodeId];
@@ -7635,6 +7652,9 @@
     var isAirFlight = (edgeKind === 'air' || !!fromNode.isAirRoute || !!toNode.isAirRoute);
     var isSeaVoyage = !isAirFlight && (edgeKind === 'sea' || isSeaNode(fromNode) || isSeaNode(toNode));
     var duration = isAirFlight ? 460 : (isSeaVoyage ? 420 : 400);
+    if (opts && typeof opts.speedScale === 'number' && opts.speedScale > 0) {
+      duration = Math.max(60, Math.round(duration * opts.speedScale));
+    }
     var targetYaw = Math.atan2(toNode.x - fromNode.x, toNode.z - fromNode.z);
     var startYaw = train.group.rotation.y;
     if (undone) { duration = 140; targetYaw = startYaw; }

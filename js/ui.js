@@ -7691,17 +7691,21 @@
         if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
           e.preventDefault();
           e.stopPropagation();
-          if (typeof o.onSkipVote === 'function') {
-            o.onSkipVote();
+          if (!st.decided) {
+            if (typeof o.onSkipVote === 'function') o.onSkipVote();
             return;
           }
-          if (st.decided) {
-            if (typeof o.onConfirm === 'function') o.onConfirm();
-            else self.dismissGoalNewsRoulette();
-          }
+          if (typeof o.onConfirm === 'function') o.onConfirm();
+          else self.dismissGoalNewsRoulette();
         }
       };
       document.addEventListener('keydown', st.keyHandler, true);
+
+      overlay.onclick = function (e) {
+        if (self._goalNewsState !== st || st.decided) return;
+        if (e && e.target && e.target.closest && e.target.closest('button')) return;
+        if (typeof o.onSkipVote === 'function') o.onSkipVote();
+      };
 
       function tick() {
         if (self._goalNewsState !== st) return;
