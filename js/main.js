@@ -4,6 +4,12 @@
   var Momo = (global.Momo = global.Momo || {});
 
   var CPU_READ_MS = 400;
+  var ONLINE_SAVE_KEY = 'momo.online.save.v1';
+
+  function getMaxPlayers() {
+    var mp = (Momo.Config && typeof Momo.Config.MAX_PLAYERS === 'number') ? Momo.Config.MAX_PLAYERS : 8;
+    return Math.max(2, Math.min(8, mp));
+  }
 
   function getMoveSpeedMult() {
     return (Momo.UI && typeof Momo.UI.getMoveSpeedMultiplier === 'function')
@@ -126,7 +132,12 @@
     this._lastGuestWatchdogResyncAt = 0;
     this._flushingGuestTurnUI = false;
     this._guestAnimActive = false;
+    this._guestAnimatingPlayerIdx = -1;
     this._lastGuestUiSig = '';
+    this._activeSkipContext = null;
+    this._skipSeq = 0;
+    this._onlinePassphrase = '';
+    this._onlineHostName = '';
   }
 
   AppController.prototype.boot = function () {
@@ -238,6 +249,18 @@
         if (dist >= 14) return;
       } else {
         downPt = null;
+      }
+
+      if (self._activeSkipContext) {
+        self._castSkipVote(self._localSlotIdx);
+      }
+
+      if (typeof Momo.UI.isGoalNewsOpen === 'function' && Momo.UI.isGoalNewsOpen()) {
+        if (!target || !target.closest || !target.closest('#btn-goal-news-ok')) {
+          if (self._activeGoal16) self._resolveActiveGoal16(self._activeGoal16.goal16Id);
+          else Momo.UI.dismissGoalNewsRoulette();
+        }
+        return;
       }
 
       if (typeof Momo.UI.isRouletteOpen === 'function' && Momo.UI.isRouletteOpen()) {
@@ -507,6 +530,19 @@
 
       var key = e.key;
       var lower = key.toLowerCase();
+
+      if (self._activeSkipContext && (key === ' ' || key === 'Enter') && !e.repeat) {
+        self._castSkipVote(self._localSlotIdx);
+      }
+
+      if (typeof Momo.UI.isGoalNewsOpen === 'function' && Momo.UI.isGoalNewsOpen()) {
+        if ((key === ' ' || key === 'Enter') && !e.repeat) {
+          e.preventDefault();
+          if (self._activeGoal16) self._resolveActiveGoal16(self._activeGoal16.goal16Id);
+          else Momo.UI.dismissGoalNewsRoulette();
+        }
+        return;
+      }
 
       if (Momo.UI._transformation) {
         if ((key === ' ' || key === 'Enter') && !e.repeat) {
@@ -792,6 +828,241 @@
     if (Momo.Updater && typeof Momo.Updater.notifyTitleShown === 'function') {
       Momo.Updater.notifyTitleShown();
     }
+    this._refreshOnlineResumeUI();
+  };
+
+  AppController.prototype._saveOnlineSession = function () {
+    if (!this._onlineMode || !this._isOnlineHost || !this.engine || !this._onlinePassphrase) return;
+    try {
+      if (typeof localStorage === 'undefined' || !localStorage) return;
+      var st = this.engine.exportState();
+      if (!st || st.phase === 'game_over') return;
+      var payload = {
+        passphrase: this._onlinePassphrase,
+        hostName: this._onlineHostName || (st.players && st.players[this._localSlotIdx] ? st.players[this._localSlotIdx].name : 'ホスト社長'),
+        hostSlotIdx: this._localSlotIdx,
+        state: st,
+        savedAt: Date.now()
+      };
+      localStorage.setItem(ONLINE_SAVE_KEY, JSON.stringify(payload));
+    } catch (e) {}
+  };
+
+  AppController.prototype._loadOnlineSession = function () {
+    try {
+      if (typeof localStorage === 'undefined' || !localStorage) return null;
+      var raw = localStorage.getItem(ONLINE_SAVE_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || !parsed.passphrase || !parsed.state || !Array.isArray(parsed.state.players)) return null;
+      return parsed;
+    } catch (e) {
+      return null;
+    }
+  };
+
+  AppController.prototype._clearOnlineSession = function () {
+    try {
+      if (typeof localStorage !== 'undefined' && localStorage) {
+        localStorage.removeItem(ONLINE_SAVE_KEY);
+      }
+    } catch (e) {}
+  };
+
+  AppController.prototype._refreshOnlineResumeUI = function () {
+    var self = this;
+    var saved = this._loadOnlineSession();
+    if (typeof Momo.UI.setOnlineContinueAvailable === 'function') {
+      if (saved && saved.state) {
+        var summary = '合言葉「' + saved.passphrase + '」 ' + (saved.state.currentYear || 1) + '年目' + (saved.state.currentMonth || 4) + '月（' + saved.state.players.length + '人）';
+        Momo.UI.setOnlineContinueAvailable(true, summary, function () {
+          self._resumeOnlineAsHost(saved);
+        });
+      } else {
+        Momo.UI.setOnlineContinueAvailable(false, '', null);
+      }
+    }
+    var rejoinInfo = (Momo.Network && typeof Momo.Network.getSavedRejoinInfo === 'function')
+      ? Momo.Network.getSavedRejoinInfo()
+      : null;
+    if (typeof Momo.UI.renderOnlineRejoinBanner === 'function') {
+      if (rejoinInfo && rejoinInfo.passphrase) {
+        Momo.UI.renderOnlineRejoinBanner(rejoinInfo, function (rj) {
+          self._rejoinOnlineRoom(rj);
+        }, function () {
+          if (Momo.Network && typeof Momo.Network.clearSavedRejoinInfo === 'function') {
+            Momo.Network.clearSavedRejoinInfo();
+          }
+        });
+      } else {
+        Momo.UI.renderOnlineRejoinBanner(null);
+      }
+    }
+  };
+
+  AppController.prototype._resumeOnlineAsHost = function (saved) {
+    if (!saved || !saved.passphrase || !saved.state) return;
+    var self = this;
+    this._onlinePassphrase = saved.passphrase;
+    this._onlineHostName = saved.hostName || 'ホスト社長';
+    this.openOnlineLobby();
+    var adapter = Momo.Network.createAdapter('peerjs');
+    this.netAdapter = adapter;
+    this._isOnlineHost = true;
+    Momo.UI.updateOnlineLobby({ statusText: '前回のオンライン対局を再開中…', connecting: true });
+    Promise.resolve(adapter.createRoom(saved.passphrase, this._onlineHostName, function (evt) {
+      if (self._onlineNetEventHandler) self._onlineNetEventHandler(evt);
+    })).then(function (res) {
+      if (!res || !res.ok || self.netAdapter !== adapter) {
+        Momo.UI.showToast((res && res.error) || 'オンライン再開に失敗しました');
+        return;
+      }
+      self.engine = new Momo.Engine();
+      self.engine.importState(saved.state);
+      var st = self.engine.getState();
+      if (st) {
+        st.isOnline = true;
+        var hostSlot = typeof saved.hostSlotIdx === 'number' ? saved.hostSlotIdx : 0;
+        if (hostSlot < 0 || hostSlot >= st.players.length) hostSlot = 0;
+        self._localSlotIdx = hostSlot;
+        for (var i = 0; i < st.players.length; i++) {
+          if (i === hostSlot) {
+            st.players[i].isHuman = true;
+            st.players[i].isCPU = false;
+          } else {
+            // Guests will reclaim their human slot on rejoin; until then CPU keeps game moving
+            st.players[i].isHuman = false;
+            st.players[i].isCPU = true;
+            if (!st.players[i].cpuType) st.players[i].cpuType = 'akaoni';
+          }
+        }
+        if (typeof adapter.remapSlots === 'function') {
+          adapter.remapSlots({}, hostSlot);
+        }
+        if (typeof adapter.setAllowResumeTakeover === 'function') {
+          adapter.setAllowResumeTakeover(true);
+        }
+      }
+      self._onlineMode = true;
+      self._isOnlineHost = true;
+      Momo.UI.closeOnlineModal(false);
+      adapter.startGame({ config: { resumed: true }, state: self.engine.exportState() });
+      Momo.UI.showToast('合言葉「' + saved.passphrase + '」でオンライン対局を再開しました！他プレイヤーは再参加できます');
+      self.startLoadedGame();
+    });
+  };
+
+  AppController.prototype._rejoinOnlineRoom = function (info) {
+    if (!info || !info.passphrase) return;
+    if (info.isHost) {
+      var saved = this._loadOnlineSession();
+      if (saved && saved.passphrase === info.passphrase) {
+        this._resumeOnlineAsHost(saved);
+        return;
+      }
+    }
+    var self = this;
+    this.openOnlineLobby();
+    var adapter = Momo.Network.createAdapter('peerjs');
+    this.netAdapter = adapter;
+    this._isOnlineHost = false;
+    Momo.UI.updateOnlineLobby({ statusText: '前回の部屋「' + info.passphrase + '」へ再接続中…', connecting: true });
+    Promise.resolve(adapter.joinRoom(info.passphrase, info.playerName || 'ゲスト社長', function (evt) {
+      if (self._onlineNetEventHandler) self._onlineNetEventHandler(evt);
+    })).then(function (res) {
+      if (!res || !res.ok) {
+        Momo.UI.showToast((res && res.error) || '再参加に失敗しました（ホストが部屋を開いているか確認してください）');
+      }
+    });
+  };
+
+  AppController.prototype._beginSkipVote = function (onAllSkipped) {
+    if (!this.engine) return;
+    var st = this.engine.getState();
+    var players = (st && Array.isArray(st.players)) ? st.players : [];
+    if (!players.length) return;
+    var skipId = 'sk_' + (++this._skipSeq);
+    var votes = {};
+    var humanCount = 0;
+    for (var i = 0; i < players.length; i++) {
+      var isCpuP = !players[i] || !players[i].isHuman || !!players[i].isCPU;
+      votes[i] = isCpuP;
+      if (!isCpuP) humanCount++;
+    }
+    this._activeSkipContext = {
+      skipId: skipId,
+      votes: votes,
+      onAllSkipped: typeof onAllSkipped === 'function' ? onAllSkipped : null
+    };
+    if (typeof Momo.UI.renderSkipVoteHud === 'function') {
+      Momo.UI.renderSkipVoteHud(players, votes);
+    }
+    if (this._onlineMode && this._isOnlineHost) {
+      this._broadcastEvent({ type: 'SKIP_STATE', skipId: skipId, votes: votes });
+    }
+    if (humanCount === 0 && this._activeSkipContext && this._activeSkipContext.onAllSkipped) {
+      var cb0 = this._activeSkipContext.onAllSkipped;
+      this._endSkipVote();
+      cb0();
+    }
+  };
+
+  AppController.prototype._castSkipVote = function (slotIdx) {
+    var ctx = this._activeSkipContext;
+    if (!ctx || !this.engine) return;
+    if (this._onlineMode && !this._isOnlineHost) {
+      if (!ctx.votes[this._localSlotIdx]) {
+        ctx.votes[this._localSlotIdx] = true;
+        if (typeof Momo.UI.renderSkipVoteHud === 'function') {
+          Momo.UI.renderSkipVoteHud(this.engine.getState().players || [], ctx.votes);
+        }
+        if (this.netAdapter && typeof this.netAdapter.sendAction === 'function') {
+          this.netAdapter.sendAction({ type: 'SKIP_VOTE', skipId: ctx.skipId });
+        }
+      }
+      return;
+    }
+    var sIdx = typeof slotIdx === 'number' ? slotIdx : this._localSlotIdx;
+    ctx.votes[sIdx] = true;
+    var players = this.engine.getState().players || [];
+    var allAgreed = true;
+    for (var i = 0; i < players.length; i++) {
+      var isCpuP = !players[i] || !players[i].isHuman || !!players[i].isCPU;
+      if (isCpuP) ctx.votes[i] = true;
+      if (!ctx.votes[i]) allAgreed = false;
+    }
+    if (typeof Momo.UI.renderSkipVoteHud === 'function') {
+      Momo.UI.renderSkipVoteHud(players, ctx.votes);
+    }
+    if (this._onlineMode && this._isOnlineHost) {
+      this._broadcastEvent({ type: 'SKIP_STATE', skipId: ctx.skipId, votes: ctx.votes });
+    }
+    if (allAgreed) {
+      var cb = ctx.onAllSkipped;
+      this._endSkipVote();
+      if (typeof cb === 'function') cb();
+    }
+  };
+
+  AppController.prototype._endSkipVote = function () {
+    if (!this._activeSkipContext) return;
+    this._activeSkipContext = null;
+    if (typeof Momo.UI.hideSkipVoteHud === 'function') {
+      Momo.UI.hideSkipVoteHud();
+    }
+    if (this._onlineMode && this._isOnlineHost) {
+      this._broadcastEvent({ type: 'SKIP_END' });
+    }
+  };
+
+  AppController.prototype._showChatBubble = function (slotIdx, text) {
+    if (!this.renderer || typeof this.renderer.showMapChatBubble !== 'function' || !text) return;
+    var colors = (Momo.Config && Momo.Config.PLAYER_COLORS) || [];
+    var cObj = colors[slotIdx] || colors[0];
+    var hex = (cObj && cObj.hex) || '#e63946';
+    try {
+      this.renderer.showMapChatBubble(slotIdx, String(text), hex);
+    } catch (e) {}
   };
 
   AppController.prototype.openSetup = function (presetKind) {
@@ -887,7 +1158,7 @@
             passphrase: roomPassphrase,
             hostName: roomHostName,
             memberCount: countLobbyMembers(evt.members),
-            maxPlayers: Math.max(2, Math.min(4, uiSt.playerCount || 4)),
+            maxPlayers: Math.max(2, Math.min(getMaxPlayers(), uiSt.playerCount || 4)),
             mode: mode,
             years: mode === 'battle3' ? 3 : (uiSt.years || 10),
             started: false
@@ -1018,7 +1289,20 @@
             if (typeof Momo.UI.appendChatMessage === 'function') {
               Momo.UI.appendChatMessage(chatPayload);
             }
+            self._showChatBubble(chatPayload.senderSlotIdx, chatPayload.text);
             self._broadcastEvent(chatPayload);
+            return;
+          }
+          if (evt.action.type === 'SKIP_VOTE') {
+            self._castSkipVote(evt.fromSlotIdx);
+            return;
+          }
+          if (evt.action.type === 'set_hero') {
+            if (self.engine && typeof self.engine.setActiveHero === 'function') {
+              self.engine.setActiveHero(evt.fromSlotIdx, evt.action.heroId);
+              self._syncVisuals(false);
+              self._broadcastState({ event: 'hero_selected', playerIdx: evt.fromSlotIdx });
+            }
             return;
           }
           if (evt.action.type === 'ADVANCE_PROMPT') {
@@ -1102,6 +1386,8 @@
       }
     }
 
+    self._onlineNetEventHandler = onNetEvent;
+    self._refreshOnlineResumeUI();
     var connectionPending = false;
     Momo.UI.showOnlineModal({
       onCreateRoom: function (passphrase, playerName, isPublic) {
@@ -1109,6 +1395,8 @@
         stopDirectory();
         roomPassphrase = String(passphrase || '').trim();
         roomHostName = String(playerName || 'ホスト社長').trim() || 'ホスト社長';
+        self._onlinePassphrase = roomPassphrase;
+        self._onlineHostName = roomHostName;
         roomPublic = (isPublic !== false);
         self.netAdapter = Momo.Network.createAdapter('peerjs');
         self._isOnlineHost = true;
@@ -1145,7 +1433,7 @@
             roomId: announcedRoomId,
             mode: mode,
             years: mode === 'battle3' ? 3 : (cfg.years || 10),
-            maxPlayers: Math.max(2, Math.min(4, cfg.playerCount || 4))
+            maxPlayers: Math.max(2, Math.min(getMaxPlayers(), cfg.playerCount || 4))
           });
         }
       },
@@ -1159,8 +1447,10 @@
           membersBySlot[mem.slotIdx] = mem;
           if (mem.connected !== false && mem.slotIdx > maxSlot) maxSlot = mem.slotIdx;
         }
-        var targetCount = Math.max(2, Math.min(4, cfg.playerCount || 4), maxSlot + 1);
-        var cpuDefaults = ['mameoni', 'akaoni', 'gaki', 'enma'];
+        var maxP = getMaxPlayers();
+        var targetCount = Math.max(2, Math.min(maxP, cfg.playerCount || 4), maxSlot + 1);
+        targetCount = Math.min(maxP, targetCount);
+        var cpuDefaults = ['mameoni', 'akaoni', 'gaki', 'enma', 'mameoni', 'akaoni', 'gaki', 'enma'];
         var players = [];
         for (var s = 0; s < targetCount; s++) {
           var m = membersBySlot[s];
@@ -1175,10 +1465,10 @@
               isHostPlayer: !!m.isHost
             });
           } else {
-            var ct = cpuDefaults[s];
+            var ct = cpuDefaults[s % cpuDefaults.length];
             var def = Momo.Config.CPU_TYPES_BY_ID[ct];
             players.push({
-              name: def ? def.name : ('CPU' + (s + 1)),
+              name: def ? (def.name + (s >= 4 ? (s - 3) : '')) : ('CPU' + (s + 1)),
               isHuman: false,
               isCPU: true,
               cpuType: ct,
@@ -1218,13 +1508,17 @@
           Momo.Network.RoomDirectory.stopAnnouncing(announcedRoomId);
         }
         self.engine = new Momo.Engine();
-        self.engine.initNewGame({
+        var initOpts = {
           mode: cfg.mode || 'battle3',
-          totalYears: cfg.totalYears || 3,
+          totalYears: cfg.totalYears || cfg.years || (cfg.mode === 'classic' ? 10 : 3),
           players: players,
           isOnline: true,
           shuffleOrder: false
-        });
+        };
+        if (typeof cfg.startMoney === 'number' && cfg.startMoney > 0) {
+          initOpts.startMoney = cfg.startMoney;
+        }
+        self.engine.initNewGame(initOpts);
         var initSpeed = (Momo.UI && typeof Momo.UI.getMoveSpeedKey === 'function') ? Momo.UI.getMoveSpeedKey() : 'normal';
         if (typeof self.engine.setMoveSpeed === 'function') {
           self.engine.setMoveSpeed(initSpeed);
@@ -1308,6 +1602,9 @@
     this._commandBusy = false;
     if (typeof Momo.UI.clearChatMessages === 'function') {
       Momo.UI.clearChatMessages();
+    }
+    if (typeof Momo.UI.setChatPlayerColor === 'function') {
+      Momo.UI.setChatPlayerColor(this._localSlotIdx);
     }
     this._syncChatRoomContext();
     Momo.UI.showHUD();
@@ -1595,6 +1892,12 @@
       this._stopOverviewMarkerLoop();
       this._syncVisuals(true);
     }
+    if (this._onlineMode && st && st.currentPlayerIdx === this._localSlotIdx) {
+      this._emitNetSync('VIEW_SYNC', {
+        view: this._overviewActive ? 'fullmap' : 'none',
+        actorIdx: this._localSlotIdx
+      });
+    }
   };
 
   AppController.prototype._openOtherMenu = function () {
@@ -1631,6 +1934,20 @@
       } else if (act === 'cpu_auto') {
         var nextAuto = typeof Momo.UI.toggleCpuAutoAdvance === 'function' ? Momo.UI.toggleCpuAutoAdvance() : true;
         Momo.UI.showToast('CPUイベント自動送りを「' + (nextAuto ? 'ON' : 'OFF') + '」にしました');
+      } else if (act === 'hero_select') {
+        var stH = self.engine.getState();
+        var hIdx = self._onlineMode ? self._localSlotIdx : (stH ? stH.currentPlayerIdx : 0);
+        if (typeof Momo.UI.openHeroSelectModal === 'function') {
+          Momo.UI.openHeroSelectModal(self.engine, hIdx).then(function (pickedHeroId) {
+            if (!pickedHeroId) return;
+            if (self._onlineMode && !self._isOnlineHost && self.netAdapter) {
+              self.netAdapter.sendAction({ type: 'set_hero', heroId: pickedHeroId });
+            } else {
+              self._syncVisuals(false);
+              self._broadcastState({ event: 'hero_selected', playerIdx: hIdx });
+            }
+          });
+        }
       } else if (act === 'hero_dismiss') {
         var st = self.engine.getState();
         var cIdx = st ? st.currentPlayerIdx : 0;
@@ -1675,6 +1992,9 @@
     this._seenEventSet = {};
     if (typeof Momo.UI.clearChatMessages === 'function') {
       Momo.UI.clearChatMessages();
+    }
+    if (typeof Momo.UI.setChatPlayerColor === 'function') {
+      Momo.UI.setChatPlayerColor(this._localSlotIdx);
     }
     this._syncChatRoomContext();
 
@@ -1846,6 +2166,25 @@
       }
     } else if (eventType === 'REACHABLE_CURSOR' && typeof Momo.UI.updateSpectatorReachableCursor === 'function') {
       Momo.UI.updateSpectatorReachableCursor(payload.cursorIdx);
+    } else if (eventType === 'VIEW_SYNC') {
+      if (payload.view === 'fullmap') {
+        if (!this._overviewActive && this.renderer) {
+          this._overviewActive = true;
+          this.renderer.setOverviewMode(true);
+          var vsSt = this.engine.getState();
+          var vsGoal = (Momo.MapData && Momo.MapData.byId && vsSt) ? Momo.MapData.byId[vsSt.goalNodeId] : null;
+          var vsLbl = vsGoal ? ((Momo.Util && typeof Momo.Util.formatNodeName === 'function') ? Momo.Util.formatNodeName(vsGoal) : (vsGoal.name || '')) : '';
+          Momo.UI.setOverviewUI(true, vsLbl);
+          this._startOverviewMarkerLoop();
+        }
+      } else if (payload.view === 'none') {
+        if (this._overviewActive && this.renderer) {
+          this._overviewActive = false;
+          this.renderer.setOverviewMode(false);
+          Momo.UI.setOverviewUI(false);
+          this._stopOverviewMarkerLoop();
+        }
+      }
     }
   };
 
@@ -2050,7 +2389,11 @@
     if (!ag) return;
     if (goal16Id && ag.goal16Id !== goal16Id) return;
     this._activeGoal16 = null;
+    this._endSkipVote();
     this._broadcastEvent({ type: 'DISMISS_GOAL16', goal16Id: ag.goal16Id });
+    if (typeof Momo.UI.dismissGoalNewsRoulette === 'function') {
+      Momo.UI.dismissGoalNewsRoulette();
+    }
     if (typeof Momo.UI.dismissGoal16Roulette === 'function') {
       Momo.UI.dismissGoal16Roulette();
     }
@@ -2058,8 +2401,14 @@
   };
 
   AppController.prototype._runSyncedGoal16Roulette = async function (token, goalEvent, isCPU) {
-    if (token !== this._gameToken || !goalEvent || typeof Momo.UI.showGoal16Roulette !== 'function') return;
-    if (!Array.isArray(goalEvent.roulette16) || goalEvent.roulette16.length === 0) return;
+    if (token !== this._gameToken || !goalEvent) return;
+    var hasNews = typeof Momo.UI.showGoalNewsRoulette === 'function';
+    var has16 = typeof Momo.UI.showGoal16Roulette === 'function';
+    if (!hasNews && !has16) return;
+    var cands = Array.isArray(goalEvent.candidates) && goalEvent.candidates.length > 0
+      ? goalEvent.candidates
+      : (Array.isArray(goalEvent.roulette16) ? goalEvent.roulette16 : []);
+    if (cands.length === 0) return;
     var self = this;
     var autoPickMs = (isCPU && this._isCpuAutoEnabled()) ? scaledSpeedMs(CPU_READ_MS, 120) : 0;
     var goal16Id = 'g16_' + (++this._goal16Seq);
@@ -2077,6 +2426,7 @@
       function finish() {
         if (done) return;
         done = true;
+        self._endSkipVote();
         if (self._activeGoal16 && self._activeGoal16.goal16Id === goal16Id) {
           self._activeGoal16 = null;
         }
@@ -2086,11 +2436,25 @@
         goal16Id: goal16Id,
         resolve: finish
       };
-      var p = Momo.UI.showGoal16Roulette(goalEvent, autoPickMs, {
-        onConfirm: function () {
-          self._resolveActiveGoal16(goal16Id);
-        }
+      self._beginSkipVote(function () {
+        self._resolveActiveGoal16(goal16Id);
       });
+      var p = hasNews
+        ? Momo.UI.showGoalNewsRoulette({
+            candidates: cands,
+            winnerId: goalEvent.newGoalNodeId || goalEvent.winnerId,
+            winnerName: goalEvent.newGoalName || goalEvent.winnerName,
+            bonus: typeof goalEvent.newGoalBonus === 'number' ? goalEvent.newGoalBonus : goalEvent.bonus,
+            autoCloseMs: autoPickMs,
+            onConfirm: function () {
+              self._resolveActiveGoal16(goal16Id);
+            }
+          })
+        : Momo.UI.showGoal16Roulette(goalEvent, autoPickMs, {
+            onConfirm: function () {
+              self._resolveActiveGoal16(goal16Id);
+            }
+          });
       if (p && typeof p.then === 'function') {
         p.then(function () {
           if (self._activeGoal16 && self._activeGoal16.goal16Id === goal16Id) {
@@ -2403,6 +2767,7 @@
 
         this._clearBoardOverlays();
         this._syncVisuals(true);
+        this._saveOnlineSession();
         this._broadcastState({ event: 'turn_start', playerIdx: pIdx });
 
         if (player.sleepTurns > 0) {
@@ -2623,6 +2988,23 @@
 
   AppController.prototype._buildWarpCandidatesForCard = function (cardId, playerIdx) {
     if (!this.engine || !Momo.MapData || !Array.isArray(Momo.MapData.nodes)) return [];
+    if (typeof this.engine.getWarpCandidatesForCard === 'function') {
+      var engCands = this.engine.getWarpCandidatesForCard(cardId, playerIdx);
+      if (Array.isArray(engCands) && engCands.length > 0) {
+        return engCands.map(function (c) {
+          var regLabelE = formatRegionJa(c.region);
+          var ndE = Momo.MapData.byId ? Momo.MapData.byId[c.nodeId || c.id] : null;
+          var nameE = c.name || (ndE ? ((Momo.Util && typeof Momo.Util.formatNodeName === 'function') ? Momo.Util.formatNodeName(ndE, ndE.id) : ndE.name) : (c.nodeId || c.id));
+          return {
+            id: c.id || c.nodeId,
+            nodeId: c.nodeId || c.id,
+            name: nameE,
+            sub: c.sub || ((cardId === 'hoshi_tobi' ? 'カード駅' : '物件駅') + (regLabelE ? ' / ' + regLabelE : '')),
+            distToGoal: typeof c.distToGoal === 'number' ? c.distToGoal : 999
+          };
+        });
+      }
+    }
     var st = this.engine.getState();
     var p = st && st.players ? st.players[playerIdx] : null;
     if (!st || !p) return [];
@@ -2947,10 +3329,6 @@
       if (!validNeighbors || validNeighbors.length === 0) break;
 
       var reachable = this.engine.getReachableDestinations(st.pendingSteps, playerIdx);
-      if (!st.stepHistory.length && !reachable.reachableNodeIds.length) {
-        Momo.UI.showToast('進める経路がないため、この駅に停車しました。');
-        break;
-      }
       var stepChoices = typeof this.engine.getStepChoices === 'function'
         ? this.engine.getStepChoices(playerIdx)
         : null;
@@ -3416,20 +3794,24 @@
         if (act.type === 'buy_prop') {
           var rb = this.engine.buyProperty(guestIdx, act.propId);
           if (rb && rb.ok && rb.heroEntranceEvent) queuedHeroEvents.push(rb.heroEntranceEvent);
-          this._syncVisuals(true);
+          this._syncVisuals(false);
           this._broadcastState({ event: 'prop_updated' });
         } else if (act.type === 'buy_bulk' && Array.isArray(act.propIds)) {
           var rbulk = this.engine.buyPropertiesBulk ? this.engine.buyPropertiesBulk(guestIdx, act.nodeId, act.propIds) : null;
           if (rbulk && rbulk.ok && Array.isArray(rbulk.heroEvents)) {
             for (var bhk = 0; bhk < rbulk.heroEvents.length; bhk++) queuedHeroEvents.push(rbulk.heroEvents[bhk]);
           }
-          this._syncVisuals(true);
+          this._syncVisuals(false);
           this._broadcastState({ event: 'prop_updated' });
         } else if (act.type === 'takeover_100x') {
           var rt100 = this.engine.takeoverProperty100x ? this.engine.takeoverProperty100x(guestIdx, act.nodeId, act.propId) : null;
           if (rt100 && rt100.ok && rt100.heroEntranceEvent) queuedHeroEvents.push(rt100.heroEntranceEvent);
-          this._syncVisuals(true);
+          this._syncVisuals(false);
           this._broadcastState({ event: 'prop_updated' });
+        } else if (act.type === 'sell_card') {
+          if (this.engine.sellCardAtStation) this.engine.sellCardAtStation(guestIdx, act.cardUid);
+          this._syncVisuals(false);
+          this._broadcastState({ event: 'card_sold' });
         } else if (act.type === 'card_bank_dep') {
           if (this.engine.depositCardBank) this.engine.depositCardBank(guestIdx, act.cardUid);
           this._syncVisuals(true);
@@ -3980,6 +4362,35 @@
         autoAdvance: isCPU
       });
       if (token !== this._gameToken) return;
+      var choseSellCards = false;
+      var hasSellableCard = !isCPU && Array.isArray(player.cards) && player.cards.length > 0 && typeof Momo.UI.openCardSellModal === 'function';
+      if (hasSellableCard && !isRemoteHuman) {
+        var modeChoice = await this._askCardStationAction(player, stLabel);
+        if (token !== this._gameToken) return;
+        if (modeChoice === 'sell') {
+          choseSellCards = true;
+          await this._runMirroredModal(playerIdx, { kind: 'card_sell', actorIdx: playerIdx, actorName: player.name }, function () {
+            return Momo.UI.openCardSellModal(player, this.engine);
+          }.bind(this));
+          if (token !== this._gameToken) return;
+          this._syncVisuals(false);
+          this._broadcastState({ event: 'card_sold', playerIdx: playerIdx });
+        }
+      } else if (hasSellableCard && isRemoteHuman) {
+        this.engine.getState().phase = 'station_modal';
+        this._broadcastState({ event: 'open_stop_modal', modal: 'card_station_choice', stationLabel: stLabel });
+        var csWait = await this._waitRemoteStopModal(token, playerIdx, { modal: 'card_station_choice', stationLabel: stLabel });
+        if (token !== this._gameToken) return;
+        if (csWait && csWait.modalChoice === 'sell') {
+          choseSellCards = true;
+          this.engine.getState().phase = 'station_modal';
+          this._broadcastState({ event: 'open_stop_modal', modal: 'card_sell' });
+          await this._waitRemoteStopModal(token, playerIdx, { modal: 'card_sell' });
+          if (token !== this._gameToken) return;
+        }
+        this.engine.getState().phase = 'idle';
+      }
+      if (!choseSellCards) {
       var cardApplied = null;
       if (cardR && Array.isArray(cardR.items) && cardR.items.length > 0) {
         var cardLanded = await this._runSyncedRoulette(token, {
@@ -4010,6 +4421,7 @@
           { t: cName, tone: 'plus' },
           { t: '」を 手に入れた！' + (cDesc ? '（' + cDesc + '）' : '') }
         ], { effect:'station_card', speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: true, autoAdvance: isCPU });
+      }
       }
       if (token !== this._gameToken) return;
     } else if (effType === 'takara') {
@@ -4282,6 +4694,25 @@
     }
   };
 
+  AppController.prototype._askCardStationAction = function (player, stationLabel) {
+    if (!Momo.UI || typeof Momo.UI._openModalPromise !== 'function') return Promise.resolve('draw');
+    return Momo.UI._openModalPromise(function (box, finish) {
+      box.innerHTML =
+        '<div class="modal-header">' +
+          '<span class="modal-header-title">' + (stationLabel || 'カード駅') + '</span>' +
+          '<span class="modal-header-money">所持カード ' + ((player && player.cards) ? player.cards.length : 0) + '枚</span>' +
+        '</div>' +
+        '<div class="modal-body"><div class="modal-list">' +
+          '<button type="button" class="modal-row-item" id="btn-cs-draw"><div class="row-main"><div class="row-title">カードを引く</div><div class="row-sub">ルーレットで新しいカードを手に入れます</div></div><div class="row-meta"><span class="price-label">引く</span></div></button>' +
+          '<button type="button" class="modal-row-item" id="btn-cs-sell"><div class="row-main"><div class="row-title">カードを売る</div><div class="row-sub">所持カードを定価の半額で売却します</div></div><div class="row-meta"><span class="price-label">売る</span></div></button>' +
+        '</div></div>';
+      var bDraw = document.getElementById('btn-cs-draw');
+      var bSell = document.getElementById('btn-cs-sell');
+      if (bDraw) bDraw.onclick = function () { finish('draw'); };
+      if (bSell) bSell.onclick = function () { finish('sell'); };
+    }, 'draw');
+  };
+
   AppController.prototype._handleShopFlow = async function (token, playerIdx, shopCards) {
     while (token === this._gameToken) {
       var st = this.engine.getState();
@@ -4406,8 +4837,9 @@
             await this._showSyncedMessage(token, (qOutcome.correct ? '大正解！！ ' : 'ザンネン不正解… ') + (qOutcome.explain || ''), { speaker: bDef.name, canAnyoneAdvance: true, autoAdvance: isCPU });
           }
         } else {
+          var isBlackDice = !!(br.isBlackDice || Array.isArray(br.blackDiceRolls));
           await this._showSyncedCutin(token, {
-            sceneType: 'bomby_cutin',
+            sceneType: isBlackDice ? 'king_black_dice_10' : 'bomby_cutin',
             charId: 'bomby_' + formId,
             bombyType: formId,
             targetIdx: prevIdx,
@@ -4417,7 +4849,9 @@
             moneyDelta: br.amountLost ? -br.amountLost : 0,
             kind: br.blocked ? 'good' : 'bad',
             blocked: !!br.blocked,
-            payload: { form: formId },
+            blackDiceRolls: br.blackDiceRolls || null,
+            diceSum: br.diceSum || 0,
+            payload: { form: formId, blackDiceRolls: br.blackDiceRolls || null, diceSum: br.diceSum || 0 },
             autoCloseMs: 1200,
             isCPU: isCPU
           });
@@ -4695,6 +5129,10 @@
 
       var comp = this.engine.completeSettlement();
       if (comp && comp.gameOver) {
+        this._clearOnlineSession();
+        if (Momo.Network && typeof Momo.Network.clearSavedRejoinInfo === 'function') {
+          Momo.Network.clearSavedRejoinInfo();
+        }
         var jAwards = this.engine.getJikenboAwards ? this.engine.getJikenboAwards() : [];
         this._broadcastState({ event: 'settlement_complete', comp: comp, rankings: comp.finalRankings, awards: jAwards });
         this._broadcastEvent({ type: 'GAME_OVER_JIKENBO', rankings: comp.finalRankings, awards: jAwards });
@@ -4754,10 +5192,12 @@
 
       var done = false;
       while (!done && token === this._gameToken) {
-        if (st.phase === 'moving' && st.pendingSteps > 0 && !st.stepHistory.length &&
-            !this.engine.getReachableDestinations(st.pendingSteps, guestIdx).reachableNodeIds.length) {
-          await this._handleStopResult(token, guestIdx, this.engine.resolveStopOnNode(p.nodeId), false);
-          return;
+        if (st.phase === 'moving' && st.pendingSteps > 0) {
+          var remValid = this.engine.getStepNeighbors(guestIdx);
+          if (!remValid || remValid.length === 0) {
+            await this._handleStopResult(token, guestIdx, this.engine.resolveStopOnNode(p.nodeId), false);
+            return;
+          }
         }
         var evt = await this._waitNextNetAction(token);
         if (token !== this._gameToken || !evt) return;
@@ -4778,11 +5218,13 @@
           if (st.phase === 'idle') {
             await this._executeCPUTurn(token, guestIdx);
           } else if (st.phase === 'moving') {
-            while (token === this._gameToken && st.pendingSteps > 0) {
+            var moveGuard = 0;
+            while (token === this._gameToken && st.pendingSteps > 0 && moveGuard++ < 60) {
               var options = this.engine.getStepNeighbors(guestIdx);
               var choices = this.engine.getStepChoices(guestIdx);
               var filteredOpts = options.filter(function (id) { return id !== choices.backtrackNodeId; });
-              var next = Momo.AI.chooseNextStep(this.engine, guestIdx, filteredOpts.length ? filteredOpts : options);
+              if (!filteredOpts.length) break;
+              var next = Momo.AI.chooseNextStep(this.engine, guestIdx, filteredOpts);
               if (!next || !await this._performSingleStep(guestIdx, next)) break;
             }
             if (token === this._gameToken) await this._handleStopResult(token, guestIdx, this.engine.resolveStopOnNode(p.nodeId), true);
@@ -5037,6 +5479,29 @@
       if (typeof Momo.UI.appendChatMessage === 'function') {
         Momo.UI.appendChatMessage(payload);
       }
+      this._showChatBubble(typeof payload.senderSlotIdx === 'number' ? payload.senderSlotIdx : 0, payload.text);
+      return;
+    }
+    if (payload.type === 'SKIP_STATE') {
+      this._activeSkipContext = {
+        skipId: payload.skipId || '',
+        votes: payload.votes || {},
+        onAllSkipped: null
+      };
+      if (this.engine && typeof Momo.UI.renderSkipVoteHud === 'function') {
+        Momo.UI.renderSkipVoteHud(this.engine.getState().players || [], payload.votes || {});
+      }
+      return;
+    }
+    if (payload.type === 'SKIP_END') {
+      this._activeSkipContext = null;
+      if (typeof Momo.UI.hideSkipVoteHud === 'function') {
+        Momo.UI.hideSkipVoteHud();
+      }
+      return;
+    }
+    if (payload.type === 'VIEW_SYNC') {
+      this._applySpectatorMirrorEvent('VIEW_SYNC', payload);
       return;
     }
     if (payload.type === 'DISMISS_PROMPT') {
@@ -5066,6 +5531,9 @@
     if (payload.type === 'DISMISS_GOAL16') {
       if (payload.goal16Id) {
         this._dismissedGoal16s[payload.goal16Id] = true;
+      }
+      if (typeof Momo.UI.dismissGoalNewsRoulette === 'function') {
+        Momo.UI.dismissGoalNewsRoulette();
       }
       if (typeof Momo.UI.dismissGoal16Roulette === 'function') {
         Momo.UI.dismissGoal16Roulette();
@@ -5253,22 +5721,34 @@
       return;
     }
 
-    if (payload.type === 'GOAL_16_ROULETTE' && payload.goalEvent && typeof Momo.UI.showGoal16Roulette === 'function') {
+    if (payload.type === 'GOAL_16_ROULETTE' && payload.goalEvent && (typeof Momo.UI.showGoalNewsRoulette === 'function' || typeof Momo.UI.showGoal16Roulette === 'function')) {
       if (payload.goal16Id && this._dismissedGoal16s[payload.goal16Id]) {
         delete this._dismissedGoal16s[payload.goal16Id];
         this._flushPendingGuestTurnUI();
         return;
       }
       var auto16 = typeof payload.autoCloseMs === 'number' ? payload.autoCloseMs : 1500;
-      await Momo.UI.showGoal16Roulette(payload.goalEvent, auto16, {
-        onConfirm: function () {
-          if (payload.goal16Id && self.netAdapter) {
-            self.netAdapter.sendAction({ type: 'ADVANCE_GOAL16', goal16Id: payload.goal16Id });
-          } else {
-            Momo.UI.dismissGoal16Roulette();
-          }
+      var geIn = payload.goalEvent;
+      var onGoalConfirm = function () {
+        if (payload.goal16Id && self.netAdapter) {
+          self.netAdapter.sendAction({ type: 'ADVANCE_GOAL16', goal16Id: payload.goal16Id });
+        } else {
+          if (typeof Momo.UI.dismissGoalNewsRoulette === 'function') Momo.UI.dismissGoalNewsRoulette();
+          if (typeof Momo.UI.dismissGoal16Roulette === 'function') Momo.UI.dismissGoal16Roulette();
         }
-      });
+      };
+      if (typeof Momo.UI.showGoalNewsRoulette === 'function') {
+        await Momo.UI.showGoalNewsRoulette({
+          candidates: geIn.candidates || geIn.roulette16 || [],
+          winnerId: geIn.newGoalNodeId || geIn.winnerId,
+          winnerName: geIn.newGoalName || geIn.winnerName,
+          bonus: typeof geIn.newGoalBonus === 'number' ? geIn.newGoalBonus : geIn.bonus,
+          autoCloseMs: auto16,
+          onConfirm: onGoalConfirm
+        });
+      } else {
+        await Momo.UI.showGoal16Roulette(geIn, auto16, { onConfirm: onGoalConfirm });
+      }
       this._flushPendingGuestTurnUI();
       return;
     }
@@ -5436,6 +5916,7 @@
       (typeof Momo.UI.isMessageOpen === 'function' && Momo.UI.isMessageOpen()) ||
       (typeof Momo.UI.isCutinOpen === 'function' && Momo.UI.isCutinOpen()) ||
       (typeof Momo.UI.isRouletteOpen === 'function' && Momo.UI.isRouletteOpen()) ||
+      (typeof Momo.UI.isGoalNewsOpen === 'function' && Momo.UI.isGoalNewsOpen()) ||
       !!Momo.UI._goal16ForceClose ||
       !!Momo.UI._monthBannerOpen ||
       !!document.querySelector('.cine-overlay') ||
@@ -5921,6 +6402,26 @@
           self._completedGuestStopKeys[stopModalKey] = true;
           if (self.netAdapter) self._sendGuestAction({ type: 'modal_choice', value: typeof qChoice === 'number' ? qChoice : 0 });
         });
+      } else if (normKind === 'card_station_choice') {
+        this._askCardStationAction(p, (meta && meta.stationLabel) || 'カード駅').then(function (mode) {
+          self._completedGuestStopKeys[stopModalKey] = true;
+          if (self.netAdapter) self._sendGuestAction({ type: 'modal_choice', value: mode || 'draw' });
+        });
+      } else if (normKind === 'card_sell') {
+        var sellProxy = {
+          getState: function () { return self.engine.getState(); },
+          sellCardAtStation: function (idx, uid) {
+            var r = self.engine.sellCardAtStation ? self.engine.sellCardAtStation(idx, uid) : { ok: false };
+            if (r && r.ok && self.netAdapter) self._sendGuestAction({ type: 'sell_card', cardUid: uid });
+            return r;
+          }
+        };
+        this._runMirroredModal(pIdx, { kind: 'card_sell', actorIdx: pIdx, actorName: p.name }, function () {
+          return Momo.UI.openCardSellModal(p, sellProxy);
+        }).then(function () {
+          self._completedGuestStopKeys[stopModalKey] = true;
+          if (self.netAdapter) self._sendGuestAction({ type: 'finish_modal' });
+        });
       } else if (normKind === 'hero_offer' && meta && meta.hero) {
         this._runMirroredModal(pIdx, { kind: 'hero_offer', actorIdx: pIdx, actorName: p.name, hero: meta.hero }, function () {
           return Momo.UI.showHeroOfferModal(meta.hero, p.name);
@@ -6256,6 +6757,7 @@
     if (typeof Momo.UI.appendChatMessage === 'function') {
       Momo.UI.appendChatMessage(msgObj);
     }
+    this._showChatBubble(slotIdx, clean);
     if (this._onlineMode && this.netAdapter) {
       if (this._isOnlineHost) {
         this._broadcastEvent(msgObj);

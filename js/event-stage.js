@@ -502,6 +502,43 @@
       return m;
     }
 
+    function createBlackDie(size, x, y, z) {
+      var cube = new T.BoxGeometry(size, size, size, 3, 3, 3);
+      var cPos = cube.attributes.position;
+      var halfC = size * 0.5;
+      var radC = size * 0.13;
+      var innerC = halfC - radC;
+      for (var cv = 0; cv < cPos.count; cv++) {
+        var vx = cPos.getX(cv), vy = cPos.getY(cv), vz = cPos.getZ(cv);
+        var cx = Math.max(-innerC, Math.min(innerC, vx));
+        var cy = Math.max(-innerC, Math.min(innerC, vy));
+        var cz = Math.max(-innerC, Math.min(innerC, vz));
+        var dx = vx - cx, dy = vy - cy, dz = vz - cz;
+        var dl = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (dl > 0.0001) {
+          var sr = radC / dl;
+          cPos.setXYZ(cv, cx + dx * sr, cy + dy * sr, cz + dz * sr);
+        }
+      }
+      cube.computeVertexNormals();
+      var pip1 = new T.CylinderGeometry(size * 0.22, size * 0.22, size * 0.05, 14);
+      var pipS = new T.CylinderGeometry(size * 0.095, size * 0.095, size * 0.05, 10);
+      var half = size * 0.495;
+      var parts = [
+        { geo: cube, color: 0x111827, matrix: makeMat4(0, 0, 0) },
+        { geo: pip1, color: 0xf43f5e, matrix: makeMat4(0, half, 0) },
+        { geo: pip1, color: 0xf43f5e, matrix: makeMat4(0, 0, half, Math.PI / 2, 0, 0) },
+        { geo: pipS, color: 0xfacc15, matrix: makeMat4(half, size * 0.2, size * 0.2, 0, 0, Math.PI / 2) },
+        { geo: pipS, color: 0xfacc15, matrix: makeMat4(half, -size * 0.2, -size * 0.2, 0, 0, Math.PI / 2) },
+        { geo: pipS, color: 0xfacc15, matrix: makeMat4(-half, size * 0.2, -size * 0.2, 0, 0, Math.PI / 2) },
+        { geo: pipS, color: 0xfacc15, matrix: makeMat4(-half, 0, 0, 0, 0, Math.PI / 2) },
+        { geo: pipS, color: 0xfacc15, matrix: makeMat4(-half, -size * 0.2, size * 0.2, 0, 0, Math.PI / 2) }
+      ];
+      var m = mergedActor(parts, x, y, z, 0x3b0764);
+      cube.dispose(); pip1.dispose(); pipS.dispose();
+      return m;
+    }
+
     function createMiniHouse(colorWall, colorRoof, x, y, z) {
       var w = new T.BoxGeometry(0.42, 0.34, 0.42);
       var eave = new T.BoxGeometry(0.50, 0.04, 0.50);
@@ -1026,7 +1063,17 @@
         }
       }
       var bigDice = [];
-      if (form === 'big' || form === 'king') {
+      var isBlackDicePenalty = !!(
+        data.blackDice ||
+        kind === 'king_black_dice_10' ||
+        /黒サイコロ/.test(String(data.title || '') + ' ' + String(data.text || '') + ' ' + String(data.actionId || ''))
+      );
+      if (isBlackDicePenalty) {
+        var blkCnt = Math.max(3, Math.min(10, Number(data.diceCount) || 10));
+        for (var bki = 0; bki < blkCnt; bki++) {
+          bigDice.push(createBlackDie(0.56, 0, 3.0, 0));
+        }
+      } else if (form === 'big' || form === 'king') {
         var dCnt = form === 'king' ? 3 : 2;
         for (var bdi = 0; bdi < dCnt; bdi++) {
           bigDice.push(createRedWhiteDie(form === 'king' ? 0.64 : 0.78, 0, 3.0, 0));

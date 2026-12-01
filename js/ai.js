@@ -37,7 +37,7 @@
     for (var i = 0; i < rankings.length; i++) {
       var r = rankings[i];
       if (r.idx === selfIdx) continue;
-      var score = (5 - r.rank) * 1000 + Math.round(r.totalAssets * 0.01);
+      var score = (nPlayers + 1 - r.rank) * 1000 + Math.round(r.totalAssets * 0.01);
       if (preferCardRich && r.player && Array.isArray(r.player.cards)) {
         score += r.player.cards.length * 400;
       }
@@ -80,11 +80,11 @@
 
     if (node.type === 'nice_card') return 190 + rank * 20;
     if (node.type === 'takara') return 145 + rank * 12;
-    if (node.type === 'card') return 110 + rank * 10;
+    if (node.type === 'card' || node.type === 'sea_card') return 110 + rank * 10;
     if (node.type === 'card_shop') return (p.money >= 3000 && p.cards.length < 7) ? (120 + rank * 15) : 10;
-    if (node.type === 'blue') return 95;
+    if (node.type === 'blue' || node.type === 'sea_blue' || node.type === 'port') return 95;
     if (node.type === 'airport') return 40;
-    if (node.type === 'red') return -(140 + rank * 45);
+    if (node.type === 'red' || node.type === 'sea_red') return -(140 + rank * 45);
     return 0;
   }
 
@@ -829,6 +829,58 @@
     return null;
   };
 
+  AI.chooseWarpCandidate = function (engine, playerIdx, candidates) {
+    if (!Array.isArray(candidates) || candidates.length === 0) return null;
+    var best = candidates[0];
+    var bestDist = typeof best.distToGoal === 'number' ? best.distToGoal : 9999;
+    for (var i = 1; i < candidates.length; i++) {
+      var c = candidates[i];
+      var d = typeof c.distToGoal === 'number' ? c.distToGoal : 9999;
+      if (d < bestDist) {
+        bestDist = d;
+        best = c;
+      }
+    }
+    return best ? (best.nodeId || best.id) : null;
+  };
+
+  AI.decideCardStationSell = function (engine, playerIdx) {
+    var p = engine && engine.state && engine.state.players ? engine.state.players[playerIdx] : null;
+    if (!p || !Array.isArray(p.cards) || p.cards.length === 0) return { sell: false };
+    var maxCards = (global.Momo && global.Momo.Config && global.Momo.Config.MAX_CARDS) || 8;
+    if (p.cards.length < maxCards && p.money >= 2000) return { sell: false };
+    var byId = (global.Momo && global.Momo.ContentData && global.Momo.ContentData.CARDS_BY_ID) || {};
+    var weakest = null;
+    var lowestScore = Infinity;
+    for (var i = 0; i < p.cards.length; i++) {
+      var inst = p.cards[i];
+      if (!inst) continue;
+      var def = byId[inst.id] || inst;
+      if (def.isDevil || def.category === 'devil' || def.unsellable || def.sellPrice === 0) continue;
+      var sc = (def.rarity || 1) * 1000 + (def.price || 0);
+      if (sc < lowestScore) {
+        lowestScore = sc;
+        weakest = inst;
+      }
+    }
+    return weakest ? { sell: true, cardUid: weakest.uid } : { sell: false };
+  };
+
+  AI.decideActiveHero = function (engine, playerIdx) {
+    var p = engine && engine.state && engine.state.players ? engine.state.players[playerIdx] : null;
+    if (!p || !Array.isArray(p.heroes) || p.heroes.length === 0) return null;
+    var byStation = (global.Momo && global.Momo.ContentData && global.Momo.ContentData.HEROES_BY_STATION) || {};
+    var pref = ['kyoto', 'mito', 'kofu', 'osaka', 'sendai', 'nagoya', 'kagoshima', 'okayama'];
+    for (var i = 0; i < pref.length; i++) {
+      if (p.heroes.indexOf(pref[i]) !== -1) {
+        var h = byStation[pref[i]];
+        return (h && h.id) || pref[i];
+      }
+    }
+    var first = byStation[p.heroes[0]];
+    return (first && first.id) || p.heroes[0];
+  };
+
   var _origDecideTurnAction = AI.decideTurnAction;
   AI.decideTurnAction = function (engine, playerIdx) {
     var st = engine && engine.state;
@@ -840,6 +892,7 @@
             return { action: 'use_card', cardUid: p.cards[b].uid, targetPayload: {} };
           }
         }
+        return { action: 'roll' };
       }
       if (p.zone === 'earth' && Math.random() < 0.72 && !(p.gyuhoTurns > 0)) {
         var priority = ['ginga_tetsudo', 'chou_zekkocho', 'buttobi_shuyu', 'bukken_tobi_shuyu'];
@@ -848,7 +901,13 @@
             if (p.cards[c] && p.cards[c].id === priority[pr]) {
               if (priority[pr] === 'ginga_tetsudo' && st.bomby && st.bomby.holderIdx === playerIdx) continue;
               if (priority[pr] === 'chou_zekkocho' && p.buffs && p.buffs.chouZekkochoTurns > 0) continue;
-              return { action: 'use_card', cardUid: p.cards[c].uid, targetPayload: {} };
+              var tPayload = {};
+              if (priority[pr] === 'bukken_tobi_shuyu' && typeof engine.getWarpCandidatesForCard === 'function') {
+                var wCands = engine.getWarpCandidatesForCard('bukken_tobi_shuyu', playerIdx);
+                var wPick = AI.chooseWarpCandidate(engine, playerIdx, wCands);
+                if (wPick) tPayload.nodeId = wPick;
+              }
+              return { action: 'use_card', cardUid: p.cards[c].uid, targetPayload: tPayload };
             }
           }
         }
@@ -868,16 +927,31 @@
         for (var i = 0; i < choices.length; i++) {
           var cid = choices[i].nodeId || choices[i].id || choices[i];
           var cn = md.byId[cid];
-          if (cn && typeof cn.seq === 'number' && cn.seq > bestSeq) { bestSeq = cn.seq; best = choices[i]; }
+          var gm = /^galaxy_(\d+)$/.exec(String(cid || ''));
+          var cSeq = (cn && typeof cn.seq === 'number') ? cn.seq : (gm ? parseInt(gm[1], 10) : -1);
+          if (cSeq > bestSeq) { bestSeq = cSeq; best = choices[i]; }
         }
         return best;
       }
       if (p.zone === 'bombiras') {
+        var doors = ['bombiras_door_0', 'bombiras_door_1', 'bombiras_door_2'];
+        var bestChoice = choices[0];
+        var bestDoorDist = Infinity;
         for (var k = 0; k < choices.length; k++) {
           var bid = choices[k].nodeId || choices[k].id || choices[k];
           var bn = md.byId[bid];
           if (bn && bn.type === 'bombiras_escape') return choices[k];
+          var minD = Infinity;
+          for (var di = 0; di < doors.length; di++) {
+            var d = engine.getShortestDistance ? engine.getShortestDistance(bid, doors[di]) : Infinity;
+            if (typeof d === 'number' && d < minD) minD = d;
+          }
+          if (minD < bestDoorDist) {
+            bestDoorDist = minD;
+            bestChoice = choices[k];
+          }
         }
+        return bestChoice;
       }
     }
     return _origChooseNextStep ? _origChooseNextStep.call(AI, engine, playerIdx, choices) : (choices && choices[0]);

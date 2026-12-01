@@ -29,7 +29,11 @@
     { hex: '#1d7ff2', hexNum: 0x1d7ff2, light: '#68b0ff', dark: '#0d4fa8', name: '青' },
     { hex: '#ef3b3b', hexNum: 0xef3b3b, light: '#ff7a7a', dark: '#a61c1c', name: '赤' },
     { hex: '#f2b705', hexNum: 0xf2b705, light: '#ffe066', dark: '#b38200', name: '黄' },
-    { hex: '#1eb955', hexNum: 0x1eb955, light: '#69e293', dark: '#0f7835', name: '緑' }
+    { hex: '#1eb955', hexNum: 0x1eb955, light: '#69e293', dark: '#0f7835', name: '緑' },
+    { hex: '#9333ea', hexNum: 0x9333ea, light: '#c084fc', dark: '#6b21a8', name: '紫' },
+    { hex: '#f97316', hexNum: 0xf97316, light: '#fdba74', dark: '#c2410c', name: 'オレンジ' },
+    { hex: '#06b6d4', hexNum: 0x06b6d4, light: '#67e8f9', dark: '#0e7490', name: 'シアン' },
+    { hex: '#ec4899', hexNum: 0xec4899, light: '#f9a8d4', dark: '#9d174d', name: 'ピンク' }
   ];
 
   var CPU_TYPES = [
@@ -236,7 +240,6 @@
         type = type === 'galaxy_super_card' ? 'galaxy_card' : 'nice_card';
       }
       if (n && n.isAirRoute && type !== 'airport') return '空路マス';
-      if (n && (n.isSea || type === 'sea')) return '航路マス';
       var typeLabels = {
         property: '物件駅',
         blue: 'プラス駅',
@@ -249,6 +252,10 @@
         airport: '空港駅',
         air: '空路マス',
         sea: '航路マス',
+        sea_blue: '海のプラス駅',
+        sea_red: '海のマイナス駅',
+        sea_card: '海のカード駅',
+        port: '港駅',
         card_bank: 'カードバンク駅',
         card_bank_station: 'カードバンク駅',
         dubbing: 'ダビング駅',
@@ -266,6 +273,7 @@
         bombiras_escape: 'ボンビラス脱出駅'
       };
       if (typeLabels[type]) return typeLabels[type];
+      if (n && (n.isSea || type === 'sea')) return '航路マス';
       if (/^air_/i.test(idStr)) return '空路マス';
       if (/^sea_/i.test(idStr)) return '航路マス';
       if (/^galaxy_/i.test(idStr)) return '銀河マス';
@@ -277,9 +285,14 @@
   Momo.Config = {
     SAVE_KEY: 'momotetsu_reiwa_save_v1',
     SETTINGS_KEY: 'momotetsu_reiwa_settings_v1',
-    MAX_PLAYERS: 4,
+    MAX_PLAYERS: 8,
+    MAX_DICE_COUNT: 6,
     MAX_CARDS: 8,
     PROPERTY_MAX_LEVEL: 1,
+    ZEKKOCHO_RATE: 0.045,
+    CHOU_ZEKKOCHO_RATE: 0.015,
+    ZEKKOCHO_MIN_TURNS: 3,
+    ZEKKOCHO_MAX_TURNS: 6,
     AIRPORT_FEE: 0,
     ONLINE: {
       IDLE_EXPIRE_MS: 900000,
@@ -293,7 +306,7 @@
     CPU_TYPES: CPU_TYPES,
     CPU_TYPES_BY_ID: CPU_TYPES_BY_ID,
     GAME_MODES: GAME_MODES,
-    DEFAULT_PLAYER_NAMES: ['ももたろ', 'まめ鬼', '赤鬼', '餓鬼']
+    DEFAULT_PLAYER_NAMES: ['ももたろう', 'あかおに', 'きじまる', 'いぬやま', 'さるかわ', 'きんたろう', 'うらしまた', 'かぐや']
   };
 
   Momo.Util = Util;

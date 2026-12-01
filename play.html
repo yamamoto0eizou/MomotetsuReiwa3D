@@ -9,7 +9,7 @@
   <meta property="og:title" content="桃鉄 令和3D 〜日本全国ぷに鉄大作戦〜">
   <meta property="og:description" content="ブラウザでそのまま遊べる3D日本全国鉄道すごろくゲーム。オンライン対戦やCPU対戦に対応！">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><circle cx='32' cy='32' r='30' fill='%23ff7eb6'/><path d='M32 54 C14 48 8 28 20 17 C26 11 32 16 32 21 C32 16 38 11 44 17 C56 28 50 48 32 54 Z' fill='%23ffffff'/></svg>">
-  <link rel="stylesheet" href="css/style.css?v=2026.11.30.4">
+  <link rel="stylesheet" href="css/style.css?v=2026.11.30.5">
 </head>
 <body>
   <div id="app" class="theme-p0">
@@ -48,6 +48,11 @@
             <span class="pill-main">ネットで桃鉄</span>
           </button>
 
+          <button type="button" id="btn-online-continue" class="title-pill pill-online-continue hidden" data-title-idx="6">
+            <span class="pill-icon" data-svg-icon="globe" data-icon-color="#0ea5e9"></span>
+            <span class="pill-main">オンラインつづきから</span>
+          </button>
+
           <button type="button" id="btn-title-quality" class="title-pill pill-quality" data-title-idx="4">
             <span class="pill-icon" data-svg-icon="gear" data-icon-color="#e89c00"></span>
             <span class="pill-main">画質・設定</span>
@@ -68,6 +73,10 @@
               <span class="logo-reiwa">令和3D</span>
             </h1>
             <p id="continue-summary" class="title-save-note">めざせ日本一の大社長！</p>
+            <div id="online-rejoin-banner" class="online-rejoin-banner hidden" role="status" aria-live="polite">
+              <span id="online-rejoin-text" class="online-rejoin-text">前回のオンライン部屋に復帰できます</span>
+              <button type="button" id="btn-online-rejoin" class="btn-online-rejoin">前回の部屋へ再参加</button>
+            </div>
           </header>
 
           <div id="title-showcase-art" class="title-showcase-art" aria-hidden="true"></div>
@@ -80,7 +89,7 @@
           </div>
         </div>
       </div>
-      <div id="title-version-bar" class="title-version-bar"><span id="title-version-text">v2026.11.30.4</span><button type="button" id="btn-check-update" class="btn-check-update">更新確認</button></div>
+      <div id="title-version-bar" class="title-version-bar"><span id="title-version-text">v2026.11.30.5</span><button type="button" id="btn-check-update" class="btn-check-update">更新確認</button></div>
     </section>
 
     <!-- 2. Game Setup Screen -->
@@ -98,6 +107,10 @@
               <button type="button" class="count-pill" data-player-count="2">2人</button>
               <button type="button" class="count-pill" data-player-count="3">3人</button>
               <button type="button" class="count-pill active" data-player-count="4">4人</button>
+              <button type="button" class="count-pill" data-player-count="5">5人</button>
+              <button type="button" class="count-pill" data-player-count="6">6人</button>
+              <button type="button" class="count-pill" data-player-count="7">7人</button>
+              <button type="button" class="count-pill" data-player-count="8">8人</button>
             </div>
             <div id="years-picker" class="years-picker">
               <span class="years-label">プレイ年数:</span>
@@ -171,6 +184,7 @@
           <div id="hud-network-pill" class="network-pill hidden"></div>
           <div id="hud-turn-banner" class="turn-status-pill hidden"></div>
         </div>
+        <div id="hud-players-strip" class="hud-players-strip hidden" aria-label="参加社長一覧"></div>
       </header>
 
       <!-- Shared Top-Left Dice Roll Banner (Rolling / Moving) -->
@@ -271,6 +285,9 @@
           <span>最短ルート</span>
         </button>
       </div>
+
+      <!-- Bottom-Left Unanimous Skip Vote Badges -->
+      <div id="skip-votes-hud" class="skip-votes-hud hidden" aria-label="演出スキップ状況"></div>
 
       <!-- Left-Edge Collapsible Room Chat Drawer -->
       <aside id="chat-drawer-wrap" class="chat-drawer-wrap" aria-label="ルームチャット">
@@ -400,6 +417,8 @@
         <div id="roulette-live" class="sr-only" role="status" aria-live="polite"></div>
       </div>
 
+      <div id="goal-news-overlay" class="goal-news-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="goal-news-title"></div>
+
       <div id="message-layer" class="message-layer hidden" role="status" aria-live="polite">
         <button type="button" id="message-window" class="message-window bottom-message-box">
           <span id="message-speaker" class="message-speaker hidden"></span>
@@ -499,18 +518,18 @@
   <script src="vendor/GLTFLoader.js"></script>
   <script src="assets/models/models_bundle.js"></script>
   <script src="vendor/peerjs.min.js"></script>
-  <script src="js/config.js?v=2026.11.30.4"></script>
-  <script src="js/map_data.js?v=2026.11.30.4"></script>
-  <script src="js/cards_events_data.js?v=2026.11.30.4"></script>
-  <script src="js/illustrations.js?v=2026.11.30.4"></script>
-  <script src="js/network.js?v=2026.11.30.4"></script>
-  <script src="js/engine.js?v=2026.11.30.4"></script>
-  <script src="js/ai.js?v=2026.11.30.4"></script>
-  <script src="js/map_decor_sprites.js?v=2026.11.30.4"></script>
-  <script src="js/renderer3d.js?v=2026.11.30.4"></script>
-  <script src="js/event-stage.js?v=2026.11.30.4"></script>
-  <script src="js/ui.js?v=2026.11.30.4"></script>
-  <script src="js/updater.js?v=2026.11.30.4"></script>
-  <script src="js/main.js?v=2026.11.30.4"></script>
+  <script src="js/config.js?v=2026.11.30.5"></script>
+  <script src="js/map_data.js?v=2026.11.30.5"></script>
+  <script src="js/cards_events_data.js?v=2026.11.30.5"></script>
+  <script src="js/illustrations.js?v=2026.11.30.5"></script>
+  <script src="js/network.js?v=2026.11.30.5"></script>
+  <script src="js/engine.js?v=2026.11.30.5"></script>
+  <script src="js/ai.js?v=2026.11.30.5"></script>
+  <script src="js/map_decor_sprites.js?v=2026.11.30.5"></script>
+  <script src="js/renderer3d.js?v=2026.11.30.5"></script>
+  <script src="js/event-stage.js?v=2026.11.30.5"></script>
+  <script src="js/ui.js?v=2026.11.30.5"></script>
+  <script src="js/updater.js?v=2026.11.30.5"></script>
+  <script src="js/main.js?v=2026.11.30.5"></script>
 </body>
 </html>

@@ -99,6 +99,30 @@ button:disabled {
   --turn-border: #a3f7bf;
   --turn-glass: rgba(18, 152, 66, 0.78);
 }
+#app.theme-p4 {
+  --turn-color: #9333ea;
+  --turn-light: #c084fc;
+  --turn-border: #e9d5ff;
+  --turn-glass: rgba(107, 33, 168, 0.80);
+}
+#app.theme-p5 {
+  --turn-color: #f97316;
+  --turn-light: #fdba74;
+  --turn-border: #ffedd5;
+  --turn-glass: rgba(194, 65, 12, 0.80);
+}
+#app.theme-p6 {
+  --turn-color: #06b6d4;
+  --turn-light: #67e8f9;
+  --turn-border: #cffafe;
+  --turn-glass: rgba(14, 116, 144, 0.80);
+}
+#app.theme-p7 {
+  --turn-color: #ec4899;
+  --turn-light: #f9a8d4;
+  --turn-border: #fce7f3;
+  --turn-glass: rgba(157, 23, 77, 0.80);
+}
 
 /* =========================================================
    3D Viewport
@@ -6332,4 +6356,471 @@ textarea:focus-visible,
     width: 100%;
     height: clamp(138px, calc(100vh - 165px), 210px);
   }
+}
+
+/* =========================================================
+   Wave 2 (v2026.11.30.5): 8P HUD, Rejoin, Goal News, Skip Votes,
+   Zero-Scroll Property Grid, Chat Comma & AC-Style Map Bubbles
+   ========================================================= */
+.setup-players-grid.is-multi-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.setup-players-grid.is-multi-row .slot-body {
+  padding: 6px 8px;
+  gap: 4px;
+}
+.setup-players-grid.is-multi-row .slot-avatar svg {
+  width: 34px;
+  height: 34px;
+}
+.setup-players-grid.is-multi-row .slot-cpu-desc {
+  display: none;
+}
+
+.online-rejoin-banner {
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(14, 165, 233, 0.16), rgba(56, 189, 248, 0.24));
+  border: 2px solid #0ea5e9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #0c4a6e;
+}
+.btn-online-rejoin {
+  border: none;
+  border-radius: 999px;
+  padding: 6px 14px;
+  background: linear-gradient(180deg, #38bdf8, #0284c7);
+  color: #ffffff;
+  font-weight: 900;
+  font-size: 12.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.35);
+}
+.btn-online-rejoin:hover {
+  filter: brightness(1.06);
+}
+
+/* 5-8P 2-Row Compact HUD Strip */
+.hud-players-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px 6px;
+  width: min(920px, 94vw);
+  margin: 4px auto 0;
+  padding: 4px 6px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.90);
+  border: 1.5px solid rgba(255, 255, 255, 0.36);
+  pointer-events: none;
+}
+.hud-players-strip.is-compact-8p .hud-pstrip-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1.5px solid transparent;
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 800;
+  min-width: 0;
+}
+.hud-pstrip-item.is-active {
+  background: rgba(255, 255, 255, 0.24);
+  border-color: var(--p-color, #fde047);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.45);
+}
+.hud-pstrip-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1.5px solid #ffffff;
+}
+.hud-pstrip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+}
+.hud-pstrip-name em {
+  font-style: normal;
+  font-size: 9.5px;
+  opacity: 0.72;
+  margin-left: 3px;
+}
+.hud-pstrip-money {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: #fef08a;
+}
+.hud-pstrip-money.negative {
+  color: #fca5a5;
+}
+.hud-pstrip-flag {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 0 4px;
+  border-radius: 4px;
+  line-height: 1.35;
+}
+.hud-pstrip-flag.bomby { background: #dc2626; color: #ffffff; }
+.hud-pstrip-flag.zek { background: #f59e0b; color: #1e1b4b; }
+
+/* Bottom-Left Unanimous Skip Vote HUD */
+.skip-votes-hud {
+  position: fixed;
+  left: 14px;
+  bottom: 14px;
+  z-index: 62;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  pointer-events: none;
+  max-width: min(440px, 68vw);
+}
+.skip-votes-title {
+  font-size: 10.5px;
+  font-weight: 900;
+  color: #e2e8f0;
+  letter-spacing: 0.03em;
+}
+.skip-votes-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.skip-vote-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  color: #ffffff;
+  font-size: 11.5px;
+  font-weight: 900;
+  border: 1.5px solid rgba(255, 255, 255, 0.75);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  transition: opacity 0.16s ease, filter 0.16s ease;
+}
+.skip-vote-badge.is-voted {
+  opacity: 0.35;
+  filter: grayscale(0.45);
+}
+.skip-vote-tag {
+  font-size: 9.5px;
+  background: rgba(0, 0, 0, 0.35);
+  padding: 0 4px;
+  border-radius: 999px;
+}
+
+/* Goal News Flash & Japan Map Roulette Overlay */
+.goal-news-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(7, 16, 36, 0.72);
+  pointer-events: auto;
+  padding: 16px;
+}
+.goal-news-card {
+  width: min(860px, 94vw);
+  border-radius: 18px;
+  overflow: hidden;
+  background: #fffdf5;
+  border: 3px solid #f59e0b;
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+}
+.goal-news-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 18px;
+  background: linear-gradient(90deg, #b91c1c 0%, #dc2626 55%, #ef4444 100%);
+  color: #ffffff;
+  border-bottom: 3px solid #fde047;
+}
+.goal-news-badge {
+  background: #fde047;
+  color: #7f1d1d;
+  font-weight: 900;
+  font-size: 13px;
+  padding: 3px 10px;
+  border-radius: 6px;
+  letter-spacing: 0.06em;
+}
+.goal-news-title {
+  margin: 0;
+  font-size: clamp(17px, 2.2vw, 22px);
+  font-weight: 900;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+}
+.goal-news-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px;
+  align-items: center;
+}
+.goal-news-map-wrap {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 2px solid #1e3a8a;
+  background: #0c2748;
+  aspect-ratio: 520 / 380;
+}
+.goal-news-map-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.goal-roulette-dot {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ff2233;
+  border: 3px solid #ffffff;
+  box-shadow: 0 0 0 4px rgba(255, 34, 51, 0.45), 0 0 18px #ff2233;
+  transform: translate(-50%, -50%);
+  transition: left 0.06s linear, top 0.06s linear;
+  pointer-events: none;
+}
+.goal-news-overlay.is-decided .goal-roulette-dot {
+  background: #fde047;
+  box-shadow: 0 0 0 6px rgba(250, 204, 21, 0.55), 0 0 26px #fde047;
+  animation: goalDotPulse 0.85s ease-in-out infinite alternate;
+}
+@keyframes goalDotPulse {
+  from { transform: translate(-50%, -50%) scale(1.0); }
+  to { transform: translate(-50%, -50%) scale(1.32); }
+}
+.goal-news-info {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.goal-news-region {
+  display: inline-block;
+  align-self: flex-start;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+}
+.goal-news-station-name {
+  font-size: clamp(28px, 3.6vw, 42px);
+  font-weight: 900;
+  color: #1e293b;
+  line-height: 1.15;
+}
+.goal-news-overlay.is-decided .goal-news-station-name {
+  color: #b91c1c;
+}
+.goal-news-desc {
+  font-size: 14px;
+  font-weight: 700;
+  color: #475569;
+  line-height: 1.45;
+  min-height: 40px;
+}
+.goal-news-bonus {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #fef9c3;
+  border: 2px solid #eab308;
+  color: #854d0e;
+  font-weight: 900;
+  font-size: 15px;
+}
+.goal-news-actions {
+  margin-top: 6px;
+}
+
+/* Zero-Scroll Compact Property Buy Grid */
+.modal-box.is-prop-compact-grid {
+  width: min(960px, 95vw);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.modal-box.is-prop-compact-grid .prop-cards-grid {
+  display: grid;
+  gap: 7px;
+  overflow: visible;
+  max-height: none;
+  padding: 8px;
+}
+.prop-card-cell {
+  display: flex;
+  align-items: stretch;
+  gap: 5px;
+  min-width: 0;
+}
+.prop-card-cell .prop-bulk-chk {
+  width: 20px;
+  height: 20px;
+  align-self: center;
+  accent-color: #10b981;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.prop-card-btn {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 7px 10px !important;
+  text-align: left;
+  border-radius: 10px;
+}
+.prop-card-btn.is-owned-mine {
+  background: #ecfdf5;
+  border-color: #34d399;
+}
+.prop-card-btn.is-selected-row {
+  box-shadow: 0 0 0 3px #f59e0b;
+}
+.prop-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+}
+.prop-card-name {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #1e293b;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prop-card-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+  font-size: 12px;
+}
+.prop-card-cat {
+  color: #64748b;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prop-card-price {
+  font-weight: 900;
+  white-space: nowrap;
+}
+.prop-card-rate {
+  font-weight: 900;
+  color: #0f766e;
+  white-space: nowrap;
+}
+.prop-top-station {
+  font-size: 15px;
+  font-weight: 900;
+  background: rgba(255, 255, 255, 0.22);
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+
+/* Chat 8-Color Rows + Bottom-Right Colored Comma/Tail */
+.chat-msg-row {
+  position: relative;
+}
+.chat-msg-row[data-player-color="4"] { background: #faf5ff; border-color: #c084fc; }
+.chat-msg-row[data-player-color="5"] { background: #fff7ed; border-color: #fdba74; }
+.chat-msg-row[data-player-color="6"] { background: #ecfeff; border-color: #67e8f9; }
+.chat-msg-row[data-player-color="7"] { background: #fdf2f8; border-color: #f9a8d4; }
+.chat-msg-comma {
+  position: absolute;
+  right: 7px;
+  bottom: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50% 50% 2px 50%;
+  background: var(--chat-player-color, #1d7ff2);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+}
+.chat-toggle-btn {
+  position: relative;
+}
+.chat-toggle-btn::after {
+  content: '';
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50% 50% 2px 50%;
+  background: var(--chat-self-color, var(--turn-color, #1d7ff2));
+  border: 1.5px solid #ffffff;
+  pointer-events: none;
+}
+
+/* Animal Crossing-Style Map Chat Bubble */
+.momo-map-bubble {
+  position: fixed;
+  z-index: 46;
+  max-width: 240px;
+  padding: 7px 14px 8px;
+  border-radius: 999px;
+  background: #fffdf5;
+  color: #3d240c;
+  border: 2.5px solid #e6d5b8;
+  box-shadow: 0 6px 18px rgba(30, 20, 10, 0.24);
+  font-size: 13.5px;
+  font-weight: 900;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+  animation: momoBubblePopIn 0.22s cubic-bezier(0.22, 1.28, 0.36, 1) forwards;
+}
+.momo-map-bubble::after {
+  content: '';
+  position: absolute;
+  right: 10px;
+  bottom: -4px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50% 50% 2px 50%;
+  background: var(--bubble-color, #1d7ff2);
+  border: 2px solid #fffdf5;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+.momo-map-bubble.is-fading {
+  opacity: 0;
+  transform: translate(-50%, -115%) scale(0.94);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+@keyframes momoBubblePopIn {
+  from { opacity: 0; transform: translate(-50%, -78%) scale(0.84); }
+  to { opacity: 1; transform: translate(-50%, -100%) scale(1); }
 }

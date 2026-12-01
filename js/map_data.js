@@ -14,7 +14,7 @@
     "region": "kanto",
     "gx": 20,
     "gz": 4,
-    "x": 72.0,
+    "x": 72,
     "z": 14.4,
     "properties": [
       {
@@ -69,7 +69,7 @@
     "region": "kanto",
     "gx": 20,
     "gz": 8,
-    "x": 72.0,
+    "x": 72,
     "z": 28.8,
     "properties": [
       {
@@ -109,7 +109,7 @@
     "region": "kanto",
     "gx": 10,
     "gz": 8,
-    "x": 36.0,
+    "x": 36,
     "z": 28.8,
     "properties": [
       {
@@ -159,14 +159,14 @@
     "region": "kanto",
     "gx": 10,
     "gz": 4,
-    "x": 36.0,
+    "x": 36,
     "z": 14.4,
     "properties": [
       {
         "id": "shinjuku_1",
         "name": "思い出横丁やきとり屋",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.5
       },
       {
@@ -199,18 +199,48 @@
     "region": "kanto",
     "gx": 10,
     "gz": 0,
-    "x": 36.0,
-    "z": 0.0
+    "x": 36,
+    "z": 0
   },
   {
     "id": "korakuen",
     "name": "後楽園",
-    "type": "blue",
+    "type": "property",
     "region": "kanto",
     "gx": 14,
     "gz": 0,
     "x": 50.4,
-    "z": 0.0
+    "z": 0,
+    "properties": [
+      {
+        "id": "kora_1",
+        "name": "東京ドームシティ遊園",
+        "category": "観光",
+        "price": 32000,
+        "rate": 0.06
+      },
+      {
+        "id": "kora_2",
+        "name": "小石川後楽園茶屋",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.14
+      },
+      {
+        "id": "kora_3",
+        "name": "文京区出版印刷センター",
+        "category": "商業",
+        "price": 28000,
+        "rate": 0.06
+      },
+      {
+        "id": "kora_4",
+        "name": "丸ノ内線地下ターミナル",
+        "category": "鉄道",
+        "price": 36000,
+        "rate": 0.05
+      }
+    ]
   },
   {
     "id": "akihabara",
@@ -219,8 +249,8 @@
     "region": "kanto",
     "gx": 20,
     "gz": 0,
-    "x": 72.0,
-    "z": 0.0,
+    "x": 72,
+    "z": 0,
     "properties": [
       {
         "id": "akiba_1",
@@ -259,7 +289,7 @@
     "region": "kanto",
     "gx": 20,
     "gz": -4,
-    "x": 72.0,
+    "x": 72,
     "z": -14.4,
     "properties": [
       {
@@ -313,7 +343,7 @@
         "id": "asakusa_2",
         "name": "仲見世せんべい老舗",
         "category": "食品",
-        "price": 2500,
+        "price": 3000,
         "rate": 0.3
       },
       {
@@ -375,12 +405,42 @@
   {
     "id": "kumagaya",
     "name": "熊谷",
-    "type": "red",
+    "type": "property",
     "region": "kanto",
     "gx": 10,
     "gz": -8,
-    "x": 36.0,
-    "z": -28.8
+    "x": 36,
+    "z": -28.8,
+    "properties": [
+      {
+        "id": "kuma_k1",
+        "name": "雪くまかき氷名店",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.7
+      },
+      {
+        "id": "kuma_k2",
+        "name": "荒川桜堤公園",
+        "category": "観光",
+        "price": 5000,
+        "rate": 0.18
+      },
+      {
+        "id": "kuma_k3",
+        "name": "秩父鉄道連絡貨物駅",
+        "category": "鉄道",
+        "price": 16000,
+        "rate": 0.09
+      },
+      {
+        "id": "kuma_k4",
+        "name": "武蔵野精密金属工場",
+        "category": "工業",
+        "price": 22000,
+        "rate": 0.07
+      }
+    ]
   },
   {
     "id": "fukaya",
@@ -489,7 +549,7 @@
         "id": "kofu_1",
         "name": "ほうとう名物店",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.5
       },
       {
@@ -523,7 +583,7 @@
     "gx": -2,
     "gz": 0,
     "x": -7.2,
-    "z": 0.0
+    "z": 0
   },
   {
     "id": "karuizawa",
@@ -539,7 +599,7 @@
         "id": "karuizawa_1",
         "name": "高原ジャム工房",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.5
       },
       {
@@ -616,7 +676,7 @@
     "gx": 14,
     "gz": 10,
     "x": 50.4,
-    "z": 36.0,
+    "z": 36,
     "properties": [
       {
         "id": "yoko_1",
@@ -663,8 +723,8 @@
     "region": "kanto",
     "gx": 20,
     "gz": 10,
-    "x": 72.0,
-    "z": 36.0,
+    "x": 72,
+    "z": 36,
     "properties": [
       {
         "id": "yokosuka_1",
@@ -703,7 +763,7 @@
         "id": "kama_1",
         "name": "鳩サブレー本舗",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.5
       },
       {
@@ -739,18 +799,48 @@
     "region": "kanto",
     "gx": 10,
     "gz": 10,
-    "x": 36.0,
-    "z": 36.0
+    "x": 36,
+    "z": 36
   },
   {
     "id": "gotemba",
     "name": "御殿場",
-    "type": "blue",
+    "type": "property",
     "region": "chubu",
     "gx": 4,
     "gz": 8,
     "x": 14.4,
-    "z": 28.8
+    "z": 28.8,
+    "properties": [
+      {
+        "id": "gote_1",
+        "name": "富士山眺望アウトレット",
+        "category": "商業",
+        "price": 38000,
+        "rate": 0.05
+      },
+      {
+        "id": "gote_2",
+        "name": "御殿場高原ビール園",
+        "category": "食品",
+        "price": 9000,
+        "rate": 0.13
+      },
+      {
+        "id": "gote_3",
+        "name": "御殿場ハム燻製工房",
+        "category": "食品",
+        "price": 4000,
+        "rate": 0.22
+      },
+      {
+        "id": "gote_4",
+        "name": "富士山登山連絡バス",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.1
+      }
+    ]
   },
   {
     "id": "odawara",
@@ -760,20 +850,20 @@
     "gx": 4,
     "gz": 10,
     "x": 14.4,
-    "z": 36.0,
+    "z": 36,
     "properties": [
       {
         "id": "oda_1",
         "name": "小田原かまぼこ本店",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.5
       },
       {
         "id": "oda_2",
         "name": "小田原漁港干物市場",
         "category": "水産",
-        "price": 3500,
+        "price": 4000,
         "rate": 0.25
       },
       {
@@ -842,7 +932,7 @@
     "region": "kanto",
     "gx": 10,
     "gz": -4,
-    "x": 36.0,
+    "x": 36,
     "z": -14.4,
     "properties": [
       {
@@ -921,12 +1011,42 @@
   {
     "id": "narita",
     "name": "成田",
-    "type": "card",
+    "type": "property",
     "region": "kanto",
     "gx": 32,
     "gz": 4,
     "x": 115.2,
-    "z": 14.4
+    "z": 14.4,
+    "properties": [
+      {
+        "id": "nari_1",
+        "name": "成田山うなぎ老舗",
+        "category": "食品",
+        "price": 4000,
+        "rate": 0.24
+      },
+      {
+        "id": "nari_2",
+        "name": "成田山新勝寺門前街",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.11
+      },
+      {
+        "id": "nari_3",
+        "name": "国際空港アクセス鉄道",
+        "category": "鉄道",
+        "price": 48000,
+        "rate": 0.05
+      },
+      {
+        "id": "nari_4",
+        "name": "北総ピーナッツ問屋",
+        "category": "農林",
+        "price": 3000,
+        "rate": 0.3
+      }
+    ]
   },
   {
     "id": "sawara",
@@ -936,7 +1056,7 @@
     "gx": 32,
     "gz": 0,
     "x": 115.2,
-    "z": 0.0
+    "z": 0
   },
   {
     "id": "choshi",
@@ -969,7 +1089,8 @@
         "price": 9000,
         "rate": 0.12
       }
-    ]
+    ],
+    "isPort": true
   },
   {
     "id": "mobara",
@@ -989,7 +1110,7 @@
     "gx": 28,
     "gz": 10,
     "x": 100.8,
-    "z": 36.0,
+    "z": 36,
     "properties": [
       {
         "id": "katsu_1",
@@ -1022,7 +1143,7 @@
     "gx": 26,
     "gz": 10,
     "x": 93.6,
-    "z": 36.0
+    "z": 36
   },
   {
     "id": "tateyama",
@@ -1032,17 +1153,48 @@
     "gx": 26,
     "gz": 14,
     "x": 93.6,
-    "z": 50.4
+    "z": 50.4,
+    "isPort": true
   },
   {
     "id": "kashiwa",
     "name": "柏",
-    "type": "blue",
+    "type": "property",
     "region": "kanto",
     "gx": 24,
     "gz": 0,
     "x": 86.4,
-    "z": 0.0
+    "z": 0,
+    "properties": [
+      {
+        "id": "kashi_1",
+        "name": "柏駅前大型百貨店",
+        "category": "商業",
+        "price": 24000,
+        "rate": 0.07
+      },
+      {
+        "id": "kashi_2",
+        "name": "手賀沼観光遊歩道",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.16
+      },
+      {
+        "id": "kashi_3",
+        "name": "常磐線直通快速拠点",
+        "category": "鉄道",
+        "price": 20000,
+        "rate": 0.08
+      },
+      {
+        "id": "kashi_4",
+        "name": "ご当地カレー専門街",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.45
+      }
+    ]
   },
   {
     "id": "tsukuba",
@@ -1131,7 +1283,7 @@
     "region": "kanto",
     "gx": 20,
     "gz": -12,
-    "x": 72.0,
+    "x": 72,
     "z": -43.2,
     "properties": [
       {
@@ -1145,7 +1297,7 @@
         "id": "utsu_2",
         "name": "とちおとめ苺農園",
         "category": "農林",
-        "price": 3500,
+        "price": 4000,
         "rate": 0.25
       },
       {
@@ -1188,7 +1340,7 @@
         "id": "nikko_1",
         "name": "日光ゆば料理店",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.5
       },
       {
@@ -1214,7 +1366,7 @@
     "region": "kanto",
     "gx": 20,
     "gz": -14,
-    "x": 72.0,
+    "x": 72,
     "z": -50.4
   },
   {
@@ -1238,7 +1390,7 @@
         "id": "taka_2",
         "name": "焼まんじゅう屋",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.5
       },
       {
@@ -1297,7 +1449,7 @@
     "region": "kanto",
     "gx": 10,
     "gz": -12,
-    "x": 36.0,
+    "x": 36,
     "z": -43.2,
     "properties": [
       {
@@ -1311,7 +1463,7 @@
         "id": "maebashi_2",
         "name": "赤城山ミルク牧場",
         "category": "農林",
-        "price": 4500,
+        "price": 5000,
         "rate": 0.22
       },
       {
@@ -1330,7 +1482,7 @@
     "region": "kanto",
     "gx": 10,
     "gz": -14,
-    "x": 36.0,
+    "x": 36,
     "z": -50.4
   },
   {
@@ -1340,7 +1492,7 @@
     "region": "tohoku",
     "gx": 20,
     "gz": -18,
-    "x": 72.0,
+    "x": 72,
     "z": -64.8
   },
   {
@@ -1360,8 +1512,8 @@
     "region": "tohoku",
     "gx": 20,
     "gz": -20,
-    "x": 72.0,
-    "z": -72.0,
+    "x": 72,
+    "z": -72,
     "properties": [
       {
         "id": "kori_1",
@@ -1394,7 +1546,7 @@
     "gx": 16,
     "gz": -20,
     "x": 57.6,
-    "z": -72.0
+    "z": -72
   },
   {
     "id": "aizu",
@@ -1404,7 +1556,7 @@
     "gx": 12,
     "gz": -20,
     "x": 43.2,
-    "z": -72.0,
+    "z": -72,
     "properties": [
       {
         "id": "aizu_1",
@@ -1417,7 +1569,7 @@
         "id": "aizu_2",
         "name": "会津塗漆器工房",
         "category": "工業",
-        "price": 3500,
+        "price": 4000,
         "rate": 0.22
       },
       {
@@ -1436,7 +1588,7 @@
     "region": "tohoku",
     "gx": 20,
     "gz": -24,
-    "x": 72.0,
+    "x": 72,
     "z": -86.4,
     "properties": [
       {
@@ -1513,7 +1665,7 @@
     "gx": 28,
     "gz": -20,
     "x": 100.8,
-    "z": -72.0
+    "z": -72
   },
   {
     "id": "sendai",
@@ -1536,7 +1688,7 @@
         "id": "sendai_2",
         "name": "ずんだ餅老舗",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.5
       },
       {
@@ -1573,12 +1725,42 @@
   {
     "id": "matsushima",
     "name": "松島",
-    "type": "blue",
+    "type": "property",
     "region": "tohoku",
     "gx": 28,
     "gz": -26,
     "x": 100.8,
-    "z": -93.6
+    "z": -93.6,
+    "properties": [
+      {
+        "id": "matu_s1",
+        "name": "松島焼き牡蠣小屋",
+        "category": "水産",
+        "price": 2000,
+        "rate": 0.5
+      },
+      {
+        "id": "matu_s2",
+        "name": "瑞巌寺観光案内所",
+        "category": "観光",
+        "price": 9000,
+        "rate": 0.13
+      },
+      {
+        "id": "matu_s3",
+        "name": "松島湾島巡り観光船",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.11
+      },
+      {
+        "id": "matu_s4",
+        "name": "ずんだ餅本舗",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.65
+      }
+    ]
   },
   {
     "id": "ishinomaki",
@@ -1616,12 +1798,42 @@
   {
     "id": "yonezawa",
     "name": "米沢",
-    "type": "red",
+    "type": "property",
     "region": "tohoku",
     "gx": 12,
     "gz": -24,
     "x": 43.2,
-    "z": -86.4
+    "z": -86.4,
+    "properties": [
+      {
+        "id": "yone_1",
+        "name": "米沢牛すき焼き名店",
+        "category": "食品",
+        "price": 6000,
+        "rate": 0.18
+      },
+      {
+        "id": "yone_2",
+        "name": "上杉神社歴史資料館",
+        "category": "観光",
+        "price": 7000,
+        "rate": 0.15
+      },
+      {
+        "id": "yone_3",
+        "name": "米沢織物伝統工房",
+        "category": "工業",
+        "price": 5000,
+        "rate": 0.19
+      },
+      {
+        "id": "yone_4",
+        "name": "山形新幹線米沢駅ビル",
+        "category": "鉄道",
+        "price": 18000,
+        "rate": 0.09
+      }
+    ]
   },
   {
     "id": "yamagata",
@@ -1659,12 +1871,42 @@
   {
     "id": "tendo",
     "name": "天童",
-    "type": "nice_card",
+    "type": "property",
     "region": "tohoku",
     "gx": 20,
     "gz": -26,
-    "x": 72.0,
-    "z": -93.6
+    "x": 72,
+    "z": -93.6,
+    "properties": [
+      {
+        "id": "tendo_1",
+        "name": "将棋駒伝統工芸館",
+        "category": "工業",
+        "price": 5000,
+        "rate": 0.2
+      },
+      {
+        "id": "tendo_2",
+        "name": "さくらんぼ大観光農園",
+        "category": "農林",
+        "price": 8000,
+        "rate": 0.14
+      },
+      {
+        "id": "tendo_3",
+        "name": "天童温泉老舗ホテル",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.11
+      },
+      {
+        "id": "tendo_4",
+        "name": "ラ・フランス果実直売",
+        "category": "農林",
+        "price": 3000,
+        "rate": 0.3
+      }
+    ]
   },
   {
     "id": "shinjo",
@@ -1674,7 +1916,7 @@
     "gx": 16,
     "gz": -30,
     "x": 57.6,
-    "z": -108.0
+    "z": -108
   },
   {
     "id": "tsuruoka",
@@ -1690,7 +1932,7 @@
         "id": "tsuru_1",
         "name": "だだちゃ豆農園",
         "category": "農林",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.5
       },
       {
@@ -1717,7 +1959,7 @@
     "gx": 12,
     "gz": -30,
     "x": 43.2,
-    "z": -108.0
+    "z": -108
   },
   {
     "id": "furukawa",
@@ -1732,12 +1974,42 @@
   {
     "id": "ichinoseki",
     "name": "一関",
-    "type": "blue",
+    "type": "property",
     "region": "tohoku",
     "gx": 24,
     "gz": -30,
     "x": 86.4,
-    "z": -108.0
+    "z": -108,
+    "properties": [
+      {
+        "id": "ichi_t1",
+        "name": "厳美渓かっこうだんご",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.7
+      },
+      {
+        "id": "ichi_t2",
+        "name": "もち御膳料理処",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.45
+      },
+      {
+        "id": "ichi_t3",
+        "name": "猊鼻渓舟下り観光",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.14
+      },
+      {
+        "id": "ichi_t4",
+        "name": "大船渡線観光鉄道",
+        "category": "鉄道",
+        "price": 12000,
+        "rate": 0.1
+      }
+    ]
   },
   {
     "id": "rikuzentakata",
@@ -1747,7 +2019,7 @@
     "gx": 28,
     "gz": -30,
     "x": 100.8,
-    "z": -108.0
+    "z": -108
   },
   {
     "id": "kesennuma",
@@ -1757,7 +2029,7 @@
     "gx": 32,
     "gz": -30,
     "x": 115.2,
-    "z": -108.0,
+    "z": -108,
     "properties": [
       {
         "id": "kese_1",
@@ -1785,12 +2057,42 @@
   {
     "id": "kamaishi",
     "name": "釜石",
-    "type": "red",
+    "type": "property",
     "region": "tohoku",
     "gx": 32,
     "gz": -32,
     "x": 115.2,
-    "z": -115.2
+    "z": -115.2,
+    "properties": [
+      {
+        "id": "kama_t1",
+        "name": "釜石ラーメン商店街",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.7
+      },
+      {
+        "id": "kama_t2",
+        "name": "橋野鉄鉱山世界遺産",
+        "category": "観光",
+        "price": 10000,
+        "rate": 0.12
+      },
+      {
+        "id": "kama_t3",
+        "name": "三陸鉄道リアス線",
+        "category": "鉄道",
+        "price": 15000,
+        "rate": 0.09
+      },
+      {
+        "id": "kama_t4",
+        "name": "釜石製鉄技術館",
+        "category": "工業",
+        "price": 22000,
+        "rate": 0.07
+      }
+    ]
   },
   {
     "id": "hanamaki",
@@ -1842,7 +2144,7 @@
     "region": "tohoku",
     "gx": 20,
     "gz": -32,
-    "x": 72.0,
+    "x": 72,
     "z": -115.2
   },
   {
@@ -1859,7 +2161,7 @@
         "id": "mori_1",
         "name": "わんこそば本家",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
@@ -1909,14 +2211,14 @@
         "id": "akita_1",
         "name": "きりたんぽ鍋店",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
         "id": "akita_2",
         "name": "稲庭うどん老舗",
         "category": "食品",
-        "price": 2500,
+        "price": 3000,
         "rate": 0.35
       },
       {
@@ -1972,7 +2274,7 @@
     "region": "tohoku",
     "gx": 20,
     "gz": -38,
-    "x": 72.0,
+    "x": 72,
     "z": -136.8,
     "properties": [
       {
@@ -1986,7 +2288,7 @@
         "id": "hiro_2",
         "name": "アップルパイ工房",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.5
       },
       {
@@ -2082,7 +2384,7 @@
         "id": "aomori_1",
         "name": "ほたて焼き屋台",
         "category": "水産",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
@@ -2188,7 +2490,7 @@
     "gx": 24,
     "gz": -50,
     "x": 86.4,
-    "z": -180.0
+    "z": -180
   },
   {
     "id": "oshiamanbe",
@@ -2197,18 +2499,48 @@
     "region": "hokkaido",
     "gx": 20,
     "gz": -50,
-    "x": 72.0,
-    "z": -180.0
+    "x": 72,
+    "z": -180
   },
   {
     "id": "niseko",
     "name": "ニセコ",
-    "type": "card",
+    "type": "property",
     "region": "hokkaido",
     "gx": 20,
     "gz": -54,
-    "x": 72.0,
-    "z": -194.4
+    "x": 72,
+    "z": -194.4,
+    "properties": [
+      {
+        "id": "nise_1",
+        "name": "パウダースノー温泉宿",
+        "category": "観光",
+        "price": 22000,
+        "rate": 0.08
+      },
+      {
+        "id": "nise_2",
+        "name": "羊蹄山湧水そば処",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.5
+      },
+      {
+        "id": "nise_3",
+        "name": "ニセコスキーゴンドラ",
+        "category": "観光",
+        "price": 32000,
+        "rate": 0.06
+      },
+      {
+        "id": "nise_4",
+        "name": "高原ミルク牧場",
+        "category": "農林",
+        "price": 5000,
+        "rate": 0.2
+      }
+    ]
   },
   {
     "id": "muroran",
@@ -2218,7 +2550,7 @@
     "gx": 28,
     "gz": -50,
     "x": 100.8,
-    "z": -180.0,
+    "z": -180,
     "properties": [
       {
         "id": "muro_1",
@@ -2246,22 +2578,82 @@
   {
     "id": "noboribetsu",
     "name": "登別",
-    "type": "card",
+    "type": "property",
     "region": "hokkaido",
     "gx": 32,
     "gz": -50,
     "x": 115.2,
-    "z": -180.0
+    "z": -180,
+    "properties": [
+      {
+        "id": "nobo_1",
+        "name": "地獄谷温泉老舗旅館",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.11
+      },
+      {
+        "id": "nobo_2",
+        "name": "のぼりべつクマ牧場",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.14
+      },
+      {
+        "id": "nobo_3",
+        "name": "鬼の湯温泉まんじゅう",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.7
+      },
+      {
+        "id": "nobo_4",
+        "name": "登別酪農チーズ工房",
+        "category": "農林",
+        "price": 4000,
+        "rate": 0.22
+      }
+    ]
   },
   {
     "id": "tomakomai",
     "name": "苫小牧",
-    "type": "blue",
+    "type": "property",
     "region": "hokkaido",
     "gx": 36,
     "gz": -50,
     "x": 129.6,
-    "z": -180.0
+    "z": -180,
+    "properties": [
+      {
+        "id": "toma_1",
+        "name": "ホッキ貝カレー食堂",
+        "category": "水産",
+        "price": 2000,
+        "rate": 0.45
+      },
+      {
+        "id": "toma_2",
+        "name": "苫小牧製紙大工場",
+        "category": "工業",
+        "price": 26000,
+        "rate": 0.06
+      },
+      {
+        "id": "toma_3",
+        "name": "太平洋フェリー埠頭",
+        "category": "商業",
+        "price": 14000,
+        "rate": 0.1
+      },
+      {
+        "id": "toma_4",
+        "name": "日高貨物連絡鉄道",
+        "category": "鉄道",
+        "price": 18000,
+        "rate": 0.08
+      }
+    ]
   },
   {
     "id": "otaru",
@@ -2375,7 +2767,7 @@
         "id": "yubari_1",
         "name": "夕張メロン直売所",
         "category": "農林",
-        "price": 2500,
+        "price": 3000,
         "rate": 0.35
       },
       {
@@ -2412,7 +2804,7 @@
     "gx": 28,
     "gz": -60,
     "x": 100.8,
-    "z": -216.0
+    "z": -216
   },
   {
     "id": "rumoi",
@@ -2422,7 +2814,7 @@
     "gx": 24,
     "gz": -60,
     "x": 86.4,
-    "z": -216.0
+    "z": -216
   },
   {
     "id": "haboro",
@@ -2442,7 +2834,7 @@
     "gx": 36,
     "gz": -60,
     "x": 129.6,
-    "z": -216.0,
+    "z": -216,
     "properties": [
       {
         "id": "asahi_1",
@@ -2470,12 +2862,42 @@
   {
     "id": "biei",
     "name": "美瑛",
-    "type": "nice_card",
+    "type": "property",
     "region": "hokkaido",
     "gx": 40,
     "gz": -60,
-    "x": 144.0,
-    "z": -216.0
+    "x": 144,
+    "z": -216,
+    "properties": [
+      {
+        "id": "biei_1",
+        "name": "パッチワークの丘農園",
+        "category": "農林",
+        "price": 6000,
+        "rate": 0.18
+      },
+      {
+        "id": "biei_2",
+        "name": "青い池観光展望園",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.11
+      },
+      {
+        "id": "biei_3",
+        "name": "美瑛産じゃがいも蔵",
+        "category": "農林",
+        "price": 3000,
+        "rate": 0.3
+      },
+      {
+        "id": "biei_4",
+        "name": "丘の小麦ベーカリー",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.5
+      }
+    ]
   },
   {
     "id": "nayoro",
@@ -2528,7 +2950,8 @@
         "price": 15000,
         "rate": 0.09
       }
-    ]
+    ],
+    "isPort": true
   },
   {
     "id": "furano",
@@ -2537,7 +2960,7 @@
     "region": "hokkaido",
     "gx": 40,
     "gz": -56,
-    "x": 144.0,
+    "x": 144,
     "z": -201.6,
     "properties": [
       {
@@ -2570,7 +2993,7 @@
     "region": "hokkaido",
     "gx": 40,
     "gz": -54,
-    "x": 144.0,
+    "x": 144,
     "z": -194.4
   },
   {
@@ -2620,8 +3043,8 @@
     "region": "hokkaido",
     "gx": 40,
     "gz": -50,
-    "x": 144.0,
-    "z": -180.0
+    "x": 144,
+    "z": -180
   },
   {
     "id": "erimo",
@@ -2631,7 +3054,7 @@
     "gx": 44,
     "gz": -50,
     "x": 158.4,
-    "z": -180.0
+    "z": -180
   },
   {
     "id": "ikeda",
@@ -2657,7 +3080,7 @@
         "id": "kushiro_1",
         "name": "炉ばた焼き海鮮屋",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
@@ -2696,12 +3119,42 @@
   {
     "id": "nemuro",
     "name": "根室",
-    "type": "nice_card",
+    "type": "property",
     "region": "hokkaido",
     "gx": 58,
     "gz": -54,
     "x": 208.8,
-    "z": -194.4
+    "z": -194.4,
+    "properties": [
+      {
+        "id": "nemu_1",
+        "name": "花咲ガニ直売市場",
+        "category": "水産",
+        "price": 4000,
+        "rate": 0.24
+      },
+      {
+        "id": "nemu_2",
+        "name": "秋刀魚水揚げ漁港",
+        "category": "水産",
+        "price": 12000,
+        "rate": 0.11
+      },
+      {
+        "id": "nemu_3",
+        "name": "納沙布岬展望タワー",
+        "category": "観光",
+        "price": 7000,
+        "rate": 0.14
+      },
+      {
+        "id": "nemu_4",
+        "name": "花咲線ローカル鉄道",
+        "category": "鉄道",
+        "price": 9000,
+        "rate": 0.12
+      }
+    ]
   },
   {
     "id": "akanko",
@@ -2731,7 +3184,7 @@
     "gx": 48,
     "gz": -60,
     "x": 172.8,
-    "z": -216.0,
+    "z": -216,
     "properties": [
       {
         "id": "kitami_1",
@@ -2759,12 +3212,42 @@
   {
     "id": "monbetsu",
     "name": "紋別",
-    "type": "card",
+    "type": "property",
     "region": "hokkaido",
     "gx": 40,
     "gz": -62,
-    "x": 144.0,
-    "z": -223.2
+    "x": 144,
+    "z": -223.2,
+    "properties": [
+      {
+        "id": "mon_1",
+        "name": "流氷砕氷船ガリンコ号",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.11
+      },
+      {
+        "id": "mon_2",
+        "name": "オホーツク帆立加工工場",
+        "category": "水産",
+        "price": 8000,
+        "rate": 0.14
+      },
+      {
+        "id": "mon_3",
+        "name": "紋別ズワイガニ加工場",
+        "category": "水産",
+        "price": 5000,
+        "rate": 0.2
+      },
+      {
+        "id": "mon_4",
+        "name": "とっかりアザラシ館",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.16
+      }
+    ]
   },
   {
     "id": "abashiri",
@@ -2774,7 +3257,7 @@
     "gx": 52,
     "gz": -60,
     "x": 187.2,
-    "z": -216.0,
+    "z": -216,
     "properties": [
       {
         "id": "aba_1",
@@ -2817,7 +3300,7 @@
     "gx": 58,
     "gz": -60,
     "x": 208.8,
-    "z": -216.0
+    "z": -216
   },
   {
     "id": "nakashibetsu",
@@ -2837,14 +3320,14 @@
     "gx": 8,
     "gz": -20,
     "x": 28.8,
-    "z": -72.0,
+    "z": -72,
     "isPort": true,
     "properties": [
       {
         "id": "niigata_1",
         "name": "へぎそば老舗",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.5
       },
       {
@@ -2888,7 +3371,7 @@
     "gx": -2,
     "gz": -20,
     "x": -7.2,
-    "z": -72.0,
+    "z": -72,
     "isPort": true,
     "properties": [
       {
@@ -3107,7 +3590,7 @@
         "id": "matsu_1",
         "name": "松本山賊焼き店",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
@@ -3134,7 +3617,7 @@
     "gx": -6,
     "gz": 0,
     "x": -21.6,
-    "z": 0.0
+    "z": 0
   },
   {
     "id": "kiso",
@@ -3143,8 +3626,8 @@
     "region": "chubu",
     "gx": -10,
     "gz": 0,
-    "x": -36.0,
-    "z": 0.0,
+    "x": -36,
+    "z": 0,
     "properties": [
       {
         "id": "kiso_1",
@@ -3192,23 +3675,83 @@
   {
     "id": "tajimi",
     "name": "多治見",
-    "type": "red",
+    "type": "property",
     "region": "chubu",
     "gx": -10,
     "gz": 4,
-    "x": -36.0,
-    "z": 14.4
+    "x": -36,
+    "z": 14.4,
+    "properties": [
+      {
+        "id": "taji_1",
+        "name": "美濃焼陶磁器窯元",
+        "category": "工業",
+        "price": 8000,
+        "rate": 0.14
+      },
+      {
+        "id": "taji_2",
+        "name": "多治見うなぎ老舗",
+        "category": "食品",
+        "price": 3000,
+        "rate": 0.3
+      },
+      {
+        "id": "taji_3",
+        "name": "モザイクタイル美術館",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.17
+      },
+      {
+        "id": "taji_4",
+        "name": "中央線東濃特急駅",
+        "category": "鉄道",
+        "price": 16000,
+        "rate": 0.09
+      }
+    ]
   },
   {
     "id": "itoigawa",
     "name": "糸魚川",
-    "type": "blue",
+    "type": "property",
     "region": "chubu",
     "gx": -2,
     "gz": -18,
     "x": -7.2,
     "z": -64.8,
-    "isPort": true
+    "isPort": true,
+    "properties": [
+      {
+        "id": "itoi_1",
+        "name": "翡翠海岸ヒスイ博物館",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.14
+      },
+      {
+        "id": "itoi_2",
+        "name": "ブラック焼きそば食堂",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.65
+      },
+      {
+        "id": "itoi_3",
+        "name": "フォッサマグナ地質館",
+        "category": "観光",
+        "price": 7000,
+        "rate": 0.15
+      },
+      {
+        "id": "itoi_4",
+        "name": "北陸新幹線えちご線",
+        "category": "鉄道",
+        "price": 22000,
+        "rate": 0.07
+      }
+    ]
   },
   {
     "id": "kurobe",
@@ -3227,7 +3770,7 @@
     "region": "chubu",
     "gx": -10,
     "gz": -14,
-    "x": -36.0,
+    "x": -36,
     "z": -50.4
   },
   {
@@ -3237,7 +3780,7 @@
     "region": "chubu",
     "gx": -10,
     "gz": -18,
-    "x": -36.0,
+    "x": -36,
     "z": -64.8,
     "properties": [
       {
@@ -3266,12 +3809,42 @@
   {
     "id": "nanao",
     "name": "七尾",
-    "type": "red",
+    "type": "property",
     "region": "chubu",
     "gx": -14,
     "gz": -18,
     "x": -50.4,
-    "z": -64.8
+    "z": -64.8,
+    "properties": [
+      {
+        "id": "nana_1",
+        "name": "和倉温泉高級老舗宿",
+        "category": "観光",
+        "price": 26000,
+        "rate": 0.07
+      },
+      {
+        "id": "nana_2",
+        "name": "能登食祭市場海鮮館",
+        "category": "水産",
+        "price": 6000,
+        "rate": 0.17
+      },
+      {
+        "id": "nana_3",
+        "name": "のと鉄道観光列車",
+        "category": "鉄道",
+        "price": 11000,
+        "rate": 0.11
+      },
+      {
+        "id": "nana_4",
+        "name": "青柏祭でか山会館",
+        "category": "観光",
+        "price": 5000,
+        "rate": 0.18
+      }
+    ]
   },
   {
     "id": "wajima",
@@ -3281,7 +3854,8 @@
     "gx": -14,
     "gz": -22,
     "x": -50.4,
-    "z": -79.2
+    "z": -79.2,
+    "isPort": true
   },
   {
     "id": "kanazawa",
@@ -3291,13 +3865,13 @@
     "gx": -14,
     "gz": -10,
     "x": -50.4,
-    "z": -36.0,
+    "z": -36,
     "properties": [
       {
         "id": "kana_1",
         "name": "金箔ソフトクリーム店",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
@@ -3331,7 +3905,7 @@
     "gx": -18,
     "gz": -10,
     "x": -64.8,
-    "z": -36.0,
+    "z": -36,
     "properties": [
       {
         "id": "komatsu_1",
@@ -3359,12 +3933,42 @@
   {
     "id": "shirakawa_go",
     "name": "白川郷",
-    "type": "card",
+    "type": "property",
     "region": "chubu",
     "gx": -10,
     "gz": -10,
-    "x": -36.0,
-    "z": -36.0
+    "x": -36,
+    "z": -36,
+    "properties": [
+      {
+        "id": "shira_g1",
+        "name": "世界遺産合掌造り集落",
+        "category": "観光",
+        "price": 18000,
+        "rate": 0.09
+      },
+      {
+        "id": "shira_g2",
+        "name": "飛騨どぶろく祭茶屋",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.45
+      },
+      {
+        "id": "shira_g3",
+        "name": "白川郷杉工芸工房",
+        "category": "農林",
+        "price": 4000,
+        "rate": 0.22
+      },
+      {
+        "id": "shira_g4",
+        "name": "展望台シャトル観光社",
+        "category": "観光",
+        "price": 7000,
+        "rate": 0.15
+      }
+    ]
   },
   {
     "id": "takayama",
@@ -3373,7 +3977,7 @@
     "region": "chubu",
     "gx": -10,
     "gz": -6,
-    "x": -36.0,
+    "x": -36,
     "z": -21.6,
     "properties": [
       {
@@ -3402,12 +4006,42 @@
   {
     "id": "gero",
     "name": "下呂",
-    "type": "blue",
+    "type": "property",
     "region": "chubu",
     "gx": -10,
     "gz": -4,
-    "x": -36.0,
-    "z": -14.4
+    "x": -36,
+    "z": -14.4,
+    "properties": [
+      {
+        "id": "gero_1",
+        "name": "下呂温泉日本三名泉宿",
+        "category": "観光",
+        "price": 18000,
+        "rate": 0.09
+      },
+      {
+        "id": "gero_2",
+        "name": "飛騨けいちゃん焼き店",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.7
+      },
+      {
+        "id": "gero_3",
+        "name": "温泉プリン専門店",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.5
+      },
+      {
+        "id": "gero_4",
+        "name": "合掌村足湯リゾート",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.14
+      }
+    ]
   },
   {
     "id": "gujo",
@@ -3430,14 +4064,14 @@
         "id": "gujo_2",
         "name": "食品サンプル工房",
         "category": "工業",
-        "price": 3500,
+        "price": 4000,
         "rate": 0.28
       },
       {
         "id": "gujo_3",
         "name": "清流あゆ塩焼き屋",
         "category": "水産",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       }
     ]
@@ -3500,7 +4134,7 @@
     "gx": -18,
     "gz": 0,
     "x": -64.8,
-    "z": 0.0,
+    "z": 0,
     "properties": [
       {
         "id": "tsuruga_1",
@@ -3630,14 +4264,14 @@
     "region": "chubu",
     "gx": -10,
     "gz": 8,
-    "x": -36.0,
+    "x": -36,
     "z": 28.8,
     "properties": [
       {
         "id": "oka_z1",
         "name": "八丁味噌蔵元",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.5
       },
       {
@@ -3659,12 +4293,42 @@
   {
     "id": "toyohashi",
     "name": "豊橋",
-    "type": "blue",
+    "type": "property",
     "region": "chubu",
     "gx": -10,
     "gz": 12,
-    "x": -36.0,
-    "z": 43.2
+    "x": -36,
+    "z": 43.2,
+    "properties": [
+      {
+        "id": "toyo_h1",
+        "name": "豊橋カレーうどん店",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.7
+      },
+      {
+        "id": "toyo_h2",
+        "name": "ちくわ老舗工場",
+        "category": "食品",
+        "price": 5000,
+        "rate": 0.18
+      },
+      {
+        "id": "toyo_h3",
+        "name": "豊橋路面電車線",
+        "category": "鉄道",
+        "price": 16000,
+        "rate": 0.09
+      },
+      {
+        "id": "toyo_h4",
+        "name": "三河港自動車輸出基地",
+        "category": "工業",
+        "price": 44000,
+        "rate": 0.05
+      }
+    ]
   },
   {
     "id": "hamamatsu",
@@ -3723,7 +4387,7 @@
     "region": "chubu",
     "gx": 0,
     "gz": 12,
-    "x": 0.0,
+    "x": 0,
     "z": 43.2,
     "properties": [
       {
@@ -3807,13 +4471,13 @@
     "gx": -18,
     "gz": 20,
     "x": -64.8,
-    "z": 72.0,
+    "z": 72,
     "properties": [
       {
         "id": "ise_1",
         "name": "赤福餅茶屋",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
@@ -3893,7 +4557,7 @@
     "gx": -26,
     "gz": 20,
     "x": -93.6,
-    "z": 72.0
+    "z": 72
   },
   {
     "id": "shirahama",
@@ -3926,7 +4590,7 @@
         "id": "waka_2",
         "name": "有田みかん農園",
         "category": "農林",
-        "price": 3500,
+        "price": 4000,
         "rate": 0.25
       },
       {
@@ -3951,12 +4615,42 @@
   {
     "id": "yoshino",
     "name": "吉野",
-    "type": "red",
+    "type": "property",
     "region": "kansai",
     "gx": -22,
     "gz": 20,
     "x": -79.2,
-    "z": 72.0
+    "z": 72,
+    "properties": [
+      {
+        "id": "yosh_1",
+        "name": "吉野千本桜ケーブル",
+        "category": "鉄道",
+        "price": 12000,
+        "rate": 0.11
+      },
+      {
+        "id": "yosh_2",
+        "name": "吉野本葛菓子老舗",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.45
+      },
+      {
+        "id": "yosh_3",
+        "name": "吉野杉高級銘木林",
+        "category": "農林",
+        "price": 16000,
+        "rate": 0.09
+      },
+      {
+        "id": "yosh_4",
+        "name": "金峯山寺歴史観光",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.14
+      }
+    ]
   },
   {
     "id": "sakurai",
@@ -3976,13 +4670,13 @@
     "gx": -22,
     "gz": 10,
     "x": -79.2,
-    "z": 36.0,
+    "z": 36,
     "properties": [
       {
         "id": "nara_1",
         "name": "柿の葉ずし老舗",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.5
       },
       {
@@ -4009,7 +4703,7 @@
     "gx": -18,
     "gz": 10,
     "x": -64.8,
-    "z": 36.0
+    "z": 36
   },
   {
     "id": "uji",
@@ -4047,12 +4741,42 @@
   {
     "id": "otsu",
     "name": "大津",
-    "type": "blue",
+    "type": "property",
     "region": "kansai",
     "gx": -22,
     "gz": 4,
     "x": -79.2,
-    "z": 14.4
+    "z": 14.4,
+    "properties": [
+      {
+        "id": "otsu_1",
+        "name": "琵琶湖ミシガン観光船",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.1
+      },
+      {
+        "id": "otsu_2",
+        "name": "三井寺力餅本舗",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.65
+      },
+      {
+        "id": "otsu_3",
+        "name": "比叡山延暦寺ケーブル",
+        "category": "鉄道",
+        "price": 12000,
+        "rate": 0.11
+      },
+      {
+        "id": "otsu_4",
+        "name": "近江牛すき焼き老舗",
+        "category": "食品",
+        "price": 6000,
+        "rate": 0.17
+      }
+    ]
   },
   {
     "id": "hikone",
@@ -4137,7 +4861,7 @@
     "gx": -26,
     "gz": 0,
     "x": -93.6,
-    "z": 0.0
+    "z": 0
   },
   {
     "id": "maizuru",
@@ -4147,7 +4871,7 @@
     "gx": -22,
     "gz": 0,
     "x": -79.2,
-    "z": 0.0,
+    "z": 0,
     "properties": [
       {
         "id": "maizuru_1",
@@ -4160,7 +4884,7 @@
         "id": "maizuru_2",
         "name": "万願寺甘とう農園",
         "category": "農林",
-        "price": 3500,
+        "price": 4000,
         "rate": 0.25
       },
       {
@@ -4175,12 +4899,42 @@
   {
     "id": "amanohashidate",
     "name": "天橋立",
-    "type": "nice_card",
+    "type": "property",
     "region": "kansai",
     "gx": -26,
     "gz": -4,
     "x": -93.6,
-    "z": -14.4
+    "z": -14.4,
+    "properties": [
+      {
+        "id": "ama_h1",
+        "name": "日本三景股のぞき展望",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.1
+      },
+      {
+        "id": "ama_h2",
+        "name": "知恵の餅門前茶屋",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.65
+      },
+      {
+        "id": "ama_h3",
+        "name": "京都丹後あかまつ列車",
+        "category": "鉄道",
+        "price": 12000,
+        "rate": 0.11
+      },
+      {
+        "id": "ama_h4",
+        "name": "宮津湾寒ぶり漁協",
+        "category": "水産",
+        "price": 5000,
+        "rate": 0.19
+      }
+    ]
   },
   {
     "id": "osaka",
@@ -4245,7 +4999,7 @@
     "gx": -26,
     "gz": 10,
     "x": -93.6,
-    "z": 36.0
+    "z": 36
   },
   {
     "id": "takarazuka",
@@ -4254,7 +5008,7 @@
     "region": "kansai",
     "gx": -30,
     "gz": 4,
-    "x": -108.0,
+    "x": -108,
     "z": 14.4,
     "properties": [
       {
@@ -4287,7 +5041,7 @@
     "region": "kansai",
     "gx": -30,
     "gz": 8,
-    "x": -108.0,
+    "x": -108,
     "z": 28.8,
     "properties": [
       {
@@ -4361,7 +5115,7 @@
     "gx": -34,
     "gz": 10,
     "x": -122.4,
-    "z": 36.0
+    "z": 36
   },
   {
     "id": "himeji",
@@ -4403,8 +5157,9 @@
     "region": "kansai",
     "gx": -30,
     "gz": -4,
-    "x": -108.0,
-    "z": -14.4
+    "x": -108,
+    "z": -14.4,
+    "isPort": true
   },
   {
     "id": "kinosaki",
@@ -4452,22 +5207,82 @@
   {
     "id": "kurayoshi",
     "name": "倉吉",
-    "type": "blue",
+    "type": "property",
     "region": "chugoku",
     "gx": -42,
     "gz": -4,
     "x": -151.2,
-    "z": -14.4
+    "z": -14.4,
+    "properties": [
+      {
+        "id": "kurayo_1",
+        "name": "白壁土蔵群カフェ街",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.17
+      },
+      {
+        "id": "kurayo_2",
+        "name": "牛骨ラーメン老舗",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.7
+      },
+      {
+        "id": "kurayo_3",
+        "name": "二十世紀梨大農園",
+        "category": "農林",
+        "price": 8000,
+        "rate": 0.14
+      },
+      {
+        "id": "kurayo_4",
+        "name": "打吹公園だんご店",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.45
+      }
+    ]
   },
   {
     "id": "yonago",
     "name": "米子",
-    "type": "card",
+    "type": "property",
     "region": "chugoku",
     "gx": -46,
     "gz": -4,
     "x": -165.6,
-    "z": -14.4
+    "z": -14.4,
+    "properties": [
+      {
+        "id": "yona_1",
+        "name": "皆生温泉海辺リゾート",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.1
+      },
+      {
+        "id": "yona_2",
+        "name": "妖怪通り観光商店街",
+        "category": "商業",
+        "price": 9000,
+        "rate": 0.13
+      },
+      {
+        "id": "yona_3",
+        "name": "境線鬼太郎ラッピング線",
+        "category": "鉄道",
+        "price": 12000,
+        "rate": 0.11
+      },
+      {
+        "id": "yona_4",
+        "name": "大山ミルクアイス工場",
+        "category": "食品",
+        "price": 4000,
+        "rate": 0.22
+      }
+    ]
   },
   {
     "id": "sakaiminato",
@@ -4482,12 +5297,42 @@
   {
     "id": "matsue",
     "name": "松江",
-    "type": "red",
+    "type": "property",
     "region": "chugoku",
     "gx": -50,
     "gz": -4,
-    "x": -180.0,
-    "z": -14.4
+    "x": -180,
+    "z": -14.4,
+    "properties": [
+      {
+        "id": "mats_e1",
+        "name": "国宝松江城堀川遊覧",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.11
+      },
+      {
+        "id": "mats_e2",
+        "name": "宍道湖しじみ漁業",
+        "category": "水産",
+        "price": 4000,
+        "rate": 0.24
+      },
+      {
+        "id": "mats_e3",
+        "name": "松江伝統和菓子舗",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.45
+      },
+      {
+        "id": "mats_e4",
+        "name": "一畑電車宍道湖線",
+        "category": "鉄道",
+        "price": 14000,
+        "rate": 0.1
+      }
+    ]
   },
   {
     "id": "izumo",
@@ -4503,14 +5348,14 @@
         "id": "izumo_1",
         "name": "出雲割子そば老舗",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
         "id": "izumo_2",
         "name": "しじみ汁本舗",
         "category": "水産",
-        "price": 2500,
+        "price": 3000,
         "rate": 0.35
       },
       {
@@ -4520,7 +5365,8 @@
         "price": 14000,
         "rate": 0.1
       }
-    ]
+    ],
+    "isPort": true
   },
   {
     "id": "oda_iwami",
@@ -4530,7 +5376,7 @@
     "gx": -54,
     "gz": 0,
     "x": -194.4,
-    "z": 0.0
+    "z": 0
   },
   {
     "id": "masuda",
@@ -4570,7 +5416,7 @@
     "gx": -42,
     "gz": 0,
     "x": -151.2,
-    "z": 0.0
+    "z": 0
   },
   {
     "id": "okayama",
@@ -4674,12 +5520,42 @@
   {
     "id": "fukuyama",
     "name": "福山",
-    "type": "blue",
+    "type": "property",
     "region": "chugoku",
     "gx": -46,
     "gz": 4,
     "x": -165.6,
-    "z": 14.4
+    "z": 14.4,
+    "properties": [
+      {
+        "id": "fuku_y1",
+        "name": "福山ばら公園観光館",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.16
+      },
+      {
+        "id": "fuku_y2",
+        "name": "鞆の浦保命酒老舗",
+        "category": "食品",
+        "price": 3000,
+        "rate": 0.3
+      },
+      {
+        "id": "fuku_y3",
+        "name": "備後デニム繊維工場",
+        "category": "工業",
+        "price": 14000,
+        "rate": 0.1
+      },
+      {
+        "id": "fuku_y4",
+        "name": "瀬戸内臨海製鉄所",
+        "category": "工業",
+        "price": 46000,
+        "rate": 0.04
+      }
+    ]
   },
   {
     "id": "onomichi",
@@ -4722,7 +5598,7 @@
     "gx": -46,
     "gz": 0,
     "x": -165.6,
-    "z": 0.0
+    "z": 0
   },
   {
     "id": "saijo",
@@ -4731,7 +5607,7 @@
     "region": "chugoku",
     "gx": -50,
     "gz": 4,
-    "x": -180.0,
+    "x": -180,
     "z": 14.4
   },
   {
@@ -4741,21 +5617,21 @@
     "region": "chugoku",
     "gx": -50,
     "gz": 8,
-    "x": -180.0,
+    "x": -180,
     "z": 28.8,
     "properties": [
       {
         "id": "hirosh_1",
         "name": "広島お好み焼き店",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.6
       },
       {
         "id": "hirosh_2",
         "name": "もみじ饅頭工房",
         "category": "食品",
-        "price": 2500,
+        "price": 3000,
         "rate": 0.35
       },
       {
@@ -4788,7 +5664,7 @@
     "region": "chugoku",
     "gx": -50,
     "gz": 12,
-    "x": -180.0,
+    "x": -180,
     "z": 43.2,
     "isPort": true,
     "properties": [
@@ -4839,7 +5715,7 @@
         "id": "yamag_1",
         "name": "瓦そば名店",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.5
       },
       {
@@ -4875,7 +5751,7 @@
     "region": "chugoku",
     "gx": -60,
     "gz": 12,
-    "x": -216.0,
+    "x": -216,
     "z": 43.2,
     "properties": [
       {
@@ -4965,7 +5841,7 @@
         "id": "taka_u2",
         "name": "骨付鳥専門店",
         "category": "食品",
-        "price": 2500,
+        "price": 3000,
         "rate": 0.35
       },
       {
@@ -4980,12 +5856,42 @@
   {
     "id": "kotohira",
     "name": "琴平",
-    "type": "card",
+    "type": "property",
     "region": "shikoku",
     "gx": -42,
     "gz": 14,
     "x": -151.2,
-    "z": 50.4
+    "z": 50.4,
+    "properties": [
+      {
+        "id": "koto_1",
+        "name": "こんぴらさん石段参道",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.11
+      },
+      {
+        "id": "koto_2",
+        "name": "讃岐釜玉うどん本店",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.75
+      },
+      {
+        "id": "koto_3",
+        "name": "琴電レトロ電車線",
+        "category": "鉄道",
+        "price": 10000,
+        "rate": 0.12
+      },
+      {
+        "id": "koto_4",
+        "name": "和三盆糖菓子工房",
+        "category": "食品",
+        "price": 3000,
+        "rate": 0.3
+      }
+    ]
   },
   {
     "id": "awa_ikeda",
@@ -5047,7 +5953,7 @@
     "region": "shikoku",
     "gx": -50,
     "gz": 16,
-    "x": -180.0,
+    "x": -180,
     "z": 57.6,
     "isPort": true,
     "properties": [
@@ -5055,14 +5961,14 @@
         "id": "matsuy_1",
         "name": "みかんジュース蛇口店",
         "category": "農林",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
         "id": "matsuy_2",
         "name": "鯛めし老舗",
         "category": "水産",
-        "price": 3500,
+        "price": 4000,
         "rate": 0.25
       },
       {
@@ -5084,13 +5990,43 @@
   {
     "id": "uwajima",
     "name": "宇和島",
-    "type": "red",
+    "type": "property",
     "region": "shikoku",
     "gx": -50,
     "gz": 20,
-    "x": -180.0,
-    "z": 72.0,
-    "isPort": true
+    "x": -180,
+    "z": 72,
+    "isPort": true,
+    "properties": [
+      {
+        "id": "uwaj_1",
+        "name": "宇和島鯛めし名店",
+        "category": "水産",
+        "price": 2000,
+        "rate": 0.5
+      },
+      {
+        "id": "uwaj_2",
+        "name": "真珠養殖宇和海いかだ",
+        "category": "水産",
+        "price": 16000,
+        "rate": 0.09
+      },
+      {
+        "id": "uwaj_3",
+        "name": "宇和島闘牛ドーム",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.14
+      },
+      {
+        "id": "uwaj_4",
+        "name": "みかん段々畑農園",
+        "category": "農林",
+        "price": 5000,
+        "rate": 0.2
+      }
+    ]
   },
   {
     "id": "shimanto",
@@ -5100,7 +6036,7 @@
     "gx": -42,
     "gz": 20,
     "x": -151.2,
-    "z": 72.0
+    "z": 72
   },
   {
     "id": "kochi",
@@ -5110,7 +6046,7 @@
     "gx": -38,
     "gz": 20,
     "x": -136.8,
-    "z": 72.0,
+    "z": 72,
     "properties": [
       {
         "id": "kochi_1",
@@ -5140,7 +6076,8 @@
         "price": 6000,
         "rate": 0.15
       }
-    ]
+    ],
+    "isPort": true
   },
   {
     "id": "muroto",
@@ -5150,7 +6087,7 @@
     "gx": -34,
     "gz": 20,
     "x": -122.4,
-    "z": 72.0
+    "z": 72
   },
   {
     "id": "kitakyushu",
@@ -5159,7 +6096,7 @@
     "region": "kyushu",
     "gx": -60,
     "gz": 14,
-    "x": -216.0,
+    "x": -216,
     "z": 50.4
   },
   {
@@ -5234,7 +6171,7 @@
     "region": "kyushu",
     "gx": -60,
     "gz": 18,
-    "x": -216.0,
+    "x": -216,
     "z": 64.8
   },
   {
@@ -5244,18 +6181,49 @@
     "region": "kyushu",
     "gx": -60,
     "gz": 20,
-    "x": -216.0,
-    "z": 72.0
+    "x": -216,
+    "z": 72
   },
   {
     "id": "karatsu",
     "name": "唐津",
-    "type": "blue",
+    "type": "property",
     "region": "kyushu",
     "gx": -68,
     "gz": 14,
     "x": -244.8,
-    "z": 50.4
+    "z": 50.4,
+    "properties": [
+      {
+        "id": "kara_1",
+        "name": "呼子イカ活き造り店",
+        "category": "水産",
+        "price": 3000,
+        "rate": 0.32
+      },
+      {
+        "id": "kara_2",
+        "name": "唐津焼伝統窯元",
+        "category": "工業",
+        "price": 8000,
+        "rate": 0.14
+      },
+      {
+        "id": "kara_3",
+        "name": "唐津曳山展示場",
+        "category": "観光",
+        "price": 7000,
+        "rate": 0.15
+      },
+      {
+        "id": "kara_4",
+        "name": "筑肥線玄界灘ルート",
+        "category": "鉄道",
+        "price": 14000,
+        "rate": 0.1
+      }
+    ],
+    "isPort": true
   },
   {
     "id": "kurume",
@@ -5265,7 +6233,7 @@
     "gx": -64,
     "gz": 20,
     "x": -230.4,
-    "z": 72.0,
+    "z": 72,
     "properties": [
       {
         "id": "kuru_1",
@@ -5278,7 +6246,7 @@
         "id": "kuru_2",
         "name": "久留米絣織物工房",
         "category": "工業",
-        "price": 3500,
+        "price": 4000,
         "rate": 0.22
       },
       {
@@ -5318,7 +6286,7 @@
     "gx": -72,
     "gz": 20,
     "x": -259.2,
-    "z": 72.0,
+    "z": 72,
     "properties": [
       {
         "id": "sase_1",
@@ -5358,14 +6326,14 @@
         "id": "naga_1",
         "name": "長崎ちゃんぽん店",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
         "id": "naga_2",
         "name": "カステラ本舗",
         "category": "食品",
-        "price": 2500,
+        "price": 3000,
         "rate": 0.35
       },
       {
@@ -5402,7 +6370,7 @@
     "gx": -56,
     "gz": 20,
     "x": -201.6,
-    "z": 72.0,
+    "z": 72,
     "properties": [
       {
         "id": "beppu_1",
@@ -5431,12 +6399,42 @@
   {
     "id": "yufuin",
     "name": "由布院",
-    "type": "nice_card",
+    "type": "property",
     "region": "kyushu",
     "gx": -56,
     "gz": 24,
     "x": -201.6,
-    "z": 86.4
+    "z": 86.4,
+    "properties": [
+      {
+        "id": "yufu_1",
+        "name": "由布院高級離れ温泉宿",
+        "category": "観光",
+        "price": 28000,
+        "rate": 0.07
+      },
+      {
+        "id": "yufu_2",
+        "name": "金鱗湖朝霧カフェ",
+        "category": "食品",
+        "price": 3000,
+        "rate": 0.3
+      },
+      {
+        "id": "yufu_3",
+        "name": "ゆふいんの森観光列車",
+        "category": "鉄道",
+        "price": 20000,
+        "rate": 0.08
+      },
+      {
+        "id": "yufu_4",
+        "name": "湯の坪街道ロール菓子",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.45
+      }
+    ]
   },
   {
     "id": "oita",
@@ -5484,12 +6482,42 @@
   {
     "id": "aso",
     "name": "阿蘇",
-    "type": "red",
+    "type": "property",
     "region": "kyushu",
     "gx": -60,
     "gz": 24,
-    "x": -216.0,
-    "z": 86.4
+    "x": -216,
+    "z": 86.4,
+    "properties": [
+      {
+        "id": "aso_1",
+        "name": "阿蘇草千里大草原牧場",
+        "category": "農林",
+        "price": 10000,
+        "rate": 0.12
+      },
+      {
+        "id": "aso_2",
+        "name": "カルデラ火口ロープウェイ",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.1
+      },
+      {
+        "id": "aso_3",
+        "name": "阿蘇高菜漬け本舗",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.65
+      },
+      {
+        "id": "aso_4",
+        "name": "豊肥本線スイッチバック",
+        "category": "鉄道",
+        "price": 12000,
+        "rate": 0.11
+      }
+    ]
   },
   {
     "id": "kumamoto",
@@ -5505,7 +6533,7 @@
         "id": "kuma_1",
         "name": "熊本馬刺し専門店",
         "category": "食品",
-        "price": 2500,
+        "price": 3000,
         "rate": 0.35
       },
       {
@@ -5559,7 +6587,7 @@
     "region": "kyushu",
     "gx": -60,
     "gz": 26,
-    "x": -216.0,
+    "x": -216,
     "z": 93.6
   },
   {
@@ -5580,7 +6608,7 @@
     "gx": -54,
     "gz": 30,
     "x": -194.4,
-    "z": 108.0
+    "z": 108
   },
   {
     "id": "miyazaki",
@@ -5596,7 +6624,7 @@
         "id": "miya_1",
         "name": "チキン南蛮本家",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
@@ -5632,8 +6660,8 @@
     "region": "kyushu",
     "gx": -60,
     "gz": 30,
-    "x": -216.0,
-    "z": 108.0
+    "x": -216,
+    "z": 108
   },
   {
     "id": "sendai_kago",
@@ -5643,7 +6671,7 @@
     "gx": -64,
     "gz": 30,
     "x": -230.4,
-    "z": 108.0,
+    "z": 108,
     "isPort": true
   },
   {
@@ -5653,7 +6681,7 @@
     "region": "kyushu",
     "gx": -60,
     "gz": 32,
-    "x": -216.0,
+    "x": -216,
     "z": 115.2,
     "properties": [
       {
@@ -5667,7 +6695,7 @@
         "id": "kago_2",
         "name": "さつま揚げ本舗",
         "category": "水産",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
@@ -5693,7 +6721,7 @@
     "region": "kyushu",
     "gx": -60,
     "gz": 36,
-    "x": -216.0,
+    "x": -216,
     "z": 129.6,
     "isPort": true,
     "properties": [
@@ -5708,7 +6736,7 @@
         "id": "ibu_2",
         "name": "そら豆・オクラ農園",
         "category": "農林",
-        "price": 3500,
+        "price": 4000,
         "rate": 0.22
       },
       {
@@ -5737,8 +6765,8 @@
     "region": "okinawa",
     "gx": -60,
     "gz": 40,
-    "x": -216.0,
-    "z": 144.0,
+    "x": -216,
+    "z": 144,
     "isPort": true,
     "properties": [
       {
@@ -5767,13 +6795,43 @@
   {
     "id": "nago",
     "name": "名護",
-    "type": "blue",
+    "type": "property",
     "region": "okinawa",
     "gx": -64,
     "gz": 46,
     "x": -230.4,
     "z": 165.6,
-    "isPort": true
+    "isPort": true,
+    "properties": [
+      {
+        "id": "nago_1",
+        "name": "美ら海水族館ジンベイ",
+        "category": "観光",
+        "price": 24000,
+        "rate": 0.07
+      },
+      {
+        "id": "nago_2",
+        "name": "名護パイナップルパーク",
+        "category": "農林",
+        "price": 7000,
+        "rate": 0.15
+      },
+      {
+        "id": "nago_3",
+        "name": "沖縄そば元祖食堂",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.7
+      },
+      {
+        "id": "nago_4",
+        "name": "やんばるリゾートホテル",
+        "category": "観光",
+        "price": 20000,
+        "rate": 0.08
+      }
+    ]
   },
   {
     "id": "naha",
@@ -5843,7 +6901,7 @@
     "region": "okinawa",
     "gx": -70,
     "gz": 54,
-    "x": -252.0,
+    "x": -252,
     "z": 194.4,
     "isPort": true
   },
@@ -5959,7 +7017,7 @@
     "gx": 42,
     "gz": 20,
     "x": 151.2,
-    "z": 72.0,
+    "z": 72,
     "isAirRoute": true,
     "airStep": 4
   },
@@ -5971,7 +7029,7 @@
     "gx": 32,
     "gz": 20,
     "x": 115.2,
-    "z": 72.0,
+    "z": 72,
     "isAirRoute": true,
     "airStep": 3
   },
@@ -5982,8 +7040,8 @@
     "region": "chubu",
     "gx": 10,
     "gz": 20,
-    "x": 36.0,
-    "z": 72.0,
+    "x": 36,
+    "z": 72,
     "isAirRoute": true,
     "airStep": 3
   },
@@ -5995,7 +7053,7 @@
     "gx": -6,
     "gz": 20,
     "x": -21.6,
-    "z": 72.0,
+    "z": 72,
     "isAirRoute": true,
     "airStep": 3
   },
@@ -6007,7 +7065,7 @@
     "gx": -14,
     "gz": 20,
     "x": -50.4,
-    "z": 72.0,
+    "z": 72,
     "isAirRoute": true,
     "airStep": 2
   },
@@ -6054,7 +7112,7 @@
     "region": "kansai",
     "gx": -30,
     "gz": 26,
-    "x": -108.0,
+    "x": -108,
     "z": 93.6,
     "isAirRoute": true,
     "airStep": 3
@@ -6066,7 +7124,7 @@
     "region": "shikoku",
     "gx": -30,
     "gz": 38,
-    "x": -108.0,
+    "x": -108,
     "z": 136.8,
     "isAirRoute": true,
     "airStep": 4
@@ -6078,7 +7136,7 @@
     "region": "kyushu",
     "gx": -50,
     "gz": 38,
-    "x": -180.0,
+    "x": -180,
     "z": 136.8,
     "isAirRoute": true,
     "airStep": 3
@@ -6090,7 +7148,7 @@
     "region": "okinawa",
     "gx": -50,
     "gz": 56,
-    "x": -180.0,
+    "x": -180,
     "z": 201.6,
     "isAirRoute": true,
     "airStep": 2
@@ -6114,7 +7172,7 @@
     "region": "kyushu",
     "gx": -70,
     "gz": 12,
-    "x": -252.0,
+    "x": -252,
     "z": 43.2,
     "isAirRoute": true,
     "airStep": 1
@@ -6162,7 +7220,7 @@
     "region": "kanto",
     "gx": 20,
     "gz": 2,
-    "x": 72.0,
+    "x": 72,
     "z": 7.2,
     "properties": [
       {
@@ -6195,7 +7253,7 @@
     "region": "kanto",
     "gx": 20,
     "gz": 6,
-    "x": 72.0,
+    "x": 72,
     "z": 21.6,
     "properties": [
       {
@@ -6228,7 +7286,7 @@
     "region": "kanto",
     "gx": 10,
     "gz": 6,
-    "x": 36.0,
+    "x": 36,
     "z": 21.6
   },
   {
@@ -6278,7 +7336,7 @@
         "id": "ebisu_1",
         "name": "恵比寿ラーメン店",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
@@ -6318,7 +7376,7 @@
         "id": "funa_2",
         "name": "ふなっしー梨農園",
         "category": "農林",
-        "price": 3500,
+        "price": 4000,
         "rate": 0.25
       },
       {
@@ -6337,7 +7395,7 @@
     "region": "kanto",
     "gx": 30,
     "gz": 4,
-    "x": 108.0,
+    "x": 108,
     "z": 14.4
   },
   {
@@ -6357,7 +7415,7 @@
     "region": "chubu",
     "gx": 0,
     "gz": 4,
-    "x": 0.0,
+    "x": 0,
     "z": 14.4
   },
   {
@@ -6374,7 +7432,7 @@
         "id": "tachi_1",
         "name": "おでん・焼き鳥横丁",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.5
       },
       {
@@ -6401,7 +7459,7 @@
     "gx": 4,
     "gz": 0,
     "x": 14.4,
-    "z": 0.0
+    "z": 0
   },
   {
     "id": "hanno",
@@ -6483,14 +7541,14 @@
     "region": "kanto",
     "gx": 0,
     "gz": -12,
-    "x": 0.0,
+    "x": 0,
     "z": -43.2,
     "properties": [
       {
         "id": "ikaho_1",
         "name": "水沢うどん名店",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
@@ -6516,14 +7574,14 @@
     "region": "kanto",
     "gx": 30,
     "gz": -4,
-    "x": 108.0,
+    "x": 108,
     "z": -14.4,
     "properties": [
       {
         "id": "kasama_1",
         "name": "栗スイーツ工房",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
@@ -6550,7 +7608,7 @@
     "gx": 6,
     "gz": 10,
     "x": 21.6,
-    "z": 36.0
+    "z": 36
   },
   {
     "id": "shiroishi",
@@ -6609,14 +7667,14 @@
         "id": "shio_1",
         "name": "本塩竈マグロ寿司",
         "category": "水産",
-        "price": 2500,
+        "price": 3000,
         "rate": 0.4
       },
       {
         "id": "shio_2",
         "name": "藻塩スイーツ工房",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.5
       },
       {
@@ -6635,7 +7693,7 @@
     "region": "tohoku",
     "gx": 30,
     "gz": -26,
-    "x": 108.0,
+    "x": 108,
     "z": -93.6
   },
   {
@@ -6646,7 +7704,7 @@
     "gx": 26,
     "gz": -30,
     "x": 93.6,
-    "z": -108.0,
+    "z": -108,
     "properties": [
       {
         "id": "hira_1",
@@ -6688,7 +7746,7 @@
     "region": "tohoku",
     "gx": 30,
     "gz": -36,
-    "x": 108.0,
+    "x": 108,
     "z": -129.6
   },
   {
@@ -6705,7 +7763,7 @@
         "id": "misawa_1",
         "name": "北寄貝ほっき丼店",
         "category": "水産",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
@@ -6731,18 +7789,48 @@
     "region": "tohoku",
     "gx": 30,
     "gz": -38,
-    "x": 108.0,
+    "x": 108,
     "z": -136.8
   },
   {
     "id": "kuroishi",
     "name": "黒石",
-    "type": "blue",
+    "type": "property",
     "region": "tohoku",
     "gx": 22,
     "gz": -38,
     "x": 79.2,
-    "z": -136.8
+    "z": -136.8,
+    "properties": [
+      {
+        "id": "kuro_1",
+        "name": "つゆ焼きそば発祥店",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.7
+      },
+      {
+        "id": "kuro_2",
+        "name": "中町こみせ通り酒蔵",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.16
+      },
+      {
+        "id": "kuro_3",
+        "name": "津軽こけし館",
+        "category": "観光",
+        "price": 4000,
+        "rate": 0.22
+      },
+      {
+        "id": "kuro_4",
+        "name": "津軽ブランドりんご園",
+        "category": "農林",
+        "price": 8000,
+        "rate": 0.14
+      }
+    ]
   },
   {
     "id": "tsugaru",
@@ -6815,7 +7903,7 @@
     "gx": 26,
     "gz": -50,
     "x": 93.6,
-    "z": -180.0,
+    "z": -180,
     "properties": [
       {
         "id": "toya_1",
@@ -6847,8 +7935,8 @@
     "region": "hokkaido",
     "gx": 30,
     "gz": -50,
-    "x": 108.0,
-    "z": -180.0
+    "x": 108,
+    "z": -180
   },
   {
     "id": "shizunai",
@@ -6858,7 +7946,7 @@
     "gx": 42,
     "gz": -50,
     "x": 151.2,
-    "z": -180.0,
+    "z": -180,
     "properties": [
       {
         "id": "shizu_n1",
@@ -6931,7 +8019,7 @@
     "gx": 32,
     "gz": -60,
     "x": 115.2,
-    "z": -216.0
+    "z": -216
   },
   {
     "id": "asahikawa_w",
@@ -6941,7 +8029,7 @@
     "gx": 34,
     "gz": -60,
     "x": 122.4,
-    "z": -216.0
+    "z": -216
   },
   {
     "id": "otowi",
@@ -6991,7 +8079,7 @@
         "id": "saroma_3",
         "name": "牡蠣小屋食堂",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       }
     ]
@@ -7003,8 +8091,8 @@
     "region": "hokkaido",
     "gx": 50,
     "gz": -60,
-    "x": 180.0,
-    "z": -216.0
+    "x": 180,
+    "z": -216
   },
   {
     "id": "kawakami_shari",
@@ -7014,7 +8102,7 @@
     "gx": 54,
     "gz": -60,
     "x": 194.4,
-    "z": -216.0
+    "z": -216
   },
   {
     "id": "utoro",
@@ -7024,7 +8112,7 @@
     "gx": 56,
     "gz": -60,
     "x": 201.6,
-    "z": -216.0
+    "z": -216
   },
   {
     "id": "shibata",
@@ -7043,7 +8131,7 @@
     "region": "chubu",
     "gx": 10,
     "gz": -18,
-    "x": 36.0,
+    "x": 36,
     "z": -64.8
   },
   {
@@ -7063,7 +8151,7 @@
     "region": "chubu",
     "gx": 0,
     "gz": -18,
-    "x": 0.0,
+    "x": 0,
     "z": -64.8
   },
   {
@@ -7080,7 +8168,7 @@
         "id": "toka_1",
         "name": "へぎそば名店",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
@@ -7116,7 +8204,7 @@
     "region": "chubu",
     "gx": 0,
     "gz": -14,
-    "x": 0.0,
+    "x": 0,
     "z": -50.4
   },
   {
@@ -7276,7 +8364,7 @@
     "gx": -6,
     "gz": 10,
     "x": -21.6,
-    "z": 36.0
+    "z": 36
   },
   {
     "id": "narai",
@@ -7286,7 +8374,7 @@
     "gx": -8,
     "gz": 0,
     "x": -28.8,
-    "z": 0.0
+    "z": 0
   },
   {
     "id": "nakatsugawa",
@@ -7295,14 +8383,14 @@
     "region": "chubu",
     "gx": -10,
     "gz": 2,
-    "x": -36.0,
+    "x": -36,
     "z": 7.2,
     "properties": [
       {
         "id": "naka_g1",
         "name": "栗きんとん老舗",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.6
       },
       {
@@ -7328,7 +8416,7 @@
     "region": "chubu",
     "gx": -10,
     "gz": 6,
-    "x": -36.0,
+    "x": -36,
     "z": 21.6,
     "properties": [
       {
@@ -7405,7 +8493,7 @@
     "gx": -14,
     "gz": 10,
     "x": -50.4,
-    "z": 36.0
+    "z": 36
   },
   {
     "id": "gamagori",
@@ -7468,7 +8556,7 @@
     "gx": -2,
     "gz": 10,
     "x": -7.2,
-    "z": 36.0
+    "z": 36
   },
   {
     "id": "unazuki",
@@ -7534,7 +8622,7 @@
         "id": "himi_2",
         "name": "氷見うどん製麺所",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
@@ -7554,7 +8642,7 @@
     "gx": -14,
     "gz": -20,
     "x": -50.4,
-    "z": -72.0
+    "z": -72
   },
   {
     "id": "hakui",
@@ -7580,7 +8668,7 @@
         "id": "chaya_1",
         "name": "ひがし茶屋街甘味処",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
@@ -7607,7 +8695,7 @@
     "gx": -16,
     "gz": -10,
     "x": -57.6,
-    "z": -36.0,
+    "z": -36,
     "properties": [
       {
         "id": "kaga_1",
@@ -7620,7 +8708,7 @@
         "id": "kaga_2",
         "name": "九谷焼絵付け堂",
         "category": "工業",
-        "price": 3500,
+        "price": 4000,
         "rate": 0.25
       },
       {
@@ -7639,7 +8727,7 @@
     "region": "chubu",
     "gx": -10,
     "gz": -12,
-    "x": -36.0,
+    "x": -36,
     "z": -43.2
   },
   {
@@ -7649,7 +8737,7 @@
     "region": "chubu",
     "gx": -10,
     "gz": -8,
-    "x": -36.0,
+    "x": -36,
     "z": -28.8
   },
   {
@@ -7679,21 +8767,21 @@
     "region": "chubu",
     "gx": -20,
     "gz": 0,
-    "x": -72.0,
-    "z": 0.0,
+    "x": -72,
+    "z": 0,
     "properties": [
       {
         "id": "obama_1",
         "name": "焼き鯖寿司本舗",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
         "id": "obama_2",
         "name": "若狭塗箸工房",
         "category": "工業",
-        "price": 3500,
+        "price": 4000,
         "rate": 0.25
       },
       {
@@ -7765,7 +8853,7 @@
     "region": "kansai",
     "gx": -20,
     "gz": 4,
-    "x": -72.0,
+    "x": -72,
     "z": 14.4
   },
   {
@@ -7842,7 +8930,7 @@
     "gx": -24,
     "gz": 10,
     "x": -86.4,
-    "z": 36.0,
+    "z": 36,
     "properties": [
       {
         "id": "sakai_1",
@@ -7874,8 +8962,8 @@
     "region": "kansai",
     "gx": -20,
     "gz": 10,
-    "x": -72.0,
-    "z": 36.0
+    "x": -72,
+    "z": 36
   },
   {
     "id": "koka",
@@ -7884,7 +8972,7 @@
     "region": "kansai",
     "gx": -20,
     "gz": 8,
-    "x": -72.0,
+    "x": -72,
     "z": 28.8,
     "properties": [
       {
@@ -7905,7 +8993,7 @@
         "id": "koka_3",
         "name": "土山銘茶園",
         "category": "農林",
-        "price": 3500,
+        "price": 4000,
         "rate": 0.24
       }
     ]
@@ -7950,7 +9038,7 @@
     "region": "kansai",
     "gx": -30,
     "gz": 6,
-    "x": -108.0,
+    "x": -108,
     "z": 21.6,
     "properties": [
       {
@@ -7983,7 +9071,7 @@
     "region": "kansai",
     "gx": -30,
     "gz": -2,
-    "x": -108.0,
+    "x": -108,
     "z": -7.2
   },
   {
@@ -7993,7 +9081,7 @@
     "region": "kansai",
     "gx": -30,
     "gz": 2,
-    "x": -108.0,
+    "x": -108,
     "z": 7.2
   },
   {
@@ -8060,14 +9148,14 @@
         "id": "ginzan_2",
         "name": "大森町レトロカフェ",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.5
       },
       {
         "id": "ginzan_3",
         "name": "山陰和紙工房",
         "category": "工業",
-        "price": 3500,
+        "price": 4000,
         "rate": 0.24
       }
     ]
@@ -8096,7 +9184,7 @@
         "id": "mihara_1",
         "name": "三原タコ天ぷら店",
         "category": "水産",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
@@ -8122,7 +9210,7 @@
     "region": "chugoku",
     "gx": -50,
     "gz": 6,
-    "x": -180.0,
+    "x": -180,
     "z": 21.6
   },
   {
@@ -8139,14 +9227,14 @@
         "id": "miya_j1",
         "name": "焼きがき屋台",
         "category": "水産",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.6
       },
       {
         "id": "miya_j2",
         "name": "あなごめし老舗",
         "category": "食品",
-        "price": 2500,
+        "price": 3000,
         "rate": 0.4
       },
       {
@@ -8199,7 +9287,7 @@
     "gx": -38,
     "gz": 10,
     "x": -136.8,
-    "z": 36.0
+    "z": 36
   },
   {
     "id": "marugame",
@@ -8208,7 +9296,7 @@
     "region": "shikoku",
     "gx": -40,
     "gz": 14,
-    "x": -144.0,
+    "x": -144,
     "z": 50.4
   },
   {
@@ -8238,7 +9326,7 @@
     "region": "shikoku",
     "gx": -50,
     "gz": 18,
-    "x": -180.0,
+    "x": -180,
     "z": 64.8,
     "properties": [
       {
@@ -8272,7 +9360,7 @@
     "gx": -46,
     "gz": 20,
     "x": -165.6,
-    "z": 72.0
+    "z": 72
   },
   {
     "id": "ashizuri",
@@ -8282,7 +9370,7 @@
     "gx": -44,
     "gz": 20,
     "x": -158.4,
-    "z": 72.0,
+    "z": 72,
     "properties": [
       {
         "id": "ashi_1",
@@ -8417,7 +9505,7 @@
         "id": "chiran_1",
         "name": "知覧茶直売園",
         "category": "農林",
-        "price": 3500,
+        "price": 4000,
         "rate": 0.25
       },
       {
@@ -8431,7 +9519,7 @@
         "id": "chiran_3",
         "name": "黒さつま鶏料理店",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       }
     ]
@@ -8443,7 +9531,7 @@
     "region": "chubu",
     "gx": -20,
     "gz": -8,
-    "x": -72.0,
+    "x": -72,
     "z": -28.8,
     "properties": [
       {
@@ -8476,7 +9564,7 @@
     "region": "chubu",
     "gx": -20,
     "gz": -4,
-    "x": -72.0,
+    "x": -72,
     "z": -14.4,
     "properties": [
       {
@@ -8542,7 +9630,7 @@
     "region": "tohoku",
     "gx": 10,
     "gz": -32,
-    "x": 36.0,
+    "x": 36,
     "z": -115.2,
     "properties": [
       {
@@ -8556,7 +9644,7 @@
         "id": "oga_2",
         "name": "男鹿しょっつる鍋",
         "category": "水産",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
@@ -8566,7 +9654,8 @@
         "price": 4000,
         "rate": 0.2
       }
-    ]
+    ],
+    "isPort": true
   },
   {
     "id": "kitakata",
@@ -8589,7 +9678,7 @@
         "id": "kita_2",
         "name": "蔵のまち味噌蔵",
         "category": "食品",
-        "price": 3500,
+        "price": 4000,
         "rate": 0.24
       },
       {
@@ -8615,7 +9704,7 @@
         "id": "towa_1",
         "name": "ひめます刺身定食",
         "category": "水産",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
@@ -8641,14 +9730,14 @@
     "region": "hokkaido",
     "gx": 20,
     "gz": -56,
-    "x": 72.0,
+    "x": 72,
     "z": -201.6,
     "properties": [
       {
         "id": "shako_1",
         "name": "生ウニ丼専門店",
         "category": "水産",
-        "price": 2500,
+        "price": 3000,
         "rate": 0.45
       },
       {
@@ -8665,7 +9754,8 @@
         "price": 5000,
         "rate": 0.18
       }
-    ]
+    ],
+    "isPort": true
   },
   {
     "id": "mashu",
@@ -8717,7 +9807,7 @@
     "region": "chubu",
     "gx": 0,
     "gz": 14,
-    "x": 0.0,
+    "x": 0,
     "z": 50.4,
     "properties": [
       {
@@ -8731,7 +9821,7 @@
         "id": "numazu_2",
         "name": "干物・あじ寿司店",
         "category": "水産",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.55
       },
       {
@@ -8751,7 +9841,7 @@
     "region": "chubu",
     "gx": 0,
     "gz": 16,
-    "x": 0.0,
+    "x": 0,
     "z": 57.6,
     "properties": [
       {
@@ -8852,7 +9942,7 @@
     "gx": -16,
     "gz": 10,
     "x": -57.6,
-    "z": 36.0
+    "z": 36
   },
   {
     "id": "fukui_shop",
@@ -8872,7 +9962,7 @@
     "gx": -38,
     "gz": 0,
     "x": -136.8,
-    "z": 0.0,
+    "z": 0,
     "properties": [
       {
         "id": "tsuyama_1",
@@ -8905,7 +9995,7 @@
     "gx": -44,
     "gz": 0,
     "x": -158.4,
-    "z": 0.0,
+    "z": 0,
     "properties": [
       {
         "id": "taka_ch1",
@@ -8918,7 +10008,7 @@
         "id": "taka_ch2",
         "name": "ゆず柚餅子老舗",
         "category": "食品",
-        "price": 1500,
+        "price": 2000,
         "rate": 0.5
       },
       {
@@ -8938,13 +10028,13 @@
     "gx": -36,
     "gz": 10,
     "x": -129.6,
-    "z": 36.0,
+    "z": 36,
     "properties": [
       {
         "id": "shodo_1",
         "name": "オリーブ農園",
         "category": "農林",
-        "price": 4500,
+        "price": 5000,
         "rate": 0.22
       },
       {
@@ -9005,13 +10095,13 @@
     "gx": -66,
     "gz": 20,
     "x": -237.6,
-    "z": 72.0,
+    "z": 72,
     "properties": [
       {
         "id": "yana_1",
         "name": "うなぎせいろ蒸し",
         "category": "食品",
-        "price": 2500,
+        "price": 3000,
         "rate": 0.42
       },
       {
@@ -9025,7 +10115,7 @@
         "id": "yana_3",
         "name": "有明海苔養殖場",
         "category": "水産",
-        "price": 4500,
+        "price": 5000,
         "rate": 0.2
       }
     ]
@@ -9051,7 +10141,7 @@
         "id": "imari_2",
         "name": "伊万里牛ステーキ店",
         "category": "食品",
-        "price": 3500,
+        "price": 4000,
         "rate": 0.26
       },
       {
@@ -9077,7 +10167,7 @@
         "id": "usuki_1",
         "name": "臼杵ふぐ料理店",
         "category": "水産",
-        "price": 3500,
+        "price": 4000,
         "rate": 0.26
       },
       {
@@ -9127,7 +10217,8 @@
         "price": 5000,
         "rate": 0.18
       }
-    ]
+    ],
+    "isPort": true
   },
   {
     "id": "kumejima",
@@ -9136,7 +10227,7 @@
     "region": "okinawa",
     "gx": -70,
     "gz": 48,
-    "x": -252.0,
+    "x": -252,
     "z": 172.8,
     "properties": [
       {
@@ -9213,7 +10304,7 @@
     "gx": -68,
     "gz": 30,
     "x": -244.8,
-    "z": 108.0,
+    "z": 108,
     "isPort": true
   },
   {
@@ -9223,7 +10314,7 @@
     "region": "okinawa",
     "gx": -60,
     "gz": 46,
-    "x": -216.0,
+    "x": -216,
     "z": 165.6,
     "isPort": true
   },
@@ -9235,7 +10326,7 @@
     "gx": 36,
     "gz": -30,
     "x": 129.6,
-    "z": -108.0,
+    "z": -108,
     "isAirRoute": true,
     "airStep": 3
   },
@@ -9271,7 +10362,7 @@
     "gx": 22,
     "gz": 20,
     "x": 79.2,
-    "z": 72.0,
+    "z": 72,
     "isAirRoute": true,
     "airStep": 2
   },
@@ -9294,8 +10385,8 @@
     "region": "kansai",
     "gx": -30,
     "gz": 10,
-    "x": -108.0,
-    "z": 36.0,
+    "x": -108,
+    "z": 36,
     "isAirRoute": true,
     "airStep": 1
   },
@@ -9306,7 +10397,7 @@
     "region": "kansai",
     "gx": -30,
     "gz": 18,
-    "x": -108.0,
+    "x": -108,
     "z": 64.8,
     "isAirRoute": true,
     "airStep": 2
@@ -9342,7 +10433,7 @@
     "gx": 56,
     "gz": 20,
     "x": 201.6,
-    "z": 72.0
+    "z": 72
   },
   {
     "id": "pacific_air_2",
@@ -9363,7 +10454,7 @@
     "isAirRoute": true,
     "gx": 40,
     "gz": 26,
-    "x": 144.0,
+    "x": 144,
     "z": 93.6
   },
   {
@@ -9416,378 +10507,6 @@
     ]
   },
   {
-    "id": "galaxy_1",
-    "name": "銀河入口駅",
-    "type": "galaxy_blue",
-    "region": "galaxy",
-    "gx": -40,
-    "gz": -78,
-    "x": -144.0,
-    "z": -280.8,
-    "zone": "galaxy",
-    "seq": 1
-  },
-  {
-    "id": "galaxy_2",
-    "name": "アンドロメダ駅",
-    "type": "galaxy_blue",
-    "region": "galaxy",
-    "gx": -35,
-    "gz": -78,
-    "x": -126.0,
-    "z": -280.8,
-    "zone": "galaxy",
-    "seq": 2
-  },
-  {
-    "id": "galaxy_3",
-    "name": "ペガサス駅",
-    "type": "galaxy_card",
-    "region": "galaxy",
-    "gx": -30,
-    "gz": -78,
-    "x": -108.0,
-    "z": -280.8,
-    "zone": "galaxy",
-    "seq": 3
-  },
-  {
-    "id": "galaxy_4",
-    "name": "オリオン駅",
-    "type": "galaxy_blue",
-    "region": "galaxy",
-    "gx": -25,
-    "gz": -78,
-    "x": -90.0,
-    "z": -280.8,
-    "zone": "galaxy",
-    "seq": 4
-  },
-  {
-    "id": "galaxy_5",
-    "name": "シリウス駅",
-    "type": "galaxy_blue",
-    "region": "galaxy",
-    "gx": -25,
-    "gz": -83,
-    "x": -90.0,
-    "z": -298.8,
-    "zone": "galaxy",
-    "seq": 5
-  },
-  {
-    "id": "galaxy_6",
-    "name": "プロキオン駅",
-    "type": "galaxy_card",
-    "region": "galaxy",
-    "gx": -20,
-    "gz": -83,
-    "x": -72.0,
-    "z": -298.8,
-    "zone": "galaxy",
-    "seq": 6
-  },
-  {
-    "id": "galaxy_7",
-    "name": "ベテルギウス駅",
-    "type": "galaxy_blue",
-    "region": "galaxy",
-    "gx": -15,
-    "gz": -83,
-    "x": -54.0,
-    "z": -298.8,
-    "zone": "galaxy",
-    "seq": 7
-  },
-  {
-    "id": "galaxy_8",
-    "name": "プレアデス駅",
-    "type": "galaxy_blue",
-    "region": "galaxy",
-    "gx": -10,
-    "gz": -83,
-    "x": -36.0,
-    "z": -298.8,
-    "zone": "galaxy",
-    "seq": 8
-  },
-  {
-    "id": "galaxy_9",
-    "name": "こと座ベガ駅",
-    "type": "galaxy_super_card",
-    "region": "galaxy",
-    "gx": -10,
-    "gz": -78,
-    "x": -36.0,
-    "z": -280.8,
-    "zone": "galaxy",
-    "seq": 9
-  },
-  {
-    "id": "galaxy_10",
-    "name": "アルタイル駅",
-    "type": "galaxy_blue",
-    "region": "galaxy",
-    "gx": -5,
-    "gz": -78,
-    "x": -18.0,
-    "z": -280.8,
-    "zone": "galaxy",
-    "seq": 10
-  },
-  {
-    "id": "galaxy_11",
-    "name": "はくちょう座駅",
-    "type": "galaxy_blue",
-    "region": "galaxy",
-    "gx": 0,
-    "gz": -78,
-    "x": 0.0,
-    "z": -280.8,
-    "zone": "galaxy",
-    "seq": 11
-  },
-  {
-    "id": "galaxy_12",
-    "name": "天の川中央駅",
-    "type": "galaxy_card",
-    "region": "galaxy",
-    "gx": 5,
-    "gz": -78,
-    "x": 18.0,
-    "z": -280.8,
-    "zone": "galaxy",
-    "seq": 12
-  },
-  {
-    "id": "galaxy_13",
-    "name": "さそり座駅",
-    "type": "galaxy_blue",
-    "region": "galaxy",
-    "gx": 5,
-    "gz": -83,
-    "x": 18.0,
-    "z": -298.8,
-    "zone": "galaxy",
-    "seq": 13
-  },
-  {
-    "id": "galaxy_14",
-    "name": "アンタレス駅",
-    "type": "galaxy_blue",
-    "region": "galaxy",
-    "gx": 10,
-    "gz": -83,
-    "x": 36.0,
-    "z": -298.8,
-    "zone": "galaxy",
-    "seq": 14
-  },
-  {
-    "id": "galaxy_15",
-    "name": "いて座星雲駅",
-    "type": "galaxy_card",
-    "region": "galaxy",
-    "gx": 15,
-    "gz": -83,
-    "x": 54.0,
-    "z": -298.8,
-    "zone": "galaxy",
-    "seq": 15
-  },
-  {
-    "id": "galaxy_16",
-    "name": "カシオペア駅",
-    "type": "galaxy_blue",
-    "region": "galaxy",
-    "gx": 20,
-    "gz": -83,
-    "x": 72.0,
-    "z": -298.8,
-    "zone": "galaxy",
-    "seq": 16
-  },
-  {
-    "id": "galaxy_17",
-    "name": "木星衛星駅",
-    "type": "galaxy_blue",
-    "region": "galaxy",
-    "gx": 20,
-    "gz": -78,
-    "x": 72.0,
-    "z": -280.8,
-    "zone": "galaxy",
-    "seq": 17
-  },
-  {
-    "id": "galaxy_18",
-    "name": "土星リング駅",
-    "type": "galaxy_super_card",
-    "region": "galaxy",
-    "gx": 25,
-    "gz": -78,
-    "x": 90.0,
-    "z": -280.8,
-    "zone": "galaxy",
-    "seq": 18
-  },
-  {
-    "id": "galaxy_19",
-    "name": "火星キャナル駅",
-    "type": "galaxy_blue",
-    "region": "galaxy",
-    "gx": 30,
-    "gz": -78,
-    "x": 108.0,
-    "z": -280.8,
-    "zone": "galaxy",
-    "seq": 19
-  },
-  {
-    "id": "galaxy_20",
-    "name": "月の都駅",
-    "type": "galaxy_blue",
-    "region": "galaxy",
-    "gx": 35,
-    "gz": -78,
-    "x": 126.0,
-    "z": -280.8,
-    "zone": "galaxy",
-    "seq": 20
-  },
-  {
-    "id": "galaxy_21",
-    "name": "太陽終着駅",
-    "type": "galaxy_goal",
-    "region": "galaxy",
-    "gx": 35,
-    "gz": -83,
-    "x": 126.0,
-    "z": -298.8,
-    "zone": "galaxy",
-    "seq": 21
-  },
-  {
-    "id": "bombiras_1",
-    "name": "ボンビラス着陸点",
-    "type": "bombiras_red",
-    "region": "bombiras",
-    "gx": 40,
-    "gz": 52,
-    "x": 144.0,
-    "z": 187.2,
-    "zone": "bombiras",
-    "seq": 1
-  },
-  {
-    "id": "bombiras_2",
-    "name": "借金地獄谷",
-    "type": "bombiras_red",
-    "region": "bombiras",
-    "gx": 45,
-    "gz": 52,
-    "x": 162.0,
-    "z": 187.2,
-    "zone": "bombiras",
-    "seq": 2
-  },
-  {
-    "id": "bombiras_3",
-    "name": "涙の岩山",
-    "type": "bombiras_escape",
-    "region": "bombiras",
-    "gx": 50,
-    "gz": 52,
-    "x": 180.0,
-    "z": 187.2,
-    "zone": "bombiras",
-    "seq": 3
-  },
-  {
-    "id": "bombiras_4",
-    "name": "暗黒クレーター",
-    "type": "bombiras_red",
-    "region": "bombiras",
-    "gx": 55,
-    "gz": 52,
-    "x": 198.0,
-    "z": 187.2,
-    "zone": "bombiras",
-    "seq": 4
-  },
-  {
-    "id": "bombiras_5",
-    "name": "赤字マグマ海",
-    "type": "bombiras_red",
-    "region": "bombiras",
-    "gx": 55,
-    "gz": 57,
-    "x": 198.0,
-    "z": 205.2,
-    "zone": "bombiras",
-    "seq": 5
-  },
-  {
-    "id": "bombiras_6",
-    "name": "地球ロケット台",
-    "type": "bombiras_escape",
-    "region": "bombiras",
-    "gx": 55,
-    "gz": 62,
-    "x": 198.0,
-    "z": 223.2,
-    "zone": "bombiras",
-    "seq": 6
-  },
-  {
-    "id": "bombiras_7",
-    "name": "絶望の荒野",
-    "type": "bombiras_red",
-    "region": "bombiras",
-    "gx": 50,
-    "gz": 62,
-    "x": 180.0,
-    "z": 223.2,
-    "zone": "bombiras",
-    "seq": 7
-  },
-  {
-    "id": "bombiras_8",
-    "name": "貧乏大火山",
-    "type": "bombiras_red",
-    "region": "bombiras",
-    "gx": 45,
-    "gz": 62,
-    "x": 162.0,
-    "z": 223.2,
-    "zone": "bombiras",
-    "seq": 8
-  },
-  {
-    "id": "bombiras_9",
-    "name": "希望の宇宙港",
-    "type": "bombiras_escape",
-    "region": "bombiras",
-    "gx": 40,
-    "gz": 62,
-    "x": 144.0,
-    "z": 223.2,
-    "zone": "bombiras",
-    "seq": 9
-  },
-  {
-    "id": "bombiras_10",
-    "name": "嵐の魔境",
-    "type": "bombiras_red",
-    "region": "bombiras",
-    "gx": 40,
-    "gz": 57,
-    "x": 144.0,
-    "z": 205.2,
-    "zone": "bombiras",
-    "seq": 10
-  },
-  {
     "id": "rail_fill_1",
     "name": "",
     "type": "blue",
@@ -9824,7 +10543,7 @@
     "region": "kanto",
     "gx": 10,
     "gz": 2,
-    "x": 36.0,
+    "x": 36,
     "z": 7.2
   },
   {
@@ -9835,7 +10554,7 @@
     "gx": 12,
     "gz": 0,
     "x": 43.2,
-    "z": 0.0
+    "z": 0
   },
   {
     "id": "rail_fill_6",
@@ -9854,7 +10573,7 @@
     "region": "kanto",
     "gx": 20,
     "gz": -2,
-    "x": 72.0,
+    "x": 72,
     "z": -7.2
   },
   {
@@ -9934,7 +10653,7 @@
     "region": "kanto",
     "gx": 10,
     "gz": -6,
-    "x": 36.0,
+    "x": 36,
     "z": -21.6
   },
   {
@@ -9955,7 +10674,7 @@
     "gx": -2,
     "gz": -10,
     "x": -7.2,
-    "z": -36.0
+    "z": -36
   },
   {
     "id": "rail_fill_18",
@@ -10005,7 +10724,7 @@
     "gx": 4,
     "gz": -10,
     "x": 14.4,
-    "z": -36.0
+    "z": -36
   },
   {
     "id": "rail_fill_23",
@@ -10015,7 +10734,7 @@
     "gx": 28,
     "gz": -10,
     "x": 100.8,
-    "z": -36.0
+    "z": -36
   },
   {
     "id": "rail_fill_24",
@@ -10024,7 +10743,7 @@
     "region": "chubu",
     "gx": 0,
     "gz": 8,
-    "x": 0.0,
+    "x": 0,
     "z": 28.8
   },
   {
@@ -10045,7 +10764,7 @@
     "gx": 12,
     "gz": 10,
     "x": 43.2,
-    "z": 36.0
+    "z": 36
   },
   {
     "id": "rail_fill_27",
@@ -10055,7 +10774,7 @@
     "gx": 16,
     "gz": 10,
     "x": 57.6,
-    "z": 36.0
+    "z": 36
   },
   {
     "id": "rail_fill_28",
@@ -10065,7 +10784,7 @@
     "gx": 18,
     "gz": 10,
     "x": 64.8,
-    "z": 36.0
+    "z": 36
   },
   {
     "id": "rail_fill_29",
@@ -10144,7 +10863,7 @@
     "region": "tohoku",
     "gx": 20,
     "gz": -22,
-    "x": 72.0,
+    "x": 72,
     "z": -79.2
   },
   {
@@ -10204,8 +10923,8 @@
     "region": "tohoku",
     "gx": 30,
     "gz": -30,
-    "x": 108.0,
-    "z": -108.0
+    "x": 108,
+    "z": -108
   },
   {
     "id": "rail_fill_43",
@@ -10264,7 +10983,7 @@
     "region": "tohoku",
     "gx": 30,
     "gz": -42,
-    "x": 108.0,
+    "x": 108,
     "z": -151.2
   },
   {
@@ -10275,7 +10994,7 @@
     "gx": 32,
     "gz": -40,
     "x": 115.2,
-    "z": -144.0
+    "z": -144
   },
   {
     "id": "rail_fill_50",
@@ -10295,7 +11014,7 @@
     "gx": 22,
     "gz": -50,
     "x": 79.2,
-    "z": -180.0
+    "z": -180
   },
   {
     "id": "rail_fill_52",
@@ -10305,7 +11024,7 @@
     "gx": 34,
     "gz": -50,
     "x": 122.4,
-    "z": -180.0
+    "z": -180
   },
   {
     "id": "rail_fill_53",
@@ -10314,7 +11033,7 @@
     "region": "hokkaido",
     "gx": 20,
     "gz": -52,
-    "x": 72.0,
+    "x": 72,
     "z": -187.2
   },
   {
@@ -10344,7 +11063,7 @@
     "region": "hokkaido",
     "gx": 40,
     "gz": -52,
-    "x": 144.0,
+    "x": 144,
     "z": -187.2
   },
   {
@@ -10375,7 +11094,7 @@
     "gx": 26,
     "gz": -60,
     "x": 93.6,
-    "z": -216.0
+    "z": -216
   },
   {
     "id": "rail_fill_60",
@@ -10385,7 +11104,7 @@
     "gx": 38,
     "gz": -60,
     "x": 136.8,
-    "z": -216.0
+    "z": -216
   },
   {
     "id": "rail_fill_61",
@@ -10394,7 +11113,7 @@
     "region": "hokkaido",
     "gx": 40,
     "gz": -58,
-    "x": 144.0,
+    "x": 144,
     "z": -208.8
   },
   {
@@ -10414,7 +11133,7 @@
     "region": "hokkaido",
     "gx": 50,
     "gz": -62,
-    "x": 180.0,
+    "x": 180,
     "z": -223.2
   },
   {
@@ -10434,7 +11153,7 @@
     "region": "chubu",
     "gx": 10,
     "gz": -26,
-    "x": 36.0,
+    "x": 36,
     "z": -93.6
   },
   {
@@ -10455,7 +11174,7 @@
     "gx": -12,
     "gz": -10,
     "x": -43.2,
-    "z": -36.0
+    "z": -36
   },
   {
     "id": "rail_fill_68",
@@ -10484,7 +11203,7 @@
     "region": "kansai",
     "gx": -20,
     "gz": 22,
-    "x": -72.0,
+    "x": -72,
     "z": 79.2
   },
   {
@@ -10525,7 +11244,7 @@
     "gx": -24,
     "gz": 0,
     "x": -86.4,
-    "z": 0.0
+    "z": 0
   },
   {
     "id": "rail_fill_75",
@@ -10534,7 +11253,7 @@
     "region": "kansai",
     "gx": -20,
     "gz": 14,
-    "x": -72.0,
+    "x": -72,
     "z": 50.4
   },
   {
@@ -10544,7 +11263,7 @@
     "region": "kansai",
     "gx": -20,
     "gz": 16,
-    "x": -72.0,
+    "x": -72,
     "z": 57.6
   },
   {
@@ -10554,8 +11273,8 @@
     "region": "kansai",
     "gx": -20,
     "gz": 20,
-    "x": -72.0,
-    "z": 72.0
+    "x": -72,
+    "z": 72
   },
   {
     "id": "rail_fill_78",
@@ -10575,7 +11294,7 @@
     "gx": -24,
     "gz": 20,
     "x": -86.4,
-    "z": 72.0
+    "z": 72
   },
   {
     "id": "rail_fill_80",
@@ -10674,7 +11393,7 @@
     "region": "chugoku",
     "gx": -40,
     "gz": -4,
-    "x": -144.0,
+    "x": -144,
     "z": -14.4
   },
   {
@@ -10734,7 +11453,7 @@
     "region": "chugoku",
     "gx": -40,
     "gz": 4,
-    "x": -144.0,
+    "x": -144,
     "z": 14.4
   },
   {
@@ -10784,8 +11503,8 @@
     "region": "chugoku",
     "gx": -50,
     "gz": 10,
-    "x": -180.0,
-    "z": 36.0
+    "x": -180,
+    "z": 36
   },
   {
     "id": "rail_fill_101",
@@ -10825,7 +11544,7 @@
     "gx": -58,
     "gz": 10,
     "x": -208.8,
-    "z": 36.0
+    "z": 36
   },
   {
     "id": "rail_fill_105",
@@ -10845,7 +11564,7 @@
     "gx": -46,
     "gz": 10,
     "x": -165.6,
-    "z": 36.0
+    "z": 36
   },
   {
     "id": "rail_fill_107",
@@ -10914,8 +11633,8 @@
     "region": "shikoku",
     "gx": -40,
     "gz": 20,
-    "x": -144.0,
-    "z": 72.0
+    "x": -144,
+    "z": 72
   },
   {
     "id": "rail_fill_114",
@@ -10925,7 +11644,7 @@
     "gx": -36,
     "gz": 20,
     "x": -129.6,
-    "z": 72.0
+    "z": 72
   },
   {
     "id": "rail_fill_115",
@@ -10955,7 +11674,7 @@
     "gx": -62,
     "gz": 20,
     "x": -223.2,
-    "z": 72.0
+    "z": 72
   },
   {
     "id": "rail_fill_118",
@@ -10974,7 +11693,7 @@
     "region": "kyushu",
     "gx": -70,
     "gz": 18,
-    "x": -252.0,
+    "x": -252,
     "z": 64.8
   },
   {
@@ -10995,7 +11714,7 @@
     "gx": -58,
     "gz": 20,
     "x": -208.8,
-    "z": 72.0
+    "z": 72
   },
   {
     "id": "rail_fill_122",
@@ -11044,7 +11763,7 @@
     "region": "kyushu",
     "gx": -60,
     "gz": 28,
-    "x": -216.0,
+    "x": -216,
     "z": 100.8
   },
   {
@@ -11075,7 +11794,7 @@
     "gx": -64,
     "gz": 50,
     "x": -230.4,
-    "z": 180.0
+    "z": 180
   },
   {
     "id": "rail_fill_130",
@@ -11125,7 +11844,7 @@
     "gx": 14,
     "gz": -10,
     "x": 50.4,
-    "z": -36.0
+    "z": -36
   },
   {
     "id": "rail_fill_135",
@@ -11145,7 +11864,7 @@
     "gx": 8,
     "gz": 10,
     "x": 28.8,
-    "z": 36.0
+    "z": 36
   },
   {
     "id": "rail_fill_137",
@@ -11174,7 +11893,7 @@
     "region": "hokkaido",
     "gx": 30,
     "gz": -56,
-    "x": 108.0,
+    "x": 108,
     "z": -201.6
   },
   {
@@ -11184,8 +11903,8 @@
     "region": "hokkaido",
     "gx": 30,
     "gz": -60,
-    "x": 108.0,
-    "z": -216.0
+    "x": 108,
+    "z": -216
   },
   {
     "id": "rail_fill_141",
@@ -11225,7 +11944,7 @@
     "gx": -6,
     "gz": -10,
     "x": -21.6,
-    "z": -36.0
+    "z": -36
   },
   {
     "id": "rail_fill_145",
@@ -11245,7 +11964,7 @@
     "gx": -14,
     "gz": 0,
     "x": -50.4,
-    "z": 0.0
+    "z": 0
   },
   {
     "id": "rail_fill_147",
@@ -11254,8 +11973,8 @@
     "region": "kansai",
     "gx": -30,
     "gz": 0,
-    "x": -108.0,
-    "z": 0.0
+    "x": -108,
+    "z": 0
   },
   {
     "id": "rail_fill_148",
@@ -11275,7 +11994,7 @@
     "gx": -48,
     "gz": 20,
     "x": -172.8,
-    "z": 72.0
+    "z": 72
   },
   {
     "id": "rail_fill_150",
@@ -11294,7 +12013,7 @@
     "region": "chubu",
     "gx": -20,
     "gz": -6,
-    "x": -72.0,
+    "x": -72,
     "z": -21.6
   },
   {
@@ -11304,7 +12023,7 @@
     "region": "chubu",
     "gx": -20,
     "gz": -2,
-    "x": -72.0,
+    "x": -72,
     "z": -7.2
   },
   {
@@ -11324,7 +12043,7 @@
     "region": "hokkaido",
     "gx": 50,
     "gz": -56,
-    "x": 180.0,
+    "x": 180,
     "z": -201.6
   },
   {
@@ -11334,7 +12053,7 @@
     "region": "hokkaido",
     "gx": 30,
     "gz": -66,
-    "x": 108.0,
+    "x": 108,
     "z": -237.6
   },
   {
@@ -11354,8 +12073,8 @@
     "region": "chugoku",
     "gx": -40,
     "gz": 0,
-    "x": -144.0,
-    "z": 0.0
+    "x": -144,
+    "z": 0
   },
   {
     "id": "rail_fill_158",
@@ -11384,7 +12103,7 @@
     "region": "kyushu",
     "gx": -70,
     "gz": 14,
-    "x": -252.0,
+    "x": -252,
     "z": 50.4
   },
   {
@@ -11429,7 +12148,7 @@
     "gx": 42,
     "gz": -7.5,
     "x": 151.2,
-    "z": -27.0,
+    "z": -27,
     "isAirRoute": true,
     "airStep": 3
   },
@@ -11477,7 +12196,7 @@
     "gx": 37,
     "gz": 20,
     "x": 133.2,
-    "z": 72.0,
+    "z": 72,
     "isAirRoute": true,
     "airStep": 3
   },
@@ -11489,7 +12208,7 @@
     "gx": 27,
     "gz": 20,
     "x": 97.2,
-    "z": 72.0,
+    "z": 72,
     "isAirRoute": true,
     "airStep": 3
   },
@@ -11501,7 +12220,7 @@
     "gx": 16,
     "gz": 20,
     "x": 57.6,
-    "z": 72.0,
+    "z": 72,
     "isAirRoute": true,
     "airStep": 3
   },
@@ -11513,7 +12232,7 @@
     "gx": 4.67,
     "gz": 20,
     "x": 16.81,
-    "z": 72.0,
+    "z": 72,
     "isAirRoute": true,
     "airStep": 3
   },
@@ -11525,7 +12244,7 @@
     "gx": -0.67,
     "gz": 20,
     "x": -2.41,
-    "z": 72.0,
+    "z": 72,
     "isAirRoute": true,
     "airStep": 3
   },
@@ -11536,8 +12255,8 @@
     "region": "air",
     "gx": -10,
     "gz": 20,
-    "x": -36.0,
-    "z": 72.0,
+    "x": -36,
+    "z": 72,
     "isAirRoute": true,
     "airStep": 3
   },
@@ -11632,7 +12351,7 @@
     "region": "air",
     "gx": -30,
     "gz": 22,
-    "x": -108.0,
+    "x": -108,
     "z": 79.2,
     "isAirRoute": true,
     "airStep": 3
@@ -11644,7 +12363,7 @@
     "region": "air",
     "gx": -30,
     "gz": 14,
-    "x": -108.0,
+    "x": -108,
     "z": 50.4,
     "isAirRoute": true,
     "airStep": 3
@@ -11656,7 +12375,7 @@
     "region": "air",
     "gx": -30,
     "gz": 32,
-    "x": -108.0,
+    "x": -108,
     "z": 115.2,
     "isAirRoute": true,
     "airStep": 3
@@ -11668,7 +12387,7 @@
     "region": "air",
     "gx": -35,
     "gz": 38,
-    "x": -126.0,
+    "x": -126,
     "z": 136.8,
     "isAirRoute": true,
     "airStep": 3
@@ -11680,7 +12399,7 @@
     "region": "air",
     "gx": -40,
     "gz": 38,
-    "x": -144.0,
+    "x": -144,
     "z": 136.8,
     "isAirRoute": true,
     "airStep": 3
@@ -11692,7 +12411,7 @@
     "region": "air",
     "gx": -45,
     "gz": 38,
-    "x": -162.0,
+    "x": -162,
     "z": 136.8,
     "isAirRoute": true,
     "airStep": 3
@@ -11704,7 +12423,7 @@
     "region": "air",
     "gx": -50,
     "gz": 44,
-    "x": -180.0,
+    "x": -180,
     "z": 158.4,
     "isAirRoute": true,
     "airStep": 3
@@ -11716,8 +12435,8 @@
     "region": "air",
     "gx": -50,
     "gz": 50,
-    "x": -180.0,
-    "z": 180.0,
+    "x": -180,
+    "z": 180,
     "isAirRoute": true,
     "airStep": 3
   },
@@ -11825,7 +12544,7 @@
     "gx": 46.67,
     "gz": 20,
     "x": 168.01,
-    "z": 72.0,
+    "z": 72,
     "isAirRoute": true,
     "airStep": 3
   },
@@ -11837,7 +12556,7 @@
     "gx": 51.33,
     "gz": 20,
     "x": 184.79,
-    "z": 72.0,
+    "z": 72,
     "isAirRoute": true,
     "airStep": 3
   },
@@ -11849,7 +12568,7 @@
     "gx": 56,
     "gz": 30,
     "x": 201.6,
-    "z": 108.0,
+    "z": 108,
     "isAirRoute": true,
     "airStep": 3
   },
@@ -11900,6 +12619,1326 @@
     "z": 93.6,
     "isAirRoute": true,
     "airStep": 3
+  },
+  {
+    "id": "marunouchi",
+    "name": "丸の内",
+    "type": "property",
+    "region": "kanto",
+    "gx": 18,
+    "gz": 6,
+    "x": 64.8,
+    "z": 21.6,
+    "properties": [
+      {
+        "id": "maru_1",
+        "name": "仲通りオープンカフェ",
+        "category": "食品",
+        "price": 3000,
+        "rate": 0.3
+      },
+      {
+        "id": "maru_2",
+        "name": "東京駅赤レンガ資料館",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.1
+      },
+      {
+        "id": "maru_3",
+        "name": "丸の内中央鉄道本社",
+        "category": "鉄道",
+        "price": 50000,
+        "rate": 0.05
+      },
+      {
+        "id": "maru_4",
+        "name": "三菱一号館商業棟",
+        "category": "商業",
+        "price": 42000,
+        "rate": 0.05
+      }
+    ]
+  },
+  {
+    "id": "omotesando",
+    "name": "表参道",
+    "type": "property",
+    "region": "kanto",
+    "gx": 12,
+    "gz": 6,
+    "x": 43.2,
+    "z": 21.6,
+    "properties": [
+      {
+        "id": "omote_1",
+        "name": "原宿クレープ路面店",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.5
+      },
+      {
+        "id": "omote_2",
+        "name": "青山表参道セレクト館",
+        "category": "商業",
+        "price": 32000,
+        "rate": 0.06
+      },
+      {
+        "id": "omote_3",
+        "name": "明治神宮の森観光社",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.1
+      },
+      {
+        "id": "omote_4",
+        "name": "青山ブランド旗艦店",
+        "category": "商業",
+        "price": 48000,
+        "rate": 0.05
+      }
+    ]
+  },
+  {
+    "id": "asakusabashi",
+    "name": "浅草橋",
+    "type": "blue",
+    "region": "kanto",
+    "gx": 22,
+    "gz": 0,
+    "x": 79.2,
+    "z": 0
+  },
+  {
+    "id": "ryogoku",
+    "name": "両国",
+    "type": "property",
+    "region": "kanto",
+    "gx": 22,
+    "gz": 2,
+    "x": 79.2,
+    "z": 7.2,
+    "properties": [
+      {
+        "id": "ryo_1",
+        "name": "大相撲ちゃんこ鍋屋",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.5
+      },
+      {
+        "id": "ryo_2",
+        "name": "江戸東京博物館",
+        "category": "観光",
+        "price": 10000,
+        "rate": 0.12
+      },
+      {
+        "id": "ryo_3",
+        "name": "国技館イベント事業",
+        "category": "商業",
+        "price": 26000,
+        "rate": 0.07
+      },
+      {
+        "id": "ryo_4",
+        "name": "総武線隅田川鉄橋",
+        "category": "鉄道",
+        "price": 18000,
+        "rate": 0.09
+      }
+    ]
+  },
+  {
+    "id": "minatomirai",
+    "name": "みなとみらい",
+    "type": "property",
+    "region": "kanto",
+    "gx": 16,
+    "gz": 12,
+    "x": 57.6,
+    "z": 43.2,
+    "properties": [
+      {
+        "id": "mm_1",
+        "name": "山下公園カフェ街",
+        "category": "食品",
+        "price": 3000,
+        "rate": 0.35
+      },
+      {
+        "id": "mm_2",
+        "name": "氷川丸海洋ミュージアム",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.11
+      },
+      {
+        "id": "mm_3",
+        "name": "ベイブリッジ港湾物流",
+        "category": "商業",
+        "price": 36000,
+        "rate": 0.06
+      },
+      {
+        "id": "mm_4",
+        "name": "みなとみらい地下鉄道",
+        "category": "鉄道",
+        "price": 28000,
+        "rate": 0.07
+      }
+    ]
+  },
+  {
+    "id": "takatsuki",
+    "name": "高槻",
+    "type": "property",
+    "region": "kansai",
+    "gx": -24,
+    "gz": 6,
+    "x": -86.4,
+    "z": 21.6,
+    "properties": [
+      {
+        "id": "takat_1",
+        "name": "富田老舗地酒蔵",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.5
+      },
+      {
+        "id": "takat_2",
+        "name": "摂津峡自然公園",
+        "category": "観光",
+        "price": 7000,
+        "rate": 0.15
+      },
+      {
+        "id": "takat_3",
+        "name": "淀川食品加工センター",
+        "category": "工業",
+        "price": 16000,
+        "rate": 0.09
+      },
+      {
+        "id": "takat_4",
+        "name": "京阪急行連絡線",
+        "category": "鉄道",
+        "price": 22000,
+        "rate": 0.08
+      }
+    ]
+  },
+  {
+    "id": "seta",
+    "name": "瀬田",
+    "type": "property",
+    "region": "kansai",
+    "gx": -20,
+    "gz": 6,
+    "x": -72,
+    "z": 21.6,
+    "properties": [
+      {
+        "id": "seta_1",
+        "name": "瀬田しじみ汁名店",
+        "category": "水産",
+        "price": 2000,
+        "rate": 0.5
+      },
+      {
+        "id": "seta_2",
+        "name": "石山寺門前茶屋",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.16
+      },
+      {
+        "id": "seta_3",
+        "name": "湖西精密機器工場",
+        "category": "工業",
+        "price": 24000,
+        "rate": 0.07
+      },
+      {
+        "id": "seta_4",
+        "name": "琵琶湖観光遊覧船",
+        "category": "観光",
+        "price": 11000,
+        "rate": 0.11
+      }
+    ]
+  },
+  {
+    "id": "sakae_ng",
+    "name": "栄",
+    "type": "property",
+    "region": "chubu",
+    "gx": -12,
+    "gz": 6,
+    "x": -43.2,
+    "z": 21.6,
+    "properties": [
+      {
+        "id": "sakae_1",
+        "name": "手羽先発祥居酒屋",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.55
+      },
+      {
+        "id": "sakae_2",
+        "name": "オアシス地下街モール",
+        "category": "商業",
+        "price": 24000,
+        "rate": 0.07
+      },
+      {
+        "id": "sakae_3",
+        "name": "名古屋テレビ塔展望台",
+        "category": "観光",
+        "price": 15000,
+        "rate": 0.09
+      },
+      {
+        "id": "sakae_4",
+        "name": "名城環状地下鉄",
+        "category": "鉄道",
+        "price": 32000,
+        "rate": 0.06
+      }
+    ]
+  },
+  {
+    "id": "kanayama",
+    "name": "金山",
+    "type": "property",
+    "region": "chubu",
+    "gx": -12,
+    "gz": 10,
+    "x": -43.2,
+    "z": 36,
+    "properties": [
+      {
+        "id": "kana_ng1",
+        "name": "きしめん立ち食い本店",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.7
+      },
+      {
+        "id": "kana_ng2",
+        "name": "熱田神宮観光参道",
+        "category": "観光",
+        "price": 9000,
+        "rate": 0.13
+      },
+      {
+        "id": "kana_ng3",
+        "name": "金山総合ターミナル駅",
+        "category": "鉄道",
+        "price": 30000,
+        "rate": 0.06
+      },
+      {
+        "id": "kana_ng4",
+        "name": "中部航空機部品工場",
+        "category": "工業",
+        "price": 28000,
+        "rate": 0.06
+      }
+    ]
+  },
+  {
+    "id": "hakata_nakasu",
+    "name": "中洲",
+    "type": "property",
+    "region": "kyushu",
+    "gx": -62,
+    "gz": 16,
+    "x": -223.2,
+    "z": 57.6,
+    "properties": [
+      {
+        "id": "naka_1",
+        "name": "博多ラーメン屋台街",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.55
+      },
+      {
+        "id": "naka_2",
+        "name": "中洲川端エンタメ街",
+        "category": "商業",
+        "price": 18000,
+        "rate": 0.09
+      },
+      {
+        "id": "naka_3",
+        "name": "博多祇園山笠展示館",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.14
+      },
+      {
+        "id": "naka_4",
+        "name": "九州新幹線博多基地",
+        "category": "鉄道",
+        "price": 36000,
+        "rate": 0.05
+      }
+    ]
+  },
+  {
+    "id": "susukino",
+    "name": "すすきの",
+    "type": "property",
+    "region": "hokkaido",
+    "gx": 26,
+    "gz": -56,
+    "x": 93.6,
+    "z": -201.6,
+    "properties": [
+      {
+        "id": "susu_1",
+        "name": "札幌スープカレー本店",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.55
+      },
+      {
+        "id": "susu_2",
+        "name": "北海道海鮮居酒屋ビル",
+        "category": "水産",
+        "price": 16000,
+        "rate": 0.09
+      },
+      {
+        "id": "susu_3",
+        "name": "大観覧車商業ビル",
+        "category": "商業",
+        "price": 22000,
+        "rate": 0.08
+      },
+      {
+        "id": "susu_4",
+        "name": "札幌市電ループ線",
+        "category": "鉄道",
+        "price": 14000,
+        "rate": 0.1
+      }
+    ]
+  },
+  {
+    "id": "rifu_sendai",
+    "name": "利府",
+    "type": "property",
+    "region": "tohoku",
+    "gx": 26,
+    "gz": -26,
+    "x": 93.6,
+    "z": -93.6,
+    "properties": [
+      {
+        "id": "rifu_1",
+        "name": "利府特産梨農園",
+        "category": "農林",
+        "price": 3000,
+        "rate": 0.3
+      },
+      {
+        "id": "rifu_2",
+        "name": "松島湾展望リゾート",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.11
+      },
+      {
+        "id": "rifu_3",
+        "name": "宮城スタジアム施設",
+        "category": "観光",
+        "price": 18000,
+        "rate": 0.08
+      },
+      {
+        "id": "rifu_4",
+        "name": "新幹線総合車両基地",
+        "category": "鉄道",
+        "price": 34000,
+        "rate": 0.06
+      }
+    ]
+  },
+  {
+    "id": "hondori",
+    "name": "本通",
+    "type": "property",
+    "region": "chugoku",
+    "gx": -48,
+    "gz": 6,
+    "x": -172.8,
+    "z": 21.6,
+    "properties": [
+      {
+        "id": "hon_1",
+        "name": "広島風お好み焼き村",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.55
+      },
+      {
+        "id": "hon_2",
+        "name": "本通商店街アーケード",
+        "category": "商業",
+        "price": 16000,
+        "rate": 0.09
+      },
+      {
+        "id": "hon_3",
+        "name": "ひろしま路面電車網",
+        "category": "鉄道",
+        "price": 20000,
+        "rate": 0.08
+      },
+      {
+        "id": "hon_4",
+        "name": "瀬戸内レモン菓子工房",
+        "category": "食品",
+        "price": 4000,
+        "rate": 0.25
+      }
+    ]
+  },
+  {
+    "id": "sannomiya",
+    "name": "三宮",
+    "type": "property",
+    "region": "kansai",
+    "gx": -28,
+    "gz": 6,
+    "x": -100.8,
+    "z": 21.6,
+    "properties": [
+      {
+        "id": "san_1",
+        "name": "神戸中華街小籠包店",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.5
+      },
+      {
+        "id": "san_2",
+        "name": "異人館北野坂カフェ",
+        "category": "観光",
+        "price": 11000,
+        "rate": 0.11
+      },
+      {
+        "id": "san_3",
+        "name": "三宮地下ショッピング",
+        "category": "商業",
+        "price": 28000,
+        "rate": 0.06
+      },
+      {
+        "id": "san_4",
+        "name": "阪神神戸連絡特急線",
+        "category": "鉄道",
+        "price": 34000,
+        "rate": 0.05
+      }
+    ]
+  },
+  {
+    "id": "sea_bungo",
+    "name": "豊後水道海路",
+    "type": "sea_blue",
+    "region": "shikoku",
+    "gx": -52,
+    "gz": 20,
+    "x": -187.2,
+    "z": 72,
+    "isSea": true
+  },
+  {
+    "id": "sea_amakusa_s",
+    "name": "天草灘海路",
+    "type": "sea_card",
+    "region": "kyushu",
+    "gx": -68,
+    "gz": 28,
+    "x": -244.8,
+    "z": 100.8,
+    "isSea": true
+  },
+  {
+    "id": "sea_amami_s",
+    "name": "奄美大海原海路",
+    "type": "sea_blue",
+    "region": "okinawa",
+    "gx": -60,
+    "gz": 44,
+    "x": -216,
+    "z": 158.4,
+    "isSea": true
+  },
+  {
+    "id": "sea_kume_s",
+    "name": "慶良間諸島海路",
+    "type": "sea_red",
+    "region": "okinawa",
+    "gx": -70,
+    "gz": 52,
+    "x": -252,
+    "z": 187.2,
+    "isSea": true
+  },
+  {
+    "id": "sea_niigata_e",
+    "name": "佐渡海峡東海路",
+    "type": "sea_blue",
+    "region": "chubu",
+    "gx": 4,
+    "gz": -20,
+    "x": 14.4,
+    "z": -72,
+    "isSea": true
+  },
+  {
+    "id": "sea_sado_e",
+    "name": "佐渡東湾海路",
+    "type": "sea_card",
+    "region": "chubu",
+    "gx": 2,
+    "gz": -20,
+    "x": 7.2,
+    "z": -72,
+    "isSea": true
+  },
+  {
+    "id": "sea_sado_n",
+    "name": "佐渡北沖海路",
+    "type": "sea_blue",
+    "region": "chubu",
+    "gx": -2,
+    "gz": -24,
+    "x": -7.2,
+    "z": -86.4,
+    "isSea": true
+  },
+  {
+    "id": "sea_japan_mid",
+    "name": "日本海中央航路",
+    "type": "sea_card",
+    "region": "tohoku",
+    "gx": -2,
+    "gz": -28,
+    "x": -7.2,
+    "z": -100.8,
+    "isSea": true
+  },
+  {
+    "id": "sea_akita_w",
+    "name": "秋田沖西海路",
+    "type": "sea_red",
+    "region": "tohoku",
+    "gx": -2,
+    "gz": -32,
+    "x": -7.2,
+    "z": -115.2,
+    "isSea": true
+  },
+  {
+    "id": "sea_akita_c",
+    "name": "男鹿西海路",
+    "type": "sea_blue",
+    "region": "tohoku",
+    "gx": 4,
+    "gz": -32,
+    "x": 14.4,
+    "z": -115.2,
+    "isSea": true
+  },
+  {
+    "id": "sea_akita_bay",
+    "name": "男鹿港沖海路",
+    "type": "sea_card",
+    "region": "tohoku",
+    "gx": 8,
+    "gz": -32,
+    "x": 28.8,
+    "z": -115.2,
+    "isSea": true
+  },
+  {
+    "id": "sea_tsugaru_w",
+    "name": "津軽西沖海路",
+    "type": "sea_blue",
+    "region": "tohoku",
+    "gx": -2,
+    "gz": -42,
+    "x": -7.2,
+    "z": -151.2,
+    "isSea": true
+  },
+  {
+    "id": "sea_okushiri_w",
+    "name": "日本海北海路",
+    "type": "sea_red",
+    "region": "hokkaido",
+    "gx": -2,
+    "gz": -56,
+    "x": -7.2,
+    "z": -201.6,
+    "isSea": true
+  },
+  {
+    "id": "okushiri_port",
+    "name": "奥尻島港",
+    "type": "port",
+    "region": "hokkaido",
+    "gx": 14,
+    "gz": -56,
+    "x": 50.4,
+    "z": -201.6,
+    "isSea": true,
+    "isPort": true
+  },
+  {
+    "id": "sea_rumoi_w",
+    "name": "留萌沖海路",
+    "type": "sea_blue",
+    "region": "hokkaido",
+    "gx": 14,
+    "gz": -62,
+    "x": 50.4,
+    "z": -223.2,
+    "isSea": true
+  },
+  {
+    "id": "sea_soya_w",
+    "name": "利尻水道海路",
+    "type": "sea_card",
+    "region": "hokkaido",
+    "gx": 14,
+    "gz": -68,
+    "x": 50.4,
+    "z": -244.8,
+    "isSea": true
+  },
+  {
+    "id": "rishiri_port",
+    "name": "利尻・礼文港",
+    "type": "port",
+    "region": "hokkaido",
+    "gx": 22,
+    "gz": -68,
+    "x": 79.2,
+    "z": -244.8,
+    "isSea": true,
+    "isPort": true
+  },
+  {
+    "id": "sea_noto_n",
+    "name": "能登北沖海路",
+    "type": "sea_blue",
+    "region": "chubu",
+    "gx": -14,
+    "gz": -26,
+    "x": -50.4,
+    "z": -93.6,
+    "isSea": true
+  },
+  {
+    "id": "sea_wakasa_n",
+    "name": "若狭北沖海路",
+    "type": "sea_card",
+    "region": "kansai",
+    "gx": -30,
+    "gz": -26,
+    "x": -108,
+    "z": -93.6,
+    "isSea": true
+  },
+  {
+    "id": "sea_sanin_w",
+    "name": "山陰遠洋海路",
+    "type": "sea_red",
+    "region": "chugoku",
+    "gx": -54,
+    "gz": -26,
+    "x": -194.4,
+    "z": -93.6,
+    "isSea": true
+  },
+  {
+    "id": "oki_port",
+    "name": "隠岐諸島港",
+    "type": "port",
+    "region": "chugoku",
+    "gx": -54,
+    "gz": -14,
+    "x": -194.4,
+    "z": -50.4,
+    "isSea": true,
+    "isPort": true
+  },
+  {
+    "id": "sea_izumo_n",
+    "name": "出雲北沖海路",
+    "type": "sea_blue",
+    "region": "chugoku",
+    "gx": -54,
+    "gz": -8,
+    "x": -194.4,
+    "z": -28.8,
+    "isSea": true
+  },
+  {
+    "id": "sea_tottori_n",
+    "name": "山陰中央海路",
+    "type": "sea_card",
+    "region": "chugoku",
+    "gx": -38,
+    "gz": -14,
+    "x": -136.8,
+    "z": -50.4,
+    "isSea": true
+  },
+  {
+    "id": "sea_toyooka_n",
+    "name": "但馬北沖海路",
+    "type": "sea_blue",
+    "region": "kansai",
+    "gx": -30,
+    "gz": -14,
+    "x": -108,
+    "z": -50.4,
+    "isSea": true
+  },
+  {
+    "id": "sea_genkai_n",
+    "name": "対馬海峡北航路",
+    "type": "sea_blue",
+    "region": "kyushu",
+    "gx": -68,
+    "gz": -14,
+    "x": -244.8,
+    "z": -50.4,
+    "isSea": true
+  },
+  {
+    "id": "tsushima_port",
+    "name": "対馬厳原港",
+    "type": "port",
+    "region": "kyushu",
+    "gx": -68,
+    "gz": 6,
+    "x": -244.8,
+    "z": 21.6,
+    "isSea": true,
+    "isPort": true
+  },
+  {
+    "id": "sea_karatsu_n",
+    "name": "玄界灘南航路",
+    "type": "sea_red",
+    "region": "kyushu",
+    "gx": -68,
+    "gz": 10,
+    "x": -244.8,
+    "z": 36,
+    "isSea": true
+  },
+  {
+    "id": "sea_kujukuri",
+    "name": "九十九里海路",
+    "type": "sea_blue",
+    "region": "kanto",
+    "gx": 36,
+    "gz": 10,
+    "x": 129.6,
+    "z": 36,
+    "isSea": true
+  },
+  {
+    "id": "sea_boso_se",
+    "name": "犬吠房総海路",
+    "type": "sea_card",
+    "region": "kanto",
+    "gx": 36,
+    "gz": 14,
+    "x": 129.6,
+    "z": 50.4,
+    "isSea": true
+  },
+  {
+    "id": "sea_sotobo",
+    "name": "外房南沖海路",
+    "type": "sea_red",
+    "region": "kanto",
+    "gx": 30,
+    "gz": 14,
+    "x": 108,
+    "z": 50.4,
+    "isSea": true
+  },
+  {
+    "id": "sea_tosa_n",
+    "name": "土佐湾沖海路",
+    "type": "sea_blue",
+    "region": "shikoku",
+    "gx": -38,
+    "gz": 24,
+    "x": -136.8,
+    "z": 86.4,
+    "isSea": true
+  },
+  {
+    "id": "sea_tosa_s",
+    "name": "太平洋南海路",
+    "type": "sea_card",
+    "region": "shikoku",
+    "gx": -38,
+    "gz": 28,
+    "x": -136.8,
+    "z": 100.8,
+    "isSea": true
+  },
+  {
+    "id": "sea_hyuga_e",
+    "name": "日向灘東海路",
+    "type": "sea_red",
+    "region": "kyushu",
+    "gx": -44,
+    "gz": 28,
+    "x": -158.4,
+    "z": 100.8,
+    "isSea": true
+  },
+  {
+    "id": "sea_hyuga_w",
+    "name": "日向灘西海路",
+    "type": "sea_blue",
+    "region": "kyushu",
+    "gx": -48,
+    "gz": 28,
+    "x": -172.8,
+    "z": 100.8,
+    "isSea": true
+  },
+  {
+    "id": "sea_nichinan_port",
+    "name": "日南油津港",
+    "type": "port",
+    "region": "kyushu",
+    "gx": -48,
+    "gz": 32,
+    "x": -172.8,
+    "z": 115.2,
+    "isSea": true,
+    "isPort": true
+  },
+  {
+    "id": "galaxy_1",
+    "name": "銀河入口駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": -22,
+    "gz": -78,
+    "x": -79.2,
+    "z": -280.8
+  },
+  {
+    "id": "galaxy_2",
+    "name": "アンドロメダ駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": -16,
+    "gz": -78,
+    "x": -57.6,
+    "z": -280.8
+  },
+  {
+    "id": "galaxy_3",
+    "name": "ペガサス駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": -10,
+    "gz": -78,
+    "x": -36,
+    "z": -280.8
+  },
+  {
+    "id": "galaxy_4",
+    "name": "オリオン駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": -4,
+    "gz": -78,
+    "x": -14.4,
+    "z": -280.8
+  },
+  {
+    "id": "galaxy_5",
+    "name": "シリウス駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": 2,
+    "gz": -78,
+    "x": 7.2,
+    "z": -280.8
+  },
+  {
+    "id": "galaxy_6",
+    "name": "プロキオン駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": 8,
+    "gz": -78,
+    "x": 28.8,
+    "z": -280.8
+  },
+  {
+    "id": "galaxy_7",
+    "name": "ベテルギウス駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": 8,
+    "gz": -84,
+    "x": 28.8,
+    "z": -302.4
+  },
+  {
+    "id": "galaxy_8",
+    "name": "プレアデス駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": 8,
+    "gz": -90,
+    "x": 28.8,
+    "z": -324
+  },
+  {
+    "id": "galaxy_9",
+    "name": "こと座ベガ駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": 8,
+    "gz": -96,
+    "x": 28.8,
+    "z": -345.6
+  },
+  {
+    "id": "galaxy_10",
+    "name": "アルタイル駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": 8,
+    "gz": -102,
+    "x": 28.8,
+    "z": -367.2
+  },
+  {
+    "id": "galaxy_11",
+    "name": "はくちょう座駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": 2,
+    "gz": -102,
+    "x": 7.2,
+    "z": -367.2
+  },
+  {
+    "id": "galaxy_12",
+    "name": "天の川中央駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": -4,
+    "gz": -102,
+    "x": -14.4,
+    "z": -367.2
+  },
+  {
+    "id": "galaxy_13",
+    "name": "さそり座駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": -10,
+    "gz": -102,
+    "x": -36,
+    "z": -367.2
+  },
+  {
+    "id": "galaxy_14",
+    "name": "アンタレス駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": -16,
+    "gz": -102,
+    "x": -57.6,
+    "z": -367.2
+  },
+  {
+    "id": "galaxy_15",
+    "name": "いて座星雲駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": -16,
+    "gz": -96,
+    "x": -57.6,
+    "z": -345.6
+  },
+  {
+    "id": "galaxy_16",
+    "name": "カシオペア駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": -16,
+    "gz": -90,
+    "x": -57.6,
+    "z": -324
+  },
+  {
+    "id": "galaxy_17",
+    "name": "木星衛星駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": -16,
+    "gz": -84,
+    "x": -57.6,
+    "z": -302.4
+  },
+  {
+    "id": "galaxy_18",
+    "name": "土星リング駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": -10,
+    "gz": -84,
+    "x": -36,
+    "z": -302.4
+  },
+  {
+    "id": "galaxy_19",
+    "name": "火星キャナル駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": -4,
+    "gz": -84,
+    "x": -14.4,
+    "z": -302.4
+  },
+  {
+    "id": "galaxy_20",
+    "name": "月の都駅",
+    "type": "galaxy_blue",
+    "region": "galaxy",
+    "gx": 2,
+    "gz": -84,
+    "x": 7.2,
+    "z": -302.4
+  },
+  {
+    "id": "galaxy_21",
+    "name": "太陽終着駅",
+    "type": "galaxy_goal",
+    "region": "galaxy",
+    "gx": 2,
+    "gz": -92,
+    "x": 7.2,
+    "z": -331.2
+  },
+  {
+    "id": "bombiras_1",
+    "name": "ボンビラス着陸点",
+    "type": "bombiras_red",
+    "region": "bombiras",
+    "gx": 37,
+    "gz": 57,
+    "x": 133.2,
+    "z": 205.2
+  },
+  {
+    "id": "bombiras_2",
+    "name": "借金地獄谷",
+    "type": "bombiras_red",
+    "region": "bombiras",
+    "gx": 40,
+    "gz": 57,
+    "x": 144,
+    "z": 205.2
+  },
+  {
+    "id": "bombiras_3",
+    "name": "暗黒クレーター",
+    "type": "bombiras_red",
+    "region": "bombiras",
+    "gx": 43,
+    "gz": 57,
+    "x": 154.8,
+    "z": 205.2
+  },
+  {
+    "id": "bombiras_4",
+    "name": "運命の分岐路",
+    "type": "bombiras_red",
+    "region": "bombiras",
+    "gx": 46,
+    "gz": 57,
+    "x": 165.6,
+    "z": 205.2
+  },
+  {
+    "id": "bombiras_a1",
+    "name": "灼熱溶岩道",
+    "type": "bombiras_red",
+    "region": "bombiras",
+    "gx": 46,
+    "gz": 52,
+    "x": 165.6,
+    "z": 187.2
+  },
+  {
+    "id": "bombiras_a2",
+    "name": "赤字マグマ海",
+    "type": "bombiras_red",
+    "region": "bombiras",
+    "gx": 49,
+    "gz": 52,
+    "x": 176.4,
+    "z": 187.2
+  },
+  {
+    "id": "bombiras_a3",
+    "name": "貧乏大火山",
+    "type": "bombiras_red",
+    "region": "bombiras",
+    "gx": 52,
+    "gz": 52,
+    "x": 187.2,
+    "z": 187.2
+  },
+  {
+    "id": "bombiras_a4",
+    "name": "炎の試練門",
+    "type": "bombiras_red",
+    "region": "bombiras",
+    "gx": 55,
+    "gz": 52,
+    "x": 198,
+    "z": 187.2
+  },
+  {
+    "id": "bombiras_door_0",
+    "name": "運命の扉A",
+    "type": "bombiras_escape",
+    "region": "bombiras",
+    "gx": 57,
+    "gz": 52,
+    "x": 205.2,
+    "z": 187.2
+  },
+  {
+    "id": "bombiras_b1",
+    "name": "絶望の荒野",
+    "type": "bombiras_red",
+    "region": "bombiras",
+    "gx": 49,
+    "gz": 57,
+    "x": 176.4,
+    "z": 205.2
+  },
+  {
+    "id": "bombiras_b2",
+    "name": "借金地獄橋",
+    "type": "bombiras_red",
+    "region": "bombiras",
+    "gx": 51,
+    "gz": 57,
+    "x": 183.6,
+    "z": 205.2
+  },
+  {
+    "id": "bombiras_b3",
+    "name": "嵐の魔境",
+    "type": "bombiras_red",
+    "region": "bombiras",
+    "gx": 53,
+    "gz": 57,
+    "x": 190.8,
+    "z": 205.2
+  },
+  {
+    "id": "bombiras_b4",
+    "name": "虚無の回廊",
+    "type": "bombiras_red",
+    "region": "bombiras",
+    "gx": 55,
+    "gz": 57,
+    "x": 198,
+    "z": 205.2
+  },
+  {
+    "id": "bombiras_door_1",
+    "name": "運命の扉B",
+    "type": "bombiras_escape",
+    "region": "bombiras",
+    "gx": 57,
+    "gz": 57,
+    "x": 205.2,
+    "z": 205.2
+  },
+  {
+    "id": "bombiras_c1",
+    "name": "極寒氷河道",
+    "type": "bombiras_red",
+    "region": "bombiras",
+    "gx": 46,
+    "gz": 62,
+    "x": 165.6,
+    "z": 223.2
+  },
+  {
+    "id": "bombiras_c2",
+    "name": "氷結クレバス",
+    "type": "bombiras_red",
+    "region": "bombiras",
+    "gx": 49,
+    "gz": 62,
+    "x": 176.4,
+    "z": 223.2
+  },
+  {
+    "id": "bombiras_c3",
+    "name": "涙の氷壁",
+    "type": "bombiras_red",
+    "region": "bombiras",
+    "gx": 52,
+    "gz": 62,
+    "x": 187.2,
+    "z": 223.2
+  },
+  {
+    "id": "bombiras_c4",
+    "name": "氷の試練門",
+    "type": "bombiras_red",
+    "region": "bombiras",
+    "gx": 55,
+    "gz": 62,
+    "x": 198,
+    "z": 223.2
+  },
+  {
+    "id": "bombiras_door_2",
+    "name": "運命の扉C",
+    "type": "bombiras_escape",
+    "region": "bombiras",
+    "gx": 57,
+    "gz": 62,
+    "x": 205.2,
+    "z": 223.2
   }
 ];
 
@@ -15025,18 +17064,8 @@
     "kind": "sea"
   },
   {
-    "a": "uwajima",
-    "b": "beppu",
-    "kind": "sea"
-  },
-  {
     "a": "nagasaki",
     "b": "amakusa",
-    "kind": "sea"
-  },
-  {
-    "a": "amakusa",
-    "b": "koshiki",
     "kind": "sea"
   },
   {
@@ -15050,11 +17079,6 @@
     "kind": "sea"
   },
   {
-    "a": "amami",
-    "b": "yoron",
-    "kind": "sea"
-  },
-  {
     "a": "yoron",
     "b": "nago",
     "kind": "sea"
@@ -15062,11 +17086,6 @@
   {
     "a": "naha_airport",
     "b": "kumejima",
-    "kind": "sea"
-  },
-  {
-    "a": "kumejima",
-    "b": "miyako_okinawa",
     "kind": "sea"
   },
   {
@@ -15495,6 +17514,411 @@
     "kind": "air"
   },
   {
+    "a": "funabashi",
+    "b": "daiba",
+    "kind": "rail"
+  },
+  {
+    "a": "railway_ministry",
+    "b": "marunouchi",
+    "kind": "rail"
+  },
+  {
+    "a": "marunouchi",
+    "b": "ginza",
+    "kind": "rail"
+  },
+  {
+    "a": "rail_fill_1",
+    "b": "omotesando",
+    "kind": "rail"
+  },
+  {
+    "a": "omotesando",
+    "b": "yoyogi",
+    "kind": "rail"
+  },
+  {
+    "a": "akihabara",
+    "b": "asakusabashi",
+    "kind": "rail"
+  },
+  {
+    "a": "asakusabashi",
+    "b": "ryogoku",
+    "kind": "rail"
+  },
+  {
+    "a": "ryogoku",
+    "b": "nihonbashi",
+    "kind": "rail"
+  },
+  {
+    "a": "rail_fill_27",
+    "b": "minatomirai",
+    "kind": "rail"
+  },
+  {
+    "a": "minatomirai",
+    "b": "rail_fill_32",
+    "kind": "rail"
+  },
+  {
+    "a": "suita",
+    "b": "takatsuki",
+    "kind": "rail"
+  },
+  {
+    "a": "takatsuki",
+    "b": "kadoma",
+    "kind": "rail"
+  },
+  {
+    "a": "takatsuki",
+    "b": "rail_fill_73",
+    "kind": "rail"
+  },
+  {
+    "a": "kadoma",
+    "b": "sakai",
+    "kind": "rail"
+  },
+  {
+    "a": "kusatsu_shiga",
+    "b": "seta",
+    "kind": "rail"
+  },
+  {
+    "a": "seta",
+    "b": "extra_otsu_uji",
+    "kind": "rail"
+  },
+  {
+    "a": "seta",
+    "b": "koka",
+    "kind": "rail"
+  },
+  {
+    "a": "ichinomiya",
+    "b": "sakae_ng",
+    "kind": "rail"
+  },
+  {
+    "a": "sakae_ng",
+    "b": "rail_fill_66",
+    "kind": "rail"
+  },
+  {
+    "a": "rail_fill_66",
+    "b": "kanayama",
+    "kind": "rail"
+  },
+  {
+    "a": "kanayama",
+    "b": "tokoname",
+    "kind": "rail"
+  },
+  {
+    "a": "munakata",
+    "b": "hakata_nakasu",
+    "kind": "rail"
+  },
+  {
+    "a": "hakata_nakasu",
+    "b": "rail_fill_150",
+    "kind": "rail"
+  },
+  {
+    "a": "teine",
+    "b": "susukino",
+    "kind": "rail"
+  },
+  {
+    "a": "susukino",
+    "b": "iwamizawa",
+    "kind": "rail"
+  },
+  {
+    "a": "furukawa",
+    "b": "rifu_sendai",
+    "kind": "rail"
+  },
+  {
+    "a": "rifu_sendai",
+    "b": "shiogama",
+    "kind": "rail"
+  },
+  {
+    "a": "rifu_sendai",
+    "b": "matsushima",
+    "kind": "rail"
+  },
+  {
+    "a": "takara_chugoku",
+    "b": "hondori",
+    "kind": "rail"
+  },
+  {
+    "a": "hondori",
+    "b": "rail_fill_99",
+    "kind": "rail"
+  },
+  {
+    "a": "arima",
+    "b": "sannomiya",
+    "kind": "rail"
+  },
+  {
+    "a": "sannomiya",
+    "b": "rail_fill_81",
+    "kind": "rail"
+  },
+  {
+    "a": "sannomiya",
+    "b": "arashiyama",
+    "kind": "rail"
+  },
+  {
+    "a": "uwajima",
+    "b": "sea_bungo",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_bungo",
+    "b": "beppu",
+    "kind": "sea"
+  },
+  {
+    "a": "amakusa",
+    "b": "sea_amakusa_s",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_amakusa_s",
+    "b": "koshiki",
+    "kind": "sea"
+  },
+  {
+    "a": "amami",
+    "b": "sea_amami_s",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_amami_s",
+    "b": "yoron",
+    "kind": "sea"
+  },
+  {
+    "a": "kumejima",
+    "b": "sea_kume_s",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_kume_s",
+    "b": "miyako_okinawa",
+    "kind": "sea"
+  },
+  {
+    "a": "niigata",
+    "b": "sea_niigata_e",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_niigata_e",
+    "b": "sea_sado_e",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_sado_e",
+    "b": "sado",
+    "kind": "sea"
+  },
+  {
+    "a": "sado",
+    "b": "sea_sado_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_sado_n",
+    "b": "sea_japan_mid",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_japan_mid",
+    "b": "sea_akita_w",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_akita_w",
+    "b": "sea_akita_c",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_akita_c",
+    "b": "sea_akita_bay",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_akita_bay",
+    "b": "oga",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_akita_w",
+    "b": "sea_tsugaru_w",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_tsugaru_w",
+    "b": "sea_okushiri_w",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_okushiri_w",
+    "b": "okushiri_port",
+    "kind": "sea"
+  },
+  {
+    "a": "okushiri_port",
+    "b": "shakotan",
+    "kind": "sea"
+  },
+  {
+    "a": "okushiri_port",
+    "b": "sea_rumoi_w",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_rumoi_w",
+    "b": "sea_soya_w",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_soya_w",
+    "b": "rishiri_port",
+    "kind": "sea"
+  },
+  {
+    "a": "rishiri_port",
+    "b": "wakkanai",
+    "kind": "sea"
+  },
+  {
+    "a": "wajima",
+    "b": "sea_noto_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_noto_n",
+    "b": "sea_wakasa_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_wakasa_n",
+    "b": "sea_sanin_w",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_sanin_w",
+    "b": "oki_port",
+    "kind": "sea"
+  },
+  {
+    "a": "oki_port",
+    "b": "sea_izumo_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_izumo_n",
+    "b": "izumo",
+    "kind": "sea"
+  },
+  {
+    "a": "oki_port",
+    "b": "sea_tottori_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_tottori_n",
+    "b": "sea_toyooka_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_toyooka_n",
+    "b": "toyooka",
+    "kind": "sea"
+  },
+  {
+    "a": "oki_port",
+    "b": "sea_genkai_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_genkai_n",
+    "b": "tsushima_port",
+    "kind": "sea"
+  },
+  {
+    "a": "tsushima_port",
+    "b": "sea_karatsu_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_karatsu_n",
+    "b": "karatsu",
+    "kind": "sea"
+  },
+  {
+    "a": "choshi",
+    "b": "sea_kujukuri",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_kujukuri",
+    "b": "sea_boso_se",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_boso_se",
+    "b": "sea_sotobo",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_sotobo",
+    "b": "tateyama",
+    "kind": "sea"
+  },
+  {
+    "a": "kochi",
+    "b": "sea_tosa_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_tosa_n",
+    "b": "sea_tosa_s",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_tosa_s",
+    "b": "sea_hyuga_e",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_hyuga_e",
+    "b": "sea_hyuga_w",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_hyuga_w",
+    "b": "sea_nichinan_port",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_nichinan_port",
+    "b": "nichinan",
+    "kind": "sea"
+  },
+  {
     "a": "galaxy_1",
     "b": "galaxy_2",
     "kind": "rail"
@@ -15611,37 +18035,77 @@
   },
   {
     "a": "bombiras_4",
-    "b": "bombiras_5",
+    "b": "bombiras_a1",
     "kind": "rail"
   },
   {
-    "a": "bombiras_5",
-    "b": "bombiras_6",
+    "a": "bombiras_a1",
+    "b": "bombiras_a2",
     "kind": "rail"
   },
   {
-    "a": "bombiras_6",
-    "b": "bombiras_7",
+    "a": "bombiras_a2",
+    "b": "bombiras_a3",
     "kind": "rail"
   },
   {
-    "a": "bombiras_7",
-    "b": "bombiras_8",
+    "a": "bombiras_a3",
+    "b": "bombiras_a4",
     "kind": "rail"
   },
   {
-    "a": "bombiras_8",
-    "b": "bombiras_9",
+    "a": "bombiras_a4",
+    "b": "bombiras_door_0",
     "kind": "rail"
   },
   {
-    "a": "bombiras_9",
-    "b": "bombiras_10",
+    "a": "bombiras_4",
+    "b": "bombiras_b1",
     "kind": "rail"
   },
   {
-    "a": "bombiras_10",
-    "b": "bombiras_1",
+    "a": "bombiras_b1",
+    "b": "bombiras_b2",
+    "kind": "rail"
+  },
+  {
+    "a": "bombiras_b2",
+    "b": "bombiras_b3",
+    "kind": "rail"
+  },
+  {
+    "a": "bombiras_b3",
+    "b": "bombiras_b4",
+    "kind": "rail"
+  },
+  {
+    "a": "bombiras_b4",
+    "b": "bombiras_door_1",
+    "kind": "rail"
+  },
+  {
+    "a": "bombiras_4",
+    "b": "bombiras_c1",
+    "kind": "rail"
+  },
+  {
+    "a": "bombiras_c1",
+    "b": "bombiras_c2",
+    "kind": "rail"
+  },
+  {
+    "a": "bombiras_c2",
+    "b": "bombiras_c3",
+    "kind": "rail"
+  },
+  {
+    "a": "bombiras_c3",
+    "b": "bombiras_c4",
+    "kind": "rail"
+  },
+  {
+    "a": "bombiras_c4",
+    "b": "bombiras_door_2",
     "kind": "rail"
   }
 ];
@@ -15669,7 +18133,7 @@
     "type": "tokyo_dome",
     "x": 61.92,
     "z": -6.48,
-    "scale": 1.0
+    "scale": 1
   },
   {
     "id": "lm_stadium",
@@ -15685,7 +18149,7 @@
     "type": "kaminarimon",
     "x": 83.52,
     "z": -20.88,
-    "scale": 1.0
+    "scale": 1
   },
   {
     "id": "lm_ueno_panda",
@@ -15693,7 +18157,7 @@
     "type": "ueno_panda",
     "x": 65.52,
     "z": -20.88,
-    "scale": 1.0
+    "scale": 1
   },
   {
     "id": "lm_fuji",
@@ -15709,7 +18173,7 @@
     "type": "kofu_grapes",
     "x": -15.12,
     "z": 22.32,
-    "scale": 1.0
+    "scale": 1
   },
   {
     "id": "lm_matsumoto_castle",
@@ -15717,14 +18181,14 @@
     "type": "matsumoto_castle",
     "x": -28.8,
     "z": -7.2,
-    "scale": 1.0
+    "scale": 1
   },
   {
     "id": "lm_osaka_castle",
     "name": "大阪城",
     "type": "osaka_castle",
-    "x": -87.12,
-    "z": 22.32,
+    "x": -88.12,
+    "z": 24.05,
     "scale": 1.15
   },
   {
@@ -15732,7 +18196,7 @@
     "name": "熊本城",
     "type": "kumamoto_castle",
     "x": -223.92,
-    "z": 81.0,
+    "z": 81,
     "scale": 1.1
   },
   {
@@ -15747,7 +18211,7 @@
     "id": "lm_cherry_hirosaki",
     "name": "弘前さくら名所",
     "type": "cherry_trees",
-    "x": 79.92,
+    "x": 81.12,
     "z": -131.4,
     "scale": 1.1
   },
@@ -15757,7 +18221,7 @@
     "type": "cherry_trees",
     "x": -72.72,
     "z": 66.6,
-    "scale": 1.0
+    "scale": 1
   },
   {
     "id": "lm_onsen_monkey",
@@ -15765,7 +18229,7 @@
     "type": "onsen_monkey",
     "x": -14.4,
     "z": -43.2,
-    "scale": 1.0
+    "scale": 1
   },
   {
     "id": "lm_shisa",
@@ -15780,7 +18244,7 @@
     "name": "東京タワー",
     "type": "tokyo_tower",
     "x": 63.36,
-    "z": 22.32,
+    "z": 23.52,
     "scale": 1.15
   },
   {
@@ -15795,17 +18259,17 @@
     "id": "lm_kamakura_daibutsu",
     "name": "鎌倉大仏",
     "type": "kamakura_buddha",
-    "x": 57.6,
+    "x": 58.8,
     "z": 45.36,
-    "scale": 1.0
+    "scale": 1
   },
   {
     "id": "lm_hakone_torii",
     "name": "箱根大鳥居",
     "type": "hakone_torii",
-    "x": 22.32,
+    "x": 23.52,
     "z": 34.2,
-    "scale": 1.0
+    "scale": 1
   },
   {
     "id": "lm_nikko_shrine",
@@ -15821,23 +18285,23 @@
     "type": "mito_plum",
     "x": 97.92,
     "z": -34.2,
-    "scale": 1.0
+    "scale": 1
   },
   {
     "id": "lm_nagoya_castle",
     "name": "名古屋城",
     "type": "nagoya_castle",
-    "x": -43.92,
-    "z": 22.32,
+    "x": -44.92,
+    "z": 24.05,
     "scale": 1.1
   },
   {
     "id": "lm_ise_shrine",
     "name": "伊勢神宮",
     "type": "ise_shrine",
-    "x": -72.0,
-    "z": 77.4,
-    "scale": 1.0
+    "x": -73.04,
+    "z": 76.8,
+    "scale": 1
   },
   {
     "id": "lm_shirakawago",
@@ -15845,7 +18309,7 @@
     "type": "shirakawago_houses",
     "x": -29.52,
     "z": -29.52,
-    "scale": 1.0
+    "scale": 1
   },
   {
     "id": "lm_kanazawa_garden",
@@ -15853,7 +18317,7 @@
     "type": "kanazawa_garden",
     "x": -43.92,
     "z": -43.2,
-    "scale": 1.0
+    "scale": 1
   },
   {
     "id": "lm_sado_mine",
@@ -15861,7 +18325,7 @@
     "type": "sado_mine",
     "x": -11.52,
     "z": -76.32,
-    "scale": 1.0
+    "scale": 1
   },
   {
     "id": "lm_kyoto_pagoda",
@@ -15915,7 +18379,7 @@
     "id": "lm_seto_bridge",
     "name": "瀬戸大橋",
     "type": "seto_bridge",
-    "x": -136.08,
+    "x": -134.88,
     "z": 34.56,
     "scale": 1.1
   },
@@ -15925,7 +18389,7 @@
     "type": "dogo_onsen",
     "x": -169.92,
     "z": 65.52,
-    "scale": 1.0
+    "scale": 1
   },
   {
     "id": "lm_ryoma_statue",
@@ -15933,7 +18397,7 @@
     "type": "katsurahama_statue",
     "x": -126.72,
     "z": 80.64,
-    "scale": 1.0
+    "scale": 1
   },
   {
     "id": "lm_fukuoka_tower",
@@ -15948,7 +18412,7 @@
     "name": "ハウステンボス風車",
     "type": "nagasaki_windmill",
     "x": -250.2,
-    "z": 81.0,
+    "z": 81,
     "scale": 1.1
   },
   {
@@ -15956,7 +18420,7 @@
     "name": "別府地獄温泉",
     "type": "beppu_onsen",
     "x": -197.28,
-    "z": 81.0,
+    "z": 81,
     "scale": 1.05
   },
   {
@@ -15972,16 +18436,16 @@
     "name": "首里城",
     "type": "shuri_castle",
     "x": -225.72,
-    "z": 171.0,
+    "z": 171,
     "scale": 1.05
   },
   {
     "id": "lm_sendai_statue",
     "name": "伊達政宗騎馬像",
     "type": "sendai_statue",
-    "x": 81.0,
+    "x": 81,
     "z": -77.4,
-    "scale": 1.0
+    "scale": 1
   },
   {
     "id": "lm_matsushima_isles",
@@ -15989,13 +18453,13 @@
     "type": "matsushima_islands",
     "x": 108.72,
     "z": -88.2,
-    "scale": 1.0
+    "scale": 1
   },
   {
     "id": "lm_aomori_nebuta",
     "name": "青森ねぶた",
     "type": "aomori_nebuta",
-    "x": 81.0,
+    "x": 81,
     "z": -142.2,
     "scale": 1.05
   },
@@ -16012,8 +18476,8 @@
     "name": "旭山動物園",
     "type": "asahiyama_penguin",
     "x": 140.4,
-    "z": -207.0,
-    "scale": 1.0
+    "z": -207,
+    "scale": 1
   },
   {
     "id": "lm_kushiro_crane",
@@ -16021,7 +18485,7 @@
     "type": "kushiro_crane",
     "x": 184.32,
     "z": -184.32,
-    "scale": 1.0
+    "scale": 1
   },
   {
     "id": "lm_drift_ice",
@@ -16108,11 +18572,11 @@
         -230.88
       ],
       [
-        183.0,
+        183,
         -230.62
       ],
       [
-        189.0,
+        189,
         -230.38
       ],
       [
@@ -16125,11 +18589,11 @@
       ],
       [
         205.12,
-        -227.0
+        -227
       ],
       [
         209.88,
-        -225.0
+        -225
       ],
       [
         213.69,
@@ -16204,11 +18668,11 @@
         -181.56
       ],
       [
-        193.0,
+        193,
         -181.38
       ],
       [
-        187.0,
+        187,
         -181.62
       ],
       [
@@ -16228,11 +18692,11 @@
         -176.38
       ],
       [
-        166.0,
+        166,
         -174.94
       ],
       [
-        163.0,
+        163,
         -174.31
       ],
       [
@@ -16260,7 +18724,7 @@
         -168.25
       ],
       [
-        141.0,
+        141,
         -165.62
       ],
       [
@@ -16269,11 +18733,11 @@
       ],
       [
         134.12,
-        -163.0
+        -163
       ],
       [
         130.88,
-        -163.0
+        -163
       ],
       [
         127.81,
@@ -16301,11 +18765,11 @@
       ],
       [
         111.5,
-        -161.0
+        -161
       ],
       [
         108.5,
-        -161.0
+        -161
       ],
       [
         105.62,
@@ -16380,12 +18844,12 @@
         -193.94
       ],
       [
-        68.0,
-        -198.0
+        68,
+        -198
       ],
       [
-        68.0,
-        -202.0
+        68,
+        -202
       ],
       [
         68.69,
@@ -16404,7 +18868,7 @@
         -212.38
       ],
       [
-        77.0,
+        77,
         -214.56
       ],
       [
@@ -16536,11 +19000,11 @@
       ],
       [
         122.25,
-        -98.0
+        -98
       ],
       [
         121.75,
-        -94.0
+        -94
       ],
       [
         120.5,
@@ -16567,11 +19031,11 @@
         -78.25
       ],
       [
-        107.0,
+        107,
         -74.62
       ],
       [
-        107.0,
+        107,
         -70.38
       ],
       [
@@ -16595,32 +19059,32 @@
         -48.38
       ],
       [
-        110.0,
+        110,
         -44.12
       ],
       [
         112.12,
-        -40.0
+        -40
       ],
       [
         114.88,
-        -36.0
+        -36
       ],
       [
         117.31,
-        -32.0
+        -32
       ],
       [
         119.44,
-        -28.0
+        -28
       ],
       [
         121.25,
-        -24.0
+        -24
       ],
       [
         122.75,
-        -20.0
+        -20
       ],
       [
         124.81,
@@ -16647,11 +19111,11 @@
         8.88
       ],
       [
-        140.0,
+        140,
         12.5
       ],
       [
-        140.0,
+        140,
         15.5
       ],
       [
@@ -16671,7 +19135,7 @@
         23.75
       ],
       [
-        121.0,
+        121,
         25.88
       ],
       [
@@ -16680,11 +19144,11 @@
       ],
       [
         115.12,
-        32.0
+        32
       ],
       [
         113.88,
-        36.0
+        36
       ],
       [
         112.31,
@@ -16703,11 +19167,11 @@
         51.38
       ],
       [
-        103.0,
+        103,
         54.12
       ],
       [
-        100.0,
+        100,
         55.88
       ],
       [
@@ -16760,11 +19224,11 @@
       ],
       [
         82.88,
-        17.0
+        17
       ],
       [
         80.12,
-        17.0
+        17
       ],
       [
         78.75,
@@ -16788,7 +19252,7 @@
       ],
       [
         86.12,
-        29.0
+        29
       ],
       [
         86.62,
@@ -16824,11 +19288,11 @@
       ],
       [
         73.25,
-        46.0
+        46
       ],
       [
         70.75,
-        46.0
+        46
       ],
       [
         68.12,
@@ -16864,7 +19328,7 @@
       ],
       [
         43.19,
-        48.0
+        48
       ],
       [
         39.06,
@@ -16904,11 +19368,11 @@
       ],
       [
         11.88,
-        68.0
+        68
       ],
       [
         7.12,
-        68.0
+        68
       ],
       [
         3.44,
@@ -16928,11 +19392,11 @@
       ],
       [
         -2.31,
-        60.0
+        60
       ],
       [
         -3.94,
-        59.0
+        59
       ],
       [
         -6.12,
@@ -16984,27 +19448,27 @@
       ],
       [
         -47.88,
-        50.0
+        50
       ],
       [
         -51.12,
-        50.0
+        50
       ],
       [
         -53.31,
-        49.0
+        49
       ],
       [
         -54.44,
-        47.0
+        47
       ],
       [
         -54.5,
-        44.0
+        44
       ],
       [
         -53.5,
-        40.0
+        40
       ],
       [
         -53.25,
@@ -17015,11 +19479,11 @@
         36.88
       ],
       [
-        -55.0,
+        -55,
         37.75
       ],
       [
-        -57.0,
+        -57,
         40.25
       ],
       [
@@ -17048,11 +19512,11 @@
       ],
       [
         -58.62,
-        74.0
+        74
       ],
       [
         -58.38,
-        80.0
+        80
       ],
       [
         -59.31,
@@ -17064,27 +19528,27 @@
       ],
       [
         -64.75,
-        89.0
+        89
       ],
       [
         -69.25,
-        89.0
+        89
       ],
       [
         -74.06,
-        89.0
+        89
       ],
       [
         -79.19,
-        89.0
+        89
       ],
       [
         -84.62,
-        89.0
+        89
       ],
       [
         -90.38,
-        89.0
+        89
       ],
       [
         -94.81,
@@ -17119,7 +19583,7 @@
         54.88
       ],
       [
-        -100.0,
+        -100,
         50.25
       ],
       [
@@ -17140,7 +19604,7 @@
       ],
       [
         -97.56,
-        35.0
+        35
       ],
       [
         -97.75,
@@ -17156,7 +19620,7 @@
       ],
       [
         -98.69,
-        30.0
+        30
       ],
       [
         -98.62,
@@ -17240,18 +19704,18 @@
       ],
       [
         -146.62,
-        23.0
+        23
       ],
       [
         -150.38,
-        23.0
+        23
       ],
       [
         -153.5,
         23.75
       ],
       [
-        -156.0,
+        -156,
         25.25
       ],
       [
@@ -17271,12 +19735,12 @@
         34.25
       ],
       [
-        -164.0,
-        35.0
+        -164,
+        35
       ],
       [
-        -166.0,
-        35.0
+        -166,
+        35
       ],
       [
         -167.62,
@@ -17304,27 +19768,27 @@
       ],
       [
         -176.62,
-        49.0
+        49
       ],
       [
         -180.38,
-        49.0
+        49
       ],
       [
         -184.56,
-        49.0
+        49
       ],
       [
         -189.19,
-        49.0
+        49
       ],
       [
         -194.25,
-        49.0
+        49
       ],
       [
         -199.75,
-        49.0
+        49
       ],
       [
         -204.81,
@@ -17360,11 +19824,11 @@
       ],
       [
         -221.56,
-        35.0
+        35
       ],
       [
         -220.19,
-        31.0
+        31
       ],
       [
         -218.25,
@@ -17384,11 +19848,11 @@
       ],
       [
         -207.12,
-        8.0
+        8
       ],
       [
         -203.88,
-        4.0
+        4
       ],
       [
         -201.31,
@@ -17407,20 +19871,20 @@
         -13.88
       ],
       [
-        -196.0,
+        -196,
         -17.44
       ],
       [
-        -193.0,
+        -193,
         -19.81
       ],
       [
         -188.75,
-        -21.0
+        -21
       ],
       [
         -183.25,
-        -21.0
+        -21
       ],
       [
         -178.56,
@@ -17448,11 +19912,11 @@
       ],
       [
         -162.25,
-        -32.0
+        -32
       ],
       [
         -159.75,
-        -32.0
+        -32
       ],
       [
         -157.62,
@@ -17480,43 +19944,43 @@
       ],
       [
         -144.12,
-        -21.0
+        -21
       ],
       [
         -138.88,
-        -21.0
+        -21
       ],
       [
         -134.12,
-        -21.0
+        -21
       ],
       [
         -129.88,
-        -21.0
+        -21
       ],
       [
         -126.12,
-        -21.0
+        -21
       ],
       [
         -122.88,
-        -21.0
+        -21
       ],
       [
         -119.12,
-        -21.0
+        -21
       ],
       [
         -114.88,
-        -21.0
+        -21
       ],
       [
         -110.12,
-        -21.0
+        -21
       ],
       [
         -104.88,
-        -21.0
+        -21
       ],
       [
         -99.88,
@@ -17591,11 +20055,11 @@
         -55.44
       ],
       [
-        -57.0,
+        -57,
         -61.12
       ],
       [
-        -57.0,
+        -57,
         -67.88
       ],
       [
@@ -17624,27 +20088,27 @@
       ],
       [
         -44.75,
-        -78.0
+        -78
       ],
       [
         -43.25,
-        -74.0
+        -74
       ],
       [
         -40.5,
-        -71.0
+        -71
       ],
       [
         -36.5,
-        -69.0
+        -69
       ],
       [
         -31.25,
-        -68.0
+        -68
       ],
       [
         -24.75,
-        -68.0
+        -68
       ],
       [
         -17.94,
@@ -17672,11 +20136,11 @@
       ],
       [
         19.75,
-        -72.0
+        -72
       ],
       [
         22.25,
-        -74.0
+        -74
       ],
       [
         24.12,
@@ -17687,11 +20151,11 @@
         -80.62
       ],
       [
-        26.0,
+        26,
         -85.25
       ],
       [
-        26.0,
+        26,
         -90.75
       ],
       [
@@ -17720,11 +20184,11 @@
       ],
       [
         38.75,
-        -107.0
+        -107
       ],
       [
         39.25,
-        -109.0
+        -109
       ],
       [
         38.94,
@@ -17799,11 +20263,11 @@
         -141.25
       ],
       [
-        47.0,
+        47,
         -142.75
       ],
       [
-        51.0,
+        51,
         -143.25
       ],
       [
@@ -17839,7 +20303,7 @@
         -149.75
       ],
       [
-        90.0,
+        90,
         -147.69
       ],
       [
@@ -17856,7 +20320,7 @@
       ],
       [
         95.19,
-        -144.0
+        -144
       ],
       [
         96.06,
@@ -17872,7 +20336,7 @@
       ],
       [
         97.5,
-        -149.0
+        -149
       ],
       [
         97.5,
@@ -17887,11 +20351,11 @@
         -153.12
       ],
       [
-        98.0,
-        -154.0
+        98,
+        -154
       ],
       [
-        101.0,
+        101,
         -154.5
       ]
     ]
@@ -17987,11 +20451,11 @@
       ],
       [
         -157.75,
-        82.0
+        82
       ],
       [
         -162.25,
-        82.0
+        82
       ],
       [
         -166.5,
@@ -18011,18 +20475,18 @@
       ],
       [
         -180.38,
-        80.0
+        80
       ],
       [
         -182.12,
         77.5
       ],
       [
-        -183.0,
+        -183,
         73.88
       ],
       [
-        -183.0,
+        -183,
         69.12
       ],
       [
@@ -18051,11 +20515,11 @@
       ],
       [
         -173.25,
-        52.0
+        52
       ],
       [
         -168.75,
-        52.0
+        52
       ],
       [
         -164.44,
@@ -18067,11 +20531,11 @@
       ],
       [
         -156.38,
-        49.0
+        49
       ],
       [
         -152.62,
-        47.0
+        47
       ],
       [
         -148.56,
@@ -18083,27 +20547,27 @@
       ],
       [
         -139.5,
-        44.0
+        44
       ],
       [
         -134.5,
-        44.0
+        44
       ],
       [
         -129.81,
-        44.0
+        44
       ],
       [
         -125.44,
-        44.0
+        44
       ],
       [
         -121.38,
-        44.0
+        44
       ],
       [
         -117.62,
-        44.0
+        44
       ],
       [
         -114.75,
@@ -18120,8 +20584,8 @@
     "name": "九州",
     "region": "kyushu",
     "x": -219.5,
-    "z": 86.0,
-    "w": 85.0,
+    "z": 86,
+    "w": 85,
     "d": 97.24,
     "points": [
       [
@@ -18173,11 +20637,11 @@
         68.12
       ],
       [
-        -195.0,
+        -195,
         71.12
       ],
       [
-        -195.0,
+        -195,
         73.88
       ],
       [
@@ -18205,20 +20669,20 @@
         85.5
       ],
       [
-        -177.0,
+        -177,
         87.75
       ],
       [
-        -177.0,
+        -177,
         90.25
       ],
       [
         -177.44,
-        93.0
+        93
       ],
       [
         -178.31,
-        96.0
+        96
       ],
       [
         -179.62,
@@ -18253,11 +20717,11 @@
         121.88
       ],
       [
-        -180.0,
+        -180,
         123.5
       ],
       [
-        -182.0,
+        -182,
         124.5
       ],
       [
@@ -18270,11 +20734,11 @@
       ],
       [
         -192.5,
-        126.0
+        126
       ],
       [
         -197.5,
-        126.0
+        126
       ],
       [
         -201.31,
@@ -18306,10 +20770,10 @@
       ],
       [
         -210.6,
-        114.0
+        114
       ],
       [
-        -212.0,
+        -212,
         116.1
       ],
       [
@@ -18322,7 +20786,7 @@
       ],
       [
         -212.4,
-        127.0
+        127
       ],
       [
         -212.6,
@@ -18341,11 +20805,11 @@
         134.62
       ],
       [
-        -221.0,
+        -221,
         134.12
       ],
       [
-        -224.0,
+        -224,
         132.88
       ],
       [
@@ -18365,11 +20829,11 @@
         120.56
       ],
       [
-        -236.0,
+        -236,
         115.75
       ],
       [
-        -236.0,
+        -236,
         110.25
       ],
       [
@@ -18413,43 +20877,43 @@
         88.31
       ],
       [
-        -262.0,
+        -262,
         84.5
       ],
       [
-        -262.0,
+        -262,
         79.5
       ],
       [
-        -262.0,
+        -262,
         74.44
       ],
       [
-        -262.0,
+        -262,
         69.31
       ],
       [
-        -262.0,
+        -262,
         64.12
       ],
       [
-        -262.0,
+        -262,
         58.88
       ],
       [
-        -261.0,
+        -261,
         54.75
       ],
       [
-        -259.0,
+        -259,
         51.75
       ],
       [
-        -256.0,
+        -256,
         49.88
       ],
       [
-        -252.0,
+        -252,
         49.12
       ],
       [
@@ -18503,18 +20967,54 @@
     "w": 4.6,
     "d": 4.4,
     "points": [
-      [ -205.5, 128.2 ],
-      [ -206.0, 129.1 ],
-      [ -206.8, 129.7 ],
-      [ -207.8, 129.9 ],
-      [ -209.0, 129.5 ],
-      [ -209.8, 128.7 ],
-      [ -210.1, 127.6 ],
-      [ -209.7, 126.4 ],
-      [ -208.9, 125.6 ],
-      [ -207.7, 125.3 ],
-      [ -206.6, 125.7 ],
-      [ -205.8, 126.7 ]
+      [
+        -205.5,
+        128.2
+      ],
+      [
+        -206,
+        129.1
+      ],
+      [
+        -206.8,
+        129.7
+      ],
+      [
+        -207.8,
+        129.9
+      ],
+      [
+        -209,
+        129.5
+      ],
+      [
+        -209.8,
+        128.7
+      ],
+      [
+        -210.1,
+        127.6
+      ],
+      [
+        -209.7,
+        126.4
+      ],
+      [
+        -208.9,
+        125.6
+      ],
+      [
+        -207.7,
+        125.3
+      ],
+      [
+        -206.6,
+        125.7
+      ],
+      [
+        -205.8,
+        126.7
+      ]
     ]
   },
   {
@@ -18522,17 +21022,17 @@
     "name": "佐渡島",
     "region": "chubu",
     "x": -8.43,
-    "z": -72.0,
+    "z": -72,
     "w": 13.37,
-    "d": 16.0,
+    "d": 16,
     "points": [
       [
-        -11.0,
-        -80.0
+        -11,
+        -80
       ],
       [
-        -7.0,
-        -80.0
+        -7,
+        -80
       ],
       [
         -4.12,
@@ -18544,27 +21044,27 @@
       ],
       [
         -1.75,
-        -77.0
+        -77
       ],
       [
         -2.25,
-        -75.0
+        -75
       ],
       [
         -2.5,
-        -73.0
+        -73
       ],
       [
         -2.5,
-        -71.0
+        -71
       ],
       [
         -2.25,
-        -69.0
+        -69
       ],
       [
         -1.75,
-        -67.0
+        -67
       ],
       [
         -2.25,
@@ -18576,11 +21076,11 @@
       ],
       [
         -6.25,
-        -64.0
+        -64
       ],
       [
         -9.75,
-        -64.0
+        -64
       ],
       [
         -12.19,
@@ -18592,27 +21092,27 @@
       ],
       [
         -13.88,
-        -67.0
+        -67
       ],
       [
         -13.12,
-        -69.0
+        -69
       ],
       [
         -12.88,
-        -71.0
+        -71
       ],
       [
         -13.12,
-        -73.0
+        -73
       ],
       [
         -13.88,
-        -75.0
+        -75
       ],
       [
         -15.12,
-        -77.0
+        -77
       ],
       [
         -15.06,
@@ -18630,7 +21130,7 @@
     "region": "kansai",
     "x": -118.78,
     "z": 39.28,
-    "w": 11.0,
+    "w": 11,
     "d": 11.15,
     "points": [
       [
@@ -18711,7 +21211,7 @@
       ],
       [
         -113.28,
-        40.0
+        40
       ]
     ]
   },
@@ -18904,7 +21404,7 @@
     "x": -244.89,
     "z": 107.76,
     "w": 10.29,
-    "d": 11.0,
+    "d": 11,
     "points": [
       [
         -240.07,
@@ -18951,7 +21451,7 @@
         105.91
       ],
       [
-        -248.0,
+        -248,
         104.33
       ],
       [
@@ -19031,7 +21531,7 @@
       ],
       [
         -250.45,
-        87.0
+        87
       ],
       [
         -249.59,
@@ -19051,7 +21551,7 @@
       ],
       [
         -245.13,
-        81.0
+        81
       ],
       [
         -243.51,
@@ -19197,7 +21697,7 @@
       ],
       [
         -215.24,
-        170.0
+        170
       ],
       [
         -216.73,
@@ -19252,7 +21752,7 @@
         162.58
       ],
       [
-        -212.0,
+        -212,
         163.78
       ],
       [
@@ -19267,7 +21767,7 @@
     "region": "okinawa",
     "x": -235.5,
     "z": 173.38,
-    "w": 25.0,
+    "w": 25,
     "d": 41.25,
     "points": [
       [
@@ -19287,27 +21787,27 @@
         157.62
       ],
       [
-        -223.0,
+        -223,
         161.5
       ],
       [
-        -223.0,
+        -223,
         166.5
       ],
       [
-        -223.0,
+        -223,
         171.5
       ],
       [
-        -223.0,
+        -223,
         176.5
       ],
       [
-        -223.0,
+        -223,
         181.5
       ],
       [
-        -223.0,
+        -223,
         186.5
       ],
       [
@@ -19320,11 +21820,11 @@
       ],
       [
         -228.25,
-        194.0
+        194
       ],
       [
         -231.75,
-        194.0
+        194
       ],
       [
         -234.44,
@@ -19364,14 +21864,14 @@
       ],
       [
         -247.38,
-        179.0
+        179
       ],
       [
-        -248.0,
+        -248,
         176.88
       ],
       [
-        -248.0,
+        -248,
         174.12
       ],
       [
@@ -19400,11 +21900,11 @@
       ],
       [
         -237.62,
-        162.0
+        162
       ],
       [
         -237.38,
-        158.0
+        158
       ],
       [
         -236.31,
@@ -19759,7 +22259,7 @@
         119.94
       ],
       [
-        195.0,
+        195,
         118.06
       ],
       [
@@ -20109,7 +22609,7 @@
   var urbanZones = [
   {
     "name": "東京・新宿・品川・上野・浅草",
-    "x": 54.0,
+    "x": 54,
     "z": 0.4,
     "w": 46.8,
     "d": 38.2
@@ -20126,7 +22626,7 @@
     "x": 59.8,
     "z": 39.2,
     "w": 22.4,
-    "d": 10.0
+    "d": 10
   },
   {
     "name": "千葉・船橋・幕張",

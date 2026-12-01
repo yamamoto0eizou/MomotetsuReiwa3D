@@ -175,8 +175,12 @@
     this._charEntranceSeq = 0;
     this._monthSeq = 0;
     this._rouletteState = null;
+    this._goalNewsState = null;
     this._hudCache = {};
+    this._skipVoteCacheKey = '';
     this._moveSpeedKey = null;
+    this._onlineContinueInfo = { available: false, summary: '', onClick: null };
+    this._onlineRejoinInfo = null;
     this._settlementConfirm = null;
     this._gameoverConfirm = null;
     this._setupState = null;
@@ -185,6 +189,7 @@
       playerName: 'ももたろ',
       mode: 'battle3',
       years: 3,
+      startMoney: 1000,
       playerCount: 4,
       isPublic: true,
       recentRooms: [],
@@ -410,6 +415,8 @@
     }
     this.hideMessage();
     this.hideRoulette();
+    if (typeof this.dismissGoalNewsRoulette === 'function') this.dismissGoalNewsRoulette();
+    if (typeof this.hideSkipVoteHud === 'function') this.hideSkipVoteHud();
     this.hideReachablePanel();
     this.hideMonthTransitionBanner();
     this.hideCharEntrance();
@@ -556,6 +563,20 @@
     $('btn-mode-online').onclick = function () {
       if (self._titleHandlers.onSelectOnline) self._titleHandlers.onSelectOnline();
     };
+    var onlineContBtn = $('btn-online-continue');
+    if (onlineContBtn) {
+      onlineContBtn.onclick = function () {
+        if (self._onlineContinueInfo && typeof self._onlineContinueInfo.onClick === 'function') {
+          self._onlineContinueInfo.onClick();
+        } else if (self._titleHandlers.onOnlineContinue) {
+          self._titleHandlers.onOnlineContinue();
+        }
+      };
+      onlineContBtn.classList.toggle('hidden', !(self._onlineContinueInfo && self._onlineContinueInfo.available));
+    }
+    if (self._onlineRejoinInfo) {
+      self.renderOnlineRejoinBanner(self._onlineRejoinInfo, self._onlineRejoinInfo._onRejoin, self._onlineRejoinInfo._onDismiss);
+    }
     $('btn-title-quality').onclick = function () {
       var nextKey = self.toggleQuality();
       var label = Momo.Config.QUALITY_PRESETS[nextKey].label;
@@ -570,6 +591,48 @@
     };
 
     $('title-screen').classList.remove('hidden');
+  };
+
+  UIManager.prototype.setOnlineContinueAvailable = function (available, summaryText, onClick) {
+    this._onlineContinueInfo = {
+      available: !!available,
+      summary: summaryText ? String(summaryText) : '',
+      onClick: typeof onClick === 'function' ? onClick : null
+    };
+    var btn = $('btn-online-continue');
+    if (btn) {
+      btn.classList.toggle('hidden', !available);
+      if (summaryText) btn.title = String(summaryText);
+    }
+    var modalBtn = $('btn-online-continue-modal');
+    if (modalBtn) {
+      modalBtn.classList.toggle('hidden', !available);
+    }
+  };
+
+  UIManager.prototype.renderOnlineRejoinBanner = function (info, onRejoin, onDismiss) {
+    var banner = $('online-rejoin-banner');
+    var textEl = $('online-rejoin-text');
+    var btn = $('btn-online-rejoin');
+    if (!info || !info.passphrase) {
+      this._onlineRejoinInfo = null;
+      if (banner) banner.classList.add('hidden');
+      return;
+    }
+    this._onlineRejoinInfo = Object.assign({}, info, {
+      _onRejoin: typeof onRejoin === 'function' ? onRejoin : (info._onRejoin || null),
+      _onDismiss: typeof onDismiss === 'function' ? onDismiss : (info._onDismiss || null)
+    });
+    if (textEl) {
+      textEl.textContent = '前回の部屋「' + info.passphrase + '」' + (info.playerName ? ('（' + info.playerName + '）') : '') + 'へ再参加できます';
+    }
+    if (btn) {
+      var cb = this._onlineRejoinInfo._onRejoin;
+      btn.onclick = function () {
+        if (typeof cb === 'function') cb(info);
+      };
+    }
+    if (banner) banner.classList.remove('hidden');
   };
 
   UIManager.prototype.openHowToPlayModal = function () {
@@ -607,8 +670,14 @@
     this.activeScreen = 'setup';
 
     var isParty = presetKind === 'party';
-    var defaultNames = ['ももたろ', 'きんたろ', 'うらし', 'かぐや'];
-    var defaultCpus = ['mameoni', 'akaoni', 'gaki', 'enma'];
+    var maxPlayers = (Momo.Config && Momo.Config.MAX_PLAYERS) || 8;
+    var defaultNames = (Momo.Config && Array.isArray(Momo.Config.DEFAULT_PLAYER_NAMES) && Momo.Config.DEFAULT_PLAYER_NAMES.length >= maxPlayers)
+      ? Momo.Config.DEFAULT_PLAYER_NAMES
+      : ['ももたろ', 'きんたろ', 'うらし', 'かぐや', 'きじまる', 'いぬやま', 'さるかわ', 'おとひめ'];
+    var defaultCpus = ['mameoni', 'akaoni', 'gaki', 'enma', 'sakuma', 'mameoni', 'akaoni', 'gaki'];
+
+    var slotIndices = [];
+    for (var si = 0; si < maxPlayers; si++) slotIndices.push(si);
 
     this._setupState = {
       presetKind: presetKind,
@@ -616,13 +685,13 @@
       totalYears: 3,
       playerCount: 4,
       allow100xAlways: false,
-      players: [0, 1, 2, 3].map(function (idx) {
+      players: slotIndices.map(function (idx) {
         var human = idx === 0 || (isParty && idx === 1);
-        var cpuType = defaultCpus[idx] || 'akaoni';
+        var cpuType = defaultCpus[idx % defaultCpus.length] || 'akaoni';
         var cpuDef = Momo.Config.CPU_TYPES_BY_ID[cpuType] || Momo.Config.CPU_TYPES[0];
         return {
           idx: idx,
-          name: human ? defaultNames[idx] : cpuDef.name,
+          name: human ? (defaultNames[idx] || ('社長' + (idx + 1))) : cpuDef.name,
           isHuman: human,
           cpuType: cpuType,
           charId: human ? 'momotaro' : cpuType
@@ -686,8 +755,9 @@
     var countBtns = document.querySelectorAll('.count-pill[data-player-count]');
     for (var cb = 0; cb < countBtns.length; cb++) {
       countBtns[cb].onclick = function (e) {
+        var maxP = (Momo.Config && Momo.Config.MAX_PLAYERS) || 8;
         var cnt = parseInt(e.currentTarget.getAttribute('data-player-count'), 10) || 4;
-        self._setupState.playerCount = Math.max(2, Math.min(4, cnt));
+        self._setupState.playerCount = Math.max(2, Math.min(maxP, cnt));
         self._renderSetupControls();
         self._renderSetupPlayers();
       };
@@ -699,7 +769,8 @@
   UIManager.prototype.confirmSetupStart = function () {
     if (!this._setupState || this.activeScreen !== 'setup') return;
     var hasHuman = false;
-    var count = Math.max(2, Math.min(4, this._setupState.playerCount || 4));
+    var maxP = (Momo.Config && Momo.Config.MAX_PLAYERS) || 8;
+    var count = Math.max(2, Math.min(maxP, this._setupState.playerCount || 4));
     var players = this._setupState.players.slice(0, count).map(function (p) {
       if (p.isHuman) hasHuman = true;
       return {
@@ -761,13 +832,15 @@
     var grid = $('setup-players-grid');
     if (!st || !grid) return;
 
-    var count = Math.max(2, Math.min(4, st.playerCount || 4));
+    var maxP = (Momo.Config && Momo.Config.MAX_PLAYERS) || 8;
+    var count = Math.max(2, Math.min(maxP, st.playerCount || 4));
     grid.setAttribute('data-count', String(count));
+    grid.classList.toggle('is-multi-row', count >= 5);
 
     var html = '';
     for (var i = 0; i < count; i++) {
       var p = st.players[i];
-      var col = Momo.Config.PLAYER_COLORS[i];
+      var col = Momo.Config.PLAYER_COLORS[i % Momo.Config.PLAYER_COLORS.length] || Momo.Config.PLAYER_COLORS[0];
       var cpuDef = Momo.Config.CPU_TYPES_BY_ID[p.cpuType] || Momo.Config.CPU_TYPES[0];
       var avatarChar = p.isHuman ? 'momotaro' : p.cpuType;
       var cpuOptions = '';
@@ -980,6 +1053,10 @@
     if (patch.connecting !== undefined) this._onlineState.connecting = !!patch.connecting;
     if (patch.connected !== undefined) this._onlineState.connected = patch.connected;
     if (patch.isHost !== undefined) this._onlineState.isHost = patch.isHost;
+    if (patch.mode !== undefined) this._onlineState.mode = patch.mode;
+    if (patch.years !== undefined) this._onlineState.years = patch.years;
+    if (patch.startMoney !== undefined) this._onlineState.startMoney = patch.startMoney;
+    if (patch.playerCount !== undefined) this._onlineState.playerCount = patch.playerCount;
     if (this._onlineState.connected) {
       this._recentFetchSeq = (this._recentFetchSeq || 0) + 1;
       this._stopRecentRoomsPolling();
@@ -1175,11 +1252,37 @@
 
     var prevFocusId = (document.activeElement && body.contains(document.activeElement)) ? document.activeElement.id : '';
 
+    var maxP = (Momo.Config && Momo.Config.MAX_PLAYERS) || 8;
+    var countOptionsHtml = '';
+    for (var pc = 2; pc <= maxP; pc++) {
+      countOptionsHtml += '<option value="' + pc + '"' + ((st.playerCount || 4) === pc ? ' selected' : '') + '>' + pc + '人</option>';
+    }
+    var startMoneyOpts = [
+      { v: 1000, label: '1000万円（標準）' },
+      { v: 10000, label: '1億円' },
+      { v: 50000, label: '5億円' },
+      { v: 100000, label: '10億円' }
+    ];
+    var startMoneyHtml = '';
+    for (var sm = 0; sm < startMoneyOpts.length; sm++) {
+      startMoneyHtml += '<option value="' + startMoneyOpts[sm].v + '"' + ((st.startMoney || 1000) === startMoneyOpts[sm].v ? ' selected' : '') + '>' + startMoneyOpts[sm].label + '</option>';
+    }
+    var rejoinModalHtml = (!st.connected && this._onlineRejoinInfo && this._onlineRejoinInfo.passphrase)
+      ? '<div id="online-rejoin-banner-modal" class="online-rejoin-banner">' +
+          '<span class="online-rejoin-text">前回の部屋「' + escapeHtml(this._onlineRejoinInfo.passphrase) + '」へ復帰できます</span>' +
+          '<button type="button" id="btn-online-rejoin-modal" class="btn-online-rejoin">前回の部屋へ再参加</button>' +
+        '</div>'
+      : '';
+    var continueModalHtml = (!st.connected && this._onlineContinueInfo && this._onlineContinueInfo.available)
+      ? '<button type="button" id="btn-online-continue-modal" class="btn-action-primary" style="background:linear-gradient(180deg,#38bdf8,#0284c7);">オンラインつづきから（ホスト再開）</button>'
+      : '';
+
     body.innerHTML =
       '<div class="online-info-note">' +
         '<strong>合言葉ルーム対戦:</strong> ' +
-        '同じ「合言葉」を入力するか、公開ルームの「参加する」だけで離れた友達と最大4人まで対戦できます（空き枠はCPUが担当します）。' +
+        '同じ「合言葉」を入力するか、公開ルームの「参加する」だけで離れた友達と最大' + maxP + '人まで対戦できます（空き枠はCPUが担当します）。' +
       '</div>' +
+      rejoinModalHtml +
       '<div class="online-form-grid">' +
         '<div class="field-group">' +
           '<label for="online-name-input">あなたの社長名</label>' +
@@ -1198,29 +1301,35 @@
           '<div class="online-action-grid">' +
             '<button type="button" id="btn-online-host" class="btn-action-primary"' + (st.connecting ? ' disabled' : '') + '>ルームをつくる（ホスト）</button>' +
             '<button type="button" id="btn-online-join" class="btn-action-secondary"' + (st.connecting ? ' disabled' : '') + '>ルームにはいる（ゲスト）</button>' +
+            continueModalHtml +
           '</div>' +
           '<div id="online-recent-rooms">' + self._renderRecentRoomsInnerHtml() + '</div>'
         : '<div class="online-form-grid online-rule-grid">' +
             '<div class="field-group"><label for="online-mode-select">対戦ルール（ホスト設定）</label>' +
               '<select id="online-mode-select" class="slot-cpu-select"' + (!st.isHost ? ' disabled' : '') + '>' +
                 '<option value="battle3"' + (st.mode === 'battle3' ? ' selected' : '') + '>3年決戦！ (初期1億円・収益2倍)</option>' +
-                '<option value="classic"' + (st.mode === 'classic' ? ' selected' : '') + '>いつもの桃鉄 (年数選択)</option>' +
+                '<option value="classic"' + (st.mode === 'classic' ? ' selected' : '') + '>いつもの桃鉄 (年数・開始金額選択)</option>' +
               '</select>' +
             '</div>' +
             '<div class="field-group"><label for="online-years-input">年数</label>' +
               '<input id="online-years-input" type="number" min="1" max="100" class="text-input" value="' + st.years + '"' + ((!st.isHost || st.mode === 'battle3') ? ' disabled' : '') + '>' +
             '</div>' +
+            (st.mode === 'classic'
+              ? '<div class="field-group"><label for="online-start-money-select">開始金額</label>' +
+                  '<select id="online-start-money-select" class="slot-cpu-select"' + (!st.isHost ? ' disabled' : '') + '>' +
+                    startMoneyHtml +
+                  '</select>' +
+                '</div>'
+              : '') +
             '<div class="field-group"><label for="online-count-select">対戦人数</label>' +
               '<select id="online-count-select" class="slot-cpu-select"' + (!st.isHost ? ' disabled' : '') + '>' +
-                '<option value="2"' + (st.playerCount === 2 ? ' selected' : '') + '>2人</option>' +
-                '<option value="3"' + (st.playerCount === 3 ? ' selected' : '') + '>3人</option>' +
-                '<option value="4"' + ((st.playerCount || 4) === 4 ? ' selected' : '') + '>4人</option>' +
+                countOptionsHtml +
               '</select>' +
             '</div>' +
           '</div>'
       ) +
       '<div class="online-status-box" role="status" aria-live="polite">' + escapeHtml(st.statusText) + '</div>' +
-      '<div><strong>参加メンバー（最大4人）</strong></div>' +
+      '<div><strong>参加メンバー（最大' + maxP + '人）</strong></div>' +
       membersHtml +
       '<div class="online-action-row" style="justify-content:space-between;margin-top:6px;">' +
         '<button type="button" id="btn-online-cancel" class="btn-action-secondary">もどる</button>' +
@@ -1230,6 +1339,21 @@
       '</div>';
 
     this._restoreBodyFocus(body, prevFocusId, $('online-modal'));
+
+    var rejoinModalBtn = $('btn-online-rejoin-modal');
+    if (rejoinModalBtn && this._onlineRejoinInfo) {
+      rejoinModalBtn.onclick = function () {
+        var rInfo = self._onlineRejoinInfo;
+        if (rInfo && typeof rInfo._onRejoin === 'function') rInfo._onRejoin(rInfo);
+      };
+    }
+    var contModalBtn = $('btn-online-continue-modal');
+    if (contModalBtn && this._onlineContinueInfo) {
+      contModalBtn.onclick = function () {
+        if (typeof self._onlineContinueInfo.onClick === 'function') self._onlineContinueInfo.onClick();
+        else if (st.callbacks && typeof st.callbacks.onOnlineContinue === 'function') st.callbacks.onOnlineContinue();
+      };
+    }
 
     var nameIn = $('online-name-input');
     var passIn = $('online-pass-input');
@@ -1279,11 +1403,13 @@
     }
 
     function notifyLobbyConfig() {
+      var maxPlayers = (Momo.Config && Momo.Config.MAX_PLAYERS) || 8;
       if (st.callbacks && st.callbacks.onLobbyConfigChange) {
         st.callbacks.onLobbyConfigChange({
           mode: st.mode,
           years: st.mode === 'battle3' ? 3 : st.years,
-          playerCount: Math.max(2, Math.min(4, st.playerCount || 4))
+          startMoney: st.mode === 'classic' ? (st.startMoney || 1000) : 10000,
+          playerCount: Math.max(2, Math.min(maxPlayers, st.playerCount || 4))
         });
       }
     }
@@ -1307,10 +1433,19 @@
       };
     }
 
+    var startMoneySel = $('online-start-money-select');
+    if (startMoneySel) {
+      startMoneySel.onchange = function (e) {
+        st.startMoney = Math.max(1000, parseInt(e.target.value, 10) || 1000);
+        notifyLobbyConfig();
+      };
+    }
+
     var countSel = $('online-count-select');
     if (countSel) {
       countSel.onchange = function (e) {
-        st.playerCount = Math.max(2, Math.min(4, parseInt(e.target.value, 10) || 4));
+        var maxPlayers = (Momo.Config && Momo.Config.MAX_PLAYERS) || 8;
+        st.playerCount = Math.max(2, Math.min(maxPlayers, parseInt(e.target.value, 10) || 4));
         notifyLobbyConfig();
       };
     }
@@ -1318,11 +1453,13 @@
     var startEl = $('btn-online-start');
     if (startEl) {
       startEl.onclick = function () {
+        var maxPlayers = (Momo.Config && Momo.Config.MAX_PLAYERS) || 8;
         if (st.callbacks && st.callbacks.onStartOnline) {
           st.callbacks.onStartOnline({
             mode: st.mode,
             totalYears: st.mode === 'battle3' ? 3 : st.years,
-            playerCount: Math.max(2, Math.min(4, st.playerCount || 4))
+            startMoney: st.mode === 'classic' ? (st.startMoney || 1000) : 10000,
+            playerCount: Math.max(2, Math.min(maxPlayers, st.playerCount || 4))
           });
         }
       };
@@ -1358,8 +1495,8 @@
   UIManager.prototype.setTurnColor = function (playerIdx) {
     var app = $('app');
     if (!app) return;
-    app.classList.remove('theme-p0', 'theme-p1', 'theme-p2', 'theme-p3');
-    app.classList.add('theme-p' + (playerIdx % 4));
+    app.classList.remove('theme-p0', 'theme-p1', 'theme-p2', 'theme-p3', 'theme-p4', 'theme-p5', 'theme-p6', 'theme-p7');
+    app.classList.add('theme-p' + (((playerIdx || 0) % 8 + 8) % 8));
   };
 
   UIManager.prototype._hudActorIndex = function (state, engine) {
@@ -1515,6 +1652,100 @@
       } else {
         netPill.classList.add('hidden');
       }
+    }
+
+    var stripEl = $('hud-players-strip');
+    if (stripEl) {
+      var pCount = state.players.length;
+      if (pCount >= 5) {
+        var stripKeyParts = [];
+        for (var sp = 0; sp < pCount; sp++) {
+          var pl = state.players[sp];
+          var isBombyHolder = hasBomby && state.bomby.holderIdx === sp;
+          var isZekP = !!(pl.zekkochoTurns > 0 || (pl.buffs && (pl.buffs.zekkochoTurns > 0 || pl.buffs.chouZekkochoTurns > 0)));
+          stripKeyParts.push(
+            sp + ':' + pl.name + ':' + (rouletteSpinning && sp === idx && !opts.forceMoneyUpdate ? '?' : pl.money) +
+            ':' + (sp === idx ? 1 : 0) + ':' + (isBombyHolder ? 1 : 0) + ':' + (isZekP ? 1 : 0) + ':' + (pl.isHuman ? 1 : 0)
+          );
+        }
+        var stripKey = pCount + '|' + stripKeyParts.join('|');
+        if (cache.playersStripKey !== stripKey) {
+          cache.playersStripKey = stripKey;
+          stripEl.classList.remove('hidden');
+          stripEl.classList.toggle('is-compact-8p', pCount >= 5);
+          var stripHtml = '';
+          for (var si = 0; si < pCount; si++) {
+            var spObj = state.players[si];
+            var sCol = (Momo.Config.PLAYER_COLORS && Momo.Config.PLAYER_COLORS[si % Momo.Config.PLAYER_COLORS.length]) || { hex: '#1d7ff2' };
+            var isCurTurn = si === idx;
+            var sBomby = hasBomby && state.bomby.holderIdx === si;
+            var sZek = !!(spObj.zekkochoTurns > 0 || (spObj.buffs && (spObj.buffs.zekkochoTurns > 0 || spObj.buffs.chouZekkochoTurns > 0)));
+            var sMoneyStr = (rouletteSpinning && si === idx && !opts.forceMoneyUpdate) ? '---' : formatMoney(spObj.money);
+            stripHtml +=
+              '<div class="hud-pstrip-item' + (isCurTurn ? ' is-active' : '') + (sBomby ? ' has-bomby' : '') + (sZek ? ' is-zek' : '') + '" style="--p-color:' + sCol.hex + ';">' +
+                '<span class="hud-pstrip-dot" style="background:' + sCol.hex + ';"></span>' +
+                '<span class="hud-pstrip-name">' + escapeHtml(spObj.name) + (!spObj.isHuman ? '<em>CPU</em>' : '') + '</span>' +
+                '<span class="hud-pstrip-money' + (spObj.money < 0 ? ' negative' : '') + '">' + escapeHtml(sMoneyStr) + '</span>' +
+                (sBomby ? '<span class="hud-pstrip-flag bomby">貧</span>' : '') +
+                (sZek ? '<span class="hud-pstrip-flag zek">絶</span>' : '') +
+              '</div>';
+          }
+          stripEl.innerHTML = stripHtml;
+        }
+      } else if (cache.playersStripKey !== 'hidden') {
+        cache.playersStripKey = 'hidden';
+        stripEl.classList.add('hidden');
+        stripEl.classList.remove('is-compact-8p');
+        stripEl.innerHTML = '';
+      }
+    }
+  };
+
+  UIManager.prototype.renderSkipVoteHud = function (players, votedMap) {
+    var el = $('skip-votes-hud');
+    if (!el) return;
+    if (!Array.isArray(players) || players.length === 0) {
+      this.hideSkipVoteHud();
+      return;
+    }
+    var vm = votedMap || {};
+    var keyParts = [];
+    for (var i = 0; i < players.length; i++) {
+      var p = players[i];
+      var pIdx = typeof p.idx === 'number' ? p.idx : i;
+      var isCpu = p.isCPU === true || p.isHuman === false;
+      var voted = isCpu || !!(vm[pIdx] || vm[String(pIdx)]);
+      keyParts.push(pIdx + ':' + (p.name || '') + ':' + (voted ? 1 : 0) + ':' + (isCpu ? 1 : 0));
+    }
+    var nextKey = keyParts.join('|');
+    if (this._skipVoteCacheKey === nextKey && !el.classList.contains('hidden')) return;
+    this._skipVoteCacheKey = nextKey;
+
+    var colors = (Momo.Config && Momo.Config.PLAYER_COLORS) || [];
+    var html = '<div class="skip-votes-title">スキップ [Space / Enter]</div><div class="skip-votes-list">';
+    for (var j = 0; j < players.length; j++) {
+      var pl = players[j];
+      var idx = typeof pl.idx === 'number' ? pl.idx : j;
+      var col = colors[idx % colors.length] || { hex: '#1d7ff2' };
+      var cpu = pl.isCPU === true || pl.isHuman === false;
+      var isVoted = cpu || !!(vm[idx] || vm[String(idx)]);
+      html +=
+        '<span class="skip-vote-badge' + (isVoted ? ' is-voted' : '') + '" data-player-idx="' + idx + '" style="background:' + col.hex + ';">' +
+          '<span class="skip-vote-name">' + escapeHtml(pl.name || ((idx + 1) + 'P')) + '</span>' +
+          (cpu ? '<span class="skip-vote-tag">CPU</span>' : (isVoted ? '<span class="skip-vote-tag">OK</span>' : '')) +
+        '</span>';
+    }
+    html += '</div>';
+    el.innerHTML = html;
+    el.classList.remove('hidden');
+  };
+
+  UIManager.prototype.hideSkipVoteHud = function () {
+    this._skipVoteCacheKey = '';
+    var el = $('skip-votes-hud');
+    if (el) {
+      el.classList.add('hidden');
+      el.innerHTML = '';
     }
   };
 
@@ -4017,6 +4248,10 @@
               '<div class="row-main"><div class="row-title">CPUイベント自動送り</div><div class="row-sub">現在: ' + (cpuAuto ? 'ON（自動で進みます）' : 'OFF（クリックで進みます）') + '</div></div>' +
               '<div class="row-meta"><span class="price-label">' + (cpuAuto ? 'ON' : 'OFF') + '</span></div>' +
             '</button>' +
+            '<button type="button" class="modal-row-item" data-other-act="hero_select">' +
+              '<div class="row-main"><div class="row-title">歴史ヒーロー 切替（同行1人選択）</div><div class="row-sub">複数の歴史ヒーローからマップ同行する1人を選びます</div></div>' +
+              '<div class="row-meta"><span class="price-label">切替</span></div>' +
+            '</button>' +
             '<button type="button" class="modal-row-item" data-other-act="hero_dismiss">' +
               '<div class="row-main"><div class="row-title">歴史ヒーロー お役ごめん</div><div class="row-sub">仲間の歴史ヒーローを解任・管理します</div></div>' +
               '<div class="row-meta"><span class="price-label">管理</span></div>' +
@@ -5661,10 +5896,12 @@
       var m = msgs[i];
       var row = document.createElement('div');
       var cIdx = typeof m.senderSlotIdx === 'number' ? m.senderSlotIdx : 0;
-      var col = (Momo.Config && Momo.Config.PLAYER_COLORS && Momo.Config.PLAYER_COLORS[cIdx]) || { hex: '#1678e6' };
+      var colors = (Momo.Config && Momo.Config.PLAYER_COLORS) || [];
+      var col = colors[cIdx % colors.length] || { hex: '#1678e6' };
       row.className = 'chat-msg-row';
-      row.dataset.playerColor = String(cIdx % 4);
+      row.dataset.playerColor = String(((cIdx % 8) + 8) % 8);
       row.style.borderLeftColor = col.hex || '#1678e6';
+      row.style.setProperty('--chat-player-color', col.hex || '#1678e6');
 
       var meta = document.createElement('div');
       meta.className = 'chat-msg-meta';
@@ -5686,11 +5923,27 @@
       body.className = 'chat-msg-body';
       body.textContent = m.text;
 
+      var tail = document.createElement('span');
+      tail.className = 'chat-msg-comma';
+      tail.setAttribute('aria-hidden', 'true');
+      tail.style.background = col.hex || '#1678e6';
+
       row.appendChild(meta);
       row.appendChild(body);
+      row.appendChild(tail);
       listEl.appendChild(row);
     }
     listEl.scrollTop = listEl.scrollHeight;
+  };
+
+  UIManager.prototype.setChatPlayerColor = function (slotIdx) {
+    var colors = (Momo.Config && Momo.Config.PLAYER_COLORS) || [];
+    var idx = typeof slotIdx === 'number' ? slotIdx : 0;
+    var col = colors[((idx % colors.length) + colors.length) % colors.length] || { hex: '#1d7ff2' };
+    var wrap = $('chat-drawer-wrap');
+    if (wrap) wrap.style.setProperty('--chat-self-color', col.hex);
+    var btn = $('chat-toggle-btn');
+    if (btn) btn.style.setProperty('--chat-self-color', col.hex);
   };
 
   UIManager.prototype._updateChatUnreadUI = function () {
@@ -6215,231 +6468,350 @@
     return this._openModalPromise(function (box, finish) {
       var mLayer = $('modal-layer');
       if (mLayer) mLayer.classList.add('has-prop-3tier');
-      box.classList.add('is-prop-3tier');
+      box.classList.add('is-prop-3tier', 'is-prop-compact-grid');
       var statusNote = '';
-      var hoveredPid = null;
+      var selectedPid = null;
+      var cardRefs = {};
+      var propOrder = [];
+      var promptByPid = {};
 
       function buildPromptText(pr, infoPrice, canBuyProp, canStealProp, isMineProp, isUnownedProp) {
         if (!pr) return '';
         if (canStealProp) {
-          return '「' + pr.name + 'を\n' + infoPrice + 'で\n100倍乗っ取りしますか？」';
+          return '「' + pr.name + '」を ' + infoPrice + ' で 100倍乗っ取り！ [Space / Enter / クリック]';
         }
         if (isMineProp) {
-          return '「' + pr.name + '」は\nすでに 所有しています！';
+          return '「' + pr.name + '」は すでに 所有しています！';
         }
         if (isUnownedProp && canBuyProp) {
-          return '「' + pr.name + 'を\n' + infoPrice + 'で\n買いますか？」';
+          return '「' + pr.name + '」を ' + infoPrice + ' で 購入！ [Space / Enter / クリック]';
         }
-        return '「' + pr.name + '」は\n持ち金が 足りません…';
+        return '「' + pr.name + '」は 持ち金が 足りません…';
       }
 
-      function render() {
+      var initInfo = engine.getStationInfo(nodeId);
+      var initState = engine.getState();
+      var initPlayer = initState.players[player.idx];
+      var initProps = ((initInfo && initInfo.properties) || []).filter(function (pr) {
+        return pr && (Number(pr.price) || 0) > 0;
+      });
+      var stName = (initInfo && initInfo.name) || nodeId;
+      var colCount = initProps.length <= 4 ? 2 : (initProps.length <= 6 ? 2 : 3);
+
+      var cardsHtml = '';
+      for (var i = 0; i < initProps.length; i++) {
+        var pr0 = initProps[i];
+        propOrder.push(pr0.id);
+        var extraTag0 = pr0.isMomotaroLand ? ' 【全+5%】' : ((pr0.category === '鉄道' || pr0.isRailway) ? ' 【鉄道】' : '');
+        cardsHtml +=
+          '<div class="prop-card-cell" data-card-wrap="' + escapeHtml(pr0.id) + '">' +
+            '<input type="checkbox" class="prop-bulk-chk" data-bulk-id="' + escapeHtml(pr0.id) + '" aria-label="まとめ買い選択: ' + escapeHtml(pr0.name) + '">' +
+            '<button type="button" class="prop-card-btn modal-row-item" data-prop-id="' + escapeHtml(pr0.id) + '" data-mode="buy">' +
+              '<div class="prop-card-head">' +
+                '<span class="prop-card-name">' + escapeHtml(pr0.name) + '</span>' +
+                '<span class="prop-card-owner" data-role="owner"></span>' +
+              '</div>' +
+              '<div class="prop-card-meta">' +
+                '<span class="prop-card-cat">' + escapeHtml(pr0.category || '商業') + extraTag0 + '</span>' +
+                '<span class="prop-card-price price-label" data-role="price"></span>' +
+                '<span class="prop-card-rate">' + Math.round((pr0.rate || 0) * 100) + '%</span>' +
+              '</div>' +
+            '</button>' +
+          '</div>';
+      }
+
+      box.innerHTML =
+        '<div class="prop-top-bar" id="modal-box-title">' +
+          '<span class="prop-top-who">' + escapeHtml(initPlayer.name) + '社長 <span id="prop-top-100x-badge"></span></span>' +
+          '<span class="prop-top-station">' + escapeHtml(stName) + '駅</span>' +
+          '<span class="prop-top-mid">持ち金</span>' +
+          '<span class="prop-top-money" id="prop-top-money"></span>' +
+        '</div>' +
+        '<div id="prop-mono-slot"></div>' +
+        '<div class="prop-table-panel prop-cards-grid" data-cols="' + colCount + '" style="grid-template-columns:repeat(' + colCount + ',minmax(0,1fr));">' +
+          (cardsHtml || '<div style="padding:12px;">購入可能な物件がありません。</div>') +
+        '</div>' +
+        '<div id="prop-bulk-slot"></div>' +
+        '<div class="prop-msg-panel">' +
+          '<div class="prop-msg-text" id="prop-msg-text"></div>' +
+          '<div style="display:flex;align-items:center;gap:10px;flex-shrink:0;">' +
+            '<span class="prop-msg-caret" aria-hidden="true"></span>' +
+            '<button type="button" id="btn-prop-done" class="teal-pill-btn">購入を終わる [ESC]</button>' +
+          '</div>' +
+        '</div>';
+
+      // Cache DOM references once (zero DOM rebuilds on buy!)
+      var allWraps = box.querySelectorAll('[data-card-wrap]');
+      for (var w = 0; w < allWraps.length; w++) {
+        var wrapEl = allWraps[w];
+        var pidKey = wrapEl.getAttribute('data-card-wrap');
+        cardRefs[pidKey] = {
+          wrap: wrapEl,
+          chk: wrapEl.querySelector('.prop-bulk-chk'),
+          btn: wrapEl.querySelector('[data-prop-id]'),
+          owner: wrapEl.querySelector('[data-role="owner"]'),
+          price: wrapEl.querySelector('[data-role="price"]')
+        };
+      }
+
+      var moneyEl = $('prop-top-money');
+      var badge100xEl = $('prop-top-100x-badge');
+      var monoSlotEl = $('prop-mono-slot');
+      var bulkSlotEl = $('prop-bulk-slot');
+      var msgEl = $('prop-msg-text');
+
+      function setSelection(pid, focusBtn) {
+        if (!pid || !cardRefs[pid]) return;
+        selectedPid = pid;
+        for (var k = 0; k < propOrder.length; k++) {
+          var idK = propOrder[k];
+          if (cardRefs[idK] && cardRefs[idK].btn) {
+            cardRefs[idK].btn.classList.toggle('is-selected-row', idK === pid);
+          }
+        }
+        if (msgEl && promptByPid[pid]) {
+          msgEl.textContent = statusNote || promptByPid[pid];
+        }
+        if (focusBtn && cardRefs[pid].btn && !cardRefs[pid].btn.disabled) {
+          try { cardRefs[pid].btn.focus({ preventScroll: true }); } catch (e) {}
+        }
+      }
+
+      function executeBuy(pid) {
+        var ref = cardRefs[pid];
+        if (!ref || !ref.btn || ref.btn.disabled) return;
+        var mode = ref.btn.getAttribute('data-mode');
+        var res = mode === 'takeover100x'
+          ? engine.takeoverProperty100x(player.idx, nodeId, pid)
+          : engine.buyProperty(player.idx, pid);
+        if (res && res.ok) {
+          if (mode === 'takeover100x') {
+            statusNote = (res.prop ? res.prop.name : '物件') + ' を100倍乗っ取り！！';
+            self.triggerImpactFX({ theme: 'purple', flash: 'purple', telop: '100倍 乗っ取り！！', sub: res.prevOwnerName + 'から強奪買収完了！', speedlines: true, particles: 'lightning', shake: 'heavy', topBanner: true, duration: 1900 });
+          } else {
+            statusNote = (res.propName || '物件') + ' を購入しました！';
+            if (pid === 'oka_5') self.triggerImpactFX({ theme: 'gold', flash: 'gold', telop: '桃太郎ランド購入！！', sub: '全所持物件収益率 +5% UP！！', speedlines: true, particles: 'confetti', shake: 'heavy', topBanner: true, duration: 2200 });
+            if (res.monopolyAchieved || res.achievedMonopoly) {
+              statusNote += ' ' + stName + ' を独占！（収益2倍）';
+              self.triggerImpactFX({ theme: 'gold', flash: 'gold', telop: stName + ' 独占！！', sub: '収益2倍にパワーアップ！', speedlines: true, particles: 'confetti', topBanner: true, duration: 1500 });
+            }
+          }
+          if (res.heroEntranceEvent) propResult.heroEvents.push(res.heroEntranceEvent);
+          self.showToast(statusNote);
+          self.updateHUD(engine.getState(), engine);
+          updateInPlace(true);
+        } else if (res && res.reason) {
+          self.showToast(res.reason);
+        }
+      }
+
+      function updateInPlace(advanceFocusIfBought) {
         var info = engine.getStationInfo(nodeId);
         var state = engine.getState();
         var curPlayer = state.players[player.idx];
-        var props = (info && info.properties) || [];
+        var props = ((info && info.properties) || []).filter(function (pr) {
+          return pr && (Number(pr.price) || 0) > 0;
+        });
         var can100x = typeof engine.canTakeover100x === 'function' && engine.canTakeover100x();
+        var colors = (Momo.Config && Momo.Config.PLAYER_COLORS) || [];
+
+        if (moneyEl) moneyEl.textContent = formatMoney(curPlayer.money);
+        if (badge100xEl) {
+          badge100xEl.innerHTML = can100x ? '<span class="hud-econ-pill" style="background:#7e22ce;font-size:11px;">100倍解禁</span>' : '';
+        }
+
         var ownedByMe = 0;
         var unownedIds = [];
-        for (var c = 0; c < props.length; c++) {
-          if (props[c].ownerIdx === curPlayer.idx) ownedByMe++;
-          else if (!(typeof props[c].ownerIdx === 'number' && props[c].ownerIdx >= 0)) unownedIds.push(props[c].id);
-        }
-        // Clean stale bulk selections
-        bulkSelectedIds = bulkSelectedIds.filter(function (id) { return unownedIds.indexOf(id) !== -1; });
-
-        var monoHtml = '';
-        if (props.length > 0 && ownedByMe === props.length) {
-          monoHtml = '<div class="modal-subbanner monopoly">独占達成！プラス物件収益2倍＆赤字物件半減！</div>';
-        } else if (props.length > 0 && ownedByMe === props.length - 1) {
-          monoHtml = '<div class="modal-subbanner">あと1件で独占達成！</div>';
-        }
-
-        var defaultSelPid = hoveredPid;
-        if (!defaultSelPid || !props.some(function (x) { return x.id === defaultSelPid; })) {
-          var firstAff = null;
-          for (var fa = 0; fa < props.length; fa++) {
-            var fp = props[fa];
-            var fUnowned = !(typeof fp.ownerIdx === 'number' && fp.ownerIdx >= 0);
-            var fCost = typeof fp.buyCost === 'number' ? fp.buyCost : fp.price;
-            if (fUnowned && curPlayer.money >= fCost) { firstAff = fp.id; break; }
-          }
-          defaultSelPid = firstAff || (props[0] ? props[0].id : null);
-          hoveredPid = defaultSelPid;
-        }
-
+        var firstBuyablePid = null;
         var bulkCost = 0;
         var bulkInc = 0;
-        var rowsHtml = '';
-        var selectedPrompt = '';
-        var promptByPid = {};
-        for (var i = 0; i < props.length; i++) {
-          var pr = props[i];
+
+        for (var idxP = 0; idxP < props.length; idxP++) {
+          var pr = props[idxP];
+          var ref = cardRefs[pr.id];
+          if (!ref) continue;
           var isMine = pr.ownerIdx === curPlayer.idx;
           var isUnowned = !(typeof pr.ownerIdx === 'number' && pr.ownerIdx >= 0);
           var isRival = !isUnowned && !isMine;
+          if (isMine) ownedByMe++;
+          else if (isUnowned) unownedIds.push(pr.id);
+
           var buyCost = typeof pr.buyCost === 'number' ? pr.buyCost : pr.price;
           var cost100x = pr.price * 100;
           var canBuy = isUnowned && curPlayer.money >= buyCost;
           var canSteal100 = isRival && can100x && curPlayer.money >= cost100x;
-          var isBulkSel = bulkSelectedIds.indexOf(pr.id) !== -1;
-          var isSelRow = pr.id === defaultSelPid;
+          var actionable = canBuy || canSteal100;
+          if (actionable && !firstBuyablePid) firstBuyablePid = pr.id;
+
+          var isBulkSel = canBuy && bulkSelectedIds.indexOf(pr.id) !== -1;
           if (isBulkSel) {
             bulkCost += buyCost;
             bulkInc += Math.round((pr.price || 0) * (pr.rate || 0.1));
           }
 
-          var ownerBadge = '<span class="tag-pill">空き</span>';
-          if (!isUnowned && state.players[pr.ownerIdx]) {
-            var oCol = Momo.Config.PLAYER_COLORS[pr.ownerIdx] || Momo.Config.PLAYER_COLORS[0];
-            ownerBadge = '<span class="owner-badge" style="background:' + oCol.hex + ';">' + escapeHtml(state.players[pr.ownerIdx].name) + '</span>';
-          }
-          var extraTag = pr.isMomotaroLand ? ' 【全物件+5%！】' : ((pr.category === '鉄道' || pr.isRailway) ? ' 【鉄道収益】' : '');
-          var subHint = escapeHtml(pr.category) + extraTag + ' ／ 定価 ' + formatMoney(pr.price);
-          var priceDisplay = formatMoney(isRival && can100x ? cost100x : (buyCost));
+          var priceDisplay = formatMoney(isRival && can100x ? cost100x : buyCost);
           promptByPid[pr.id] = buildPromptText(pr, priceDisplay, canBuy, canSteal100, isMine, isUnowned);
-          if (isSelRow) selectedPrompt = promptByPid[pr.id];
 
-          rowsHtml +=
-            '<div class="prop-row-wrap" style="display:flex;align-items:center;gap:6px;">' +
-              (isUnowned && canBuy
-                ? '<input type="checkbox" class="prop-bulk-chk" data-bulk-id="' + escapeHtml(pr.id) + '" aria-label="まとめ買い選択: ' + escapeHtml(pr.name) + '"' + (isBulkSel ? ' checked' : '') + ' style="width:22px;height:22px;accent-color:#10b981;cursor:pointer;">'
-                : '') +
-              '<button type="button" class="prop-row prop-row-item modal-row-item' + (isSelRow ? ' is-selected-row' : '') + (isBulkSel ? ' is-bulk-selected' : '') + ((!canBuy && !canSteal100) ? ' is-unaffordable' : '') + '" data-prop-id="' + escapeHtml(pr.id) + '" data-mode="' + (canSteal100 ? 'takeover100x' : 'buy') + '"' +
-                ((!canBuy && !canSteal100) ? ' disabled' : '') + ' style="flex:1;">' +
-                '<span class="prop-col-name"><span>' + escapeHtml(pr.name) + '</span><span class="prop-col-sub">' + subHint + '</span></span>' +
-                '<span class="prop-col-price price-label">' + (canSteal100 ? '100倍 ' : '') + escapeHtml(priceDisplay) + '</span>' +
-                '<span class="prop-col-rate">' + Math.round((pr.rate || 0) * 100) + '%</span>' +
-                '<span class="prop-col-owner">' + ownerBadge + '</span>' +
-              '</button>' +
-            '</div>';
-        }
-
-        var bulkQuote = typeof engine.getBulkBuyQuote === 'function' ? engine.getBulkBuyQuote(curPlayer.idx, nodeId) : null;
-        var bulkBarHtml = '';
-        if (unownedIds.length > 0 && bulkQuote && bulkQuote.items.length > 0) {
-          bulkBarHtml =
-            '<div class="prop-bulk-bar">' +
-              '<div class="prop-bulk-summary">' +
-                (bulkSelectedIds.length > 0
-                  ? ('選択中 ' + bulkSelectedIds.length + '件 ／ 合計 ' + escapeHtml(formatMoney(bulkCost)) + ' ／ 予測年収 +' + escapeHtml(formatMoney(bulkInc)))
-                  : ('未購入物件 ' + bulkQuote.items.length + '件 ／ 全買い合計 ' + escapeHtml(formatMoney(bulkQuote.totalCost)) + '（年 +' + escapeHtml(formatMoney(bulkQuote.totalEstIncome)) + '）')) +
-              '</div>' +
-              '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-                '<button type="button" id="btn-bulk-select-all" class="btn-teal-pill btn-mini">全選択/解除</button>' +
-                '<button type="button" id="btn-bulk-exec" class="btn-bulk-buy"' + ((bulkSelectedIds.length === 0 || curPlayer.money < bulkCost) ? ' disabled' : '') + '>選択まとめて買う</button>' +
-              '</div>' +
-            '</div>';
-        }
-
-        var stName = info ? info.name : nodeId;
-        var guideText = statusNote || selectedPrompt || ('物件駅！\n' + stName + '！ 物件購入・まとめ買い・独占を狙おう！');
-        box.innerHTML =
-          '<div class="prop-top-bar" id="modal-box-title">' +
-            '<span class="prop-top-who">' + escapeHtml(curPlayer.name) + '社長' + (can100x ? ' <span class="hud-econ-pill" style="background:#7e22ce;font-size:12px;">100倍乗っ取り解禁中!</span>' : '') + '</span>' +
-            '<span class="prop-top-mid">持ち金</span>' +
-            '<span class="prop-top-money">' + escapeHtml(formatMoney(curPlayer.money)) + '</span>' +
-          '</div>' +
-          '<div class="prop-table-panel">' + monoHtml + rowsHtml + '</div>' +
-          bulkBarHtml +
-          '<div class="prop-msg-panel">' +
-            '<div class="prop-msg-text">' + escapeHtml(guideText) + '</div>' +
-            '<div style="display:flex;align-items:center;gap:12px;flex-shrink:0;">' +
-              '<span class="prop-msg-caret" aria-hidden="true"></span>' +
-              '<button type="button" id="btn-prop-done" class="teal-pill-btn">購入を終わる [ESC]</button>' +
-            '</div>' +
-          '</div>';
-
-        var chks = box.querySelectorAll('.prop-bulk-chk');
-        for (var k = 0; k < chks.length; k++) {
-          chks[k].onchange = function (e) {
-            var pid = e.currentTarget.getAttribute('data-bulk-id');
-            if (e.currentTarget.checked) { if (bulkSelectedIds.indexOf(pid) === -1) bulkSelectedIds.push(pid); }
-            else bulkSelectedIds = bulkSelectedIds.filter(function (x) { return x !== pid; });
-            render();
-          };
-        }
-        var btnSelAll = $('btn-bulk-select-all');
-        if (btnSelAll) {
-          btnSelAll.onclick = function () {
-            if (bulkSelectedIds.length > 0) bulkSelectedIds = [];
-            else {
-              for (var u = 0; u < props.length; u++) {
-                if (!(typeof props[u].ownerIdx === 'number' && props[u].ownerIdx >= 0)) bulkSelectedIds.push(props[u].id);
-              }
+          if (ref.chk) {
+            ref.chk.style.display = canBuy ? '' : 'none';
+            ref.chk.checked = isBulkSel;
+          }
+          if (ref.btn) {
+            ref.btn.disabled = !actionable;
+            ref.btn.setAttribute('data-mode', canSteal100 ? 'takeover100x' : 'buy');
+            ref.btn.classList.toggle('is-unaffordable', !actionable && !isMine);
+            ref.btn.classList.toggle('is-owned-mine', isMine);
+            ref.btn.classList.toggle('is-bulk-selected', isBulkSel);
+          }
+          if (ref.price) {
+            ref.price.textContent = (canSteal100 ? '100倍 ' : '') + priceDisplay;
+          }
+          if (ref.owner) {
+            if (!isUnowned && state.players[pr.ownerIdx]) {
+              var oCol = colors[pr.ownerIdx % colors.length] || { hex: '#1d7ff2' };
+              ref.owner.innerHTML = '<span class="owner-badge" style="background:' + oCol.hex + ';">' + escapeHtml(state.players[pr.ownerIdx].name) + '</span>';
+            } else {
+              ref.owner.innerHTML = '<span class="tag-pill">空き</span>';
             }
-            render();
-          };
-        }
-        var btnBulkExec = $('btn-bulk-exec');
-        if (btnBulkExec) {
-          btnBulkExec.onclick = function () {
-            var bRes = engine.buyPropertiesBulk(player.idx, nodeId, bulkSelectedIds.slice());
-            if (bRes && bRes.ok) {
-              bulkSelectedIds = [];
-              statusNote = bRes.bought.length + '件をまとめて購入！';
-              if (bRes.boughtMomotaroLand) {
-                self.triggerImpactFX({ theme: 'gold', flash: 'gold', telop: '桃太郎ランド買収！！', sub: '全所持物件の収益率が永続 +5% アップ！！', speedlines: true, particles: 'confetti', shake: 'heavy', topBanner: true, duration: 2200 });
-              } else if (bRes.achievedMonopoly) {
-                self.triggerImpactFX({ theme: 'gold', flash: 'gold', telop: stName + ' 独占達成！！', sub: bRes.monoBonusCard ? ('特別ボーナス「' + bRes.monoBonusCard.name + '」GET!') : 'プラス物件収益が2倍に！', speedlines: true, particles: 'confetti', topBanner: true, duration: 1800 });
-              }
-              if (Array.isArray(bRes.heroEvents)) {
-                for (var bhe = 0; bhe < bRes.heroEvents.length; bhe++) {
-                  propResult.heroEvents.push(bRes.heroEvents[bhe]);
-                }
-              }
-              self.updateHUD(engine.getState(), engine);
-              render();
-            } else if (bRes && bRes.reason) self.showToast(bRes.reason);
-          };
-        }
-
-        var propBtns = box.querySelectorAll('[data-prop-id]');
-        var msgEl = box.querySelector('.prop-msg-text');
-        function previewPropRow(btnEl) {
-          var pidPrev = btnEl.getAttribute('data-prop-id');
-          hoveredPid = pidPrev;
-          for (var j = 0; j < propBtns.length; j++) {
-            propBtns[j].classList.toggle('is-selected-row', propBtns[j] === btnEl);
-          }
-          if (msgEl && promptByPid[pidPrev]) {
-            statusNote = '';
-            msgEl.textContent = promptByPid[pidPrev];
           }
         }
-        for (var b = 0; b < propBtns.length; b++) {
-          propBtns[b].onmouseenter = function (e) { previewPropRow(e.currentTarget); };
-          propBtns[b].onfocus = function (e) { previewPropRow(e.currentTarget); };
-          propBtns[b].onclick = function (e) {
-            var pid = e.currentTarget.getAttribute('data-prop-id');
-            var mode = e.currentTarget.getAttribute('data-mode');
-            var res = mode === 'takeover100x'
-              ? engine.takeoverProperty100x(player.idx, nodeId, pid)
-              : engine.buyProperty(player.idx, pid);
-            if (res && res.ok) {
-              if (mode === 'takeover100x') {
-                statusNote = (res.prop ? res.prop.name : '物件') + ' を100倍乗っ取り！！';
-                self.triggerImpactFX({ theme: 'purple', flash: 'purple', telop: '100倍 乗っ取り！！', sub: res.prevOwnerName + 'から強奪買収完了！', speedlines: true, particles: 'lightning', shake: 'heavy', topBanner: true, duration: 1900 });
-              } else {
-                statusNote = (res.propName || '物件') + ' を' + '購入しました！';
-                if (pid === 'oka_5') self.triggerImpactFX({ theme: 'gold', flash: 'gold', telop: '桃太郎ランド購入！！', sub: '全所持物件収益率 +5% UP！！', speedlines: true, particles: 'confetti', shake: 'heavy', topBanner: true, duration: 2200 });
-                if (res.monopolyAchieved || res.achievedMonopoly) {
-                  statusNote += '\n' + stName + ' を独占！（収益2倍）';
-                  self.triggerImpactFX({ theme: 'gold', flash: 'gold', telop: stName + ' 独占！！', sub: '収益2倍にパワーアップ！', speedlines: true, particles: 'confetti', topBanner: true, duration: 1500 });
-                }
-              }
-              if (res.heroEntranceEvent) propResult.heroEvents.push(res.heroEntranceEvent);
-              self.showToast(statusNote);
-              self.updateHUD(engine.getState(), engine);
-              render();
-            } else if (res && res.reason) self.showToast(res.reason);
-          };
+
+        bulkSelectedIds = bulkSelectedIds.filter(function (id) { return unownedIds.indexOf(id) !== -1; });
+
+        if (monoSlotEl) {
+          if (props.length > 0 && ownedByMe === props.length) {
+            monoSlotEl.innerHTML = '<div class="modal-subbanner monopoly">独占達成！プラス物件収益2倍＆赤字物件半減！</div>';
+          } else if (props.length > 0 && ownedByMe === props.length - 1) {
+            monoSlotEl.innerHTML = '<div class="modal-subbanner">あと1件で独占達成！</div>';
+          } else {
+            monoSlotEl.innerHTML = '';
+          }
         }
 
-        $('btn-prop-done').onclick = function () { finish(propResult); };
-        self._applySpectatorBanner(box, mirrorOpts);
+        if (bulkSlotEl) {
+          var bulkQuote = typeof engine.getBulkBuyQuote === 'function' ? engine.getBulkBuyQuote(curPlayer.idx, nodeId) : null;
+          if (unownedIds.length > 0 && bulkQuote && bulkQuote.items.length > 0) {
+            bulkSlotEl.innerHTML =
+              '<div class="prop-bulk-bar">' +
+                '<div class="prop-bulk-summary">' +
+                  (bulkSelectedIds.length > 0
+                    ? ('選択中 ' + bulkSelectedIds.length + '件 ／ 合計 ' + escapeHtml(formatMoney(bulkCost)) + ' ／ 予測年収 +' + escapeHtml(formatMoney(bulkInc)))
+                    : ('未購入 ' + bulkQuote.items.length + '件 ／ 全買い ' + escapeHtml(formatMoney(bulkQuote.totalCost)) + '（年 +' + escapeHtml(formatMoney(bulkQuote.totalEstIncome)) + '）')) +
+                '</div>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+                  '<button type="button" id="btn-bulk-select-all" class="btn-teal-pill btn-mini">全選択/解除</button>' +
+                  '<button type="button" id="btn-bulk-exec" class="btn-bulk-buy"' + ((bulkSelectedIds.length === 0 || curPlayer.money < bulkCost) ? ' disabled' : '') + '>選択まとめて買う</button>' +
+                '</div>' +
+              '</div>';
+            var btnSelAll = $('btn-bulk-select-all');
+            if (btnSelAll) {
+              btnSelAll.onclick = function () {
+                if (bulkSelectedIds.length > 0) bulkSelectedIds = [];
+                else {
+                  for (var u = 0; u < props.length; u++) {
+                    var uBuyCost = typeof props[u].buyCost === 'number' ? props[u].buyCost : props[u].price;
+                    if (!(typeof props[u].ownerIdx === 'number' && props[u].ownerIdx >= 0) && curPlayer.money >= uBuyCost) {
+                      bulkSelectedIds.push(props[u].id);
+                    }
+                  }
+                }
+                updateInPlace(false);
+              };
+            }
+            var btnBulkExec = $('btn-bulk-exec');
+            if (btnBulkExec) {
+              btnBulkExec.onclick = function () {
+                var bRes = engine.buyPropertiesBulk(player.idx, nodeId, bulkSelectedIds.slice());
+                if (bRes && bRes.ok) {
+                  bulkSelectedIds = [];
+                  statusNote = bRes.bought.length + '件をまとめて購入！';
+                  if (bRes.boughtMomotaroLand) {
+                    self.triggerImpactFX({ theme: 'gold', flash: 'gold', telop: '桃太郎ランド買収！！', sub: '全所持物件の収益率が永続 +5% アップ！！', speedlines: true, particles: 'confetti', shake: 'heavy', topBanner: true, duration: 2200 });
+                  } else if (bRes.achievedMonopoly) {
+                    self.triggerImpactFX({ theme: 'gold', flash: 'gold', telop: stName + ' 独占達成！！', sub: bRes.monoBonusCard ? ('特別ボーナス「' + bRes.monoBonusCard.name + '」GET!') : 'プラス物件収益が2倍に！', speedlines: true, particles: 'confetti', topBanner: true, duration: 1800 });
+                  }
+                  if (Array.isArray(bRes.heroEvents)) {
+                    for (var bhe = 0; bhe < bRes.heroEvents.length; bhe++) {
+                      propResult.heroEvents.push(bRes.heroEvents[bhe]);
+                    }
+                  }
+                  self.updateHUD(engine.getState(), engine);
+                  updateInPlace(true);
+                } else if (bRes && bRes.reason) self.showToast(bRes.reason);
+              };
+            }
+          } else {
+            bulkSlotEl.innerHTML = '';
+          }
+        }
+
+        if (!selectedPid || !cardRefs[selectedPid] || (advanceFocusIfBought && cardRefs[selectedPid].btn && cardRefs[selectedPid].btn.disabled)) {
+          selectedPid = firstBuyablePid || propOrder[0] || null;
+        }
+        if (selectedPid) setSelection(selectedPid, advanceFocusIfBought && !!firstBuyablePid);
+        else if (msgEl) msgEl.textContent = statusNote || ('物件駅！ ' + stName + '！');
       }
-      render();
+
+      // Bind card events once (zero re-binding on buy!)
+      for (var pIdx = 0; pIdx < propOrder.length; pIdx++) {
+        (function (pid) {
+          var ref = cardRefs[pid];
+          if (!ref) return;
+          if (ref.chk) {
+            ref.chk.onchange = function (e) {
+              if (e.currentTarget.checked) {
+                if (bulkSelectedIds.indexOf(pid) === -1) bulkSelectedIds.push(pid);
+              } else {
+                bulkSelectedIds = bulkSelectedIds.filter(function (x) { return x !== pid; });
+              }
+              updateInPlace(false);
+            };
+          }
+          if (ref.btn) {
+            ref.btn.onmouseenter = function () { statusNote = ''; setSelection(pid, false); };
+            ref.btn.onfocus = function () { statusNote = ''; setSelection(pid, false); };
+            ref.btn.onclick = function () { executeBuy(pid); };
+          }
+        })(propOrder[pIdx]);
+      }
+
+      // Space / Enter / Arrow keyboard navigation inside property buy modal
+      var onPropKeyDown = function (e) {
+        if (!box || box.classList.contains('hidden')) return;
+        var k = e.key;
+        if (k === ' ' || k === 'Spacebar' || k === 'Enter') {
+          var active = document.activeElement;
+          if (active && active.id === 'btn-prop-done') return;
+          if (active && (active.id === 'btn-bulk-select-all' || active.id === 'btn-bulk-exec')) return;
+          if (selectedPid && cardRefs[selectedPid] && cardRefs[selectedPid].btn && !cardRefs[selectedPid].btn.disabled) {
+            e.preventDefault();
+            e.stopPropagation();
+            executeBuy(selectedPid);
+          }
+          return;
+        }
+        if (k === 'ArrowRight' || k === 'ArrowLeft' || k === 'ArrowDown' || k === 'ArrowUp') {
+          if (!propOrder.length) return;
+          e.preventDefault();
+          var curI = propOrder.indexOf(selectedPid);
+          if (curI < 0) curI = 0;
+          var delta = k === 'ArrowRight' ? 1 : (k === 'ArrowLeft' ? -1 : (k === 'ArrowDown' ? colCount : -colCount));
+          var nextI = ((curI + delta) % propOrder.length + propOrder.length) % propOrder.length;
+          statusNote = '';
+          setSelection(propOrder[nextI], true);
+        }
+      };
+      document.addEventListener('keydown', onPropKeyDown, true);
+
+      function cleanupAndFinish() {
+        document.removeEventListener('keydown', onPropKeyDown, true);
+        box.classList.remove('is-prop-compact-grid');
+        finish(propResult);
+      }
+
+      $('btn-prop-done').onclick = cleanupAndFinish;
+      self._applySpectatorBanner(box, mirrorOpts);
+      updateInPlace(true);
     }, propResult, mirrorOpts);
   };
 
@@ -6803,6 +7175,366 @@
         };
       }
       $('btn-hd-close').onclick = function () { finish(null); };
+    }, null, mirrorOpts);
+  };
+
+  /* ---------------------------------------------------------
+     Wave 2 UI Extensions:
+     - showGoalNewsRoulette / dismissGoalNewsRoulette
+     - openCardSellModal
+     - openHeroSelectModal
+     --------------------------------------------------------- */
+  UIManager.prototype.isGoalNewsOpen = function () {
+    var el = $('goal-news-overlay');
+    return !!(this._goalNewsState && el && !el.classList.contains('hidden'));
+  };
+
+  UIManager.prototype.dismissGoalNewsRoulette = function () {
+    var st = this._goalNewsState;
+    if (!st) {
+      var el = $('goal-news-overlay');
+      if (el) {
+        el.classList.add('hidden');
+        el.innerHTML = '';
+      }
+      return false;
+    }
+    this._goalNewsState = null;
+    if (st.spinTimer) clearTimeout(st.spinTimer);
+    if (st.autoTimer) clearTimeout(st.autoTimer);
+    if (st.keyHandler) document.removeEventListener('keydown', st.keyHandler, true);
+    var overlay = $('goal-news-overlay');
+    if (overlay) {
+      overlay.classList.add('hidden');
+      overlay.classList.remove('is-decided');
+      overlay.innerHTML = '';
+    }
+    if (typeof st.resolve === 'function') st.resolve(true);
+    this._notifyOverlayHidden();
+    return true;
+  };
+
+  UIManager.prototype.showGoalNewsRoulette = function (opts) {
+    var self = this;
+    var o = opts || {};
+    if (this._goalNewsState) this.dismissGoalNewsRoulette();
+
+    var overlay = $('goal-news-overlay');
+    if (!overlay) return Promise.resolve(true);
+
+    var mapById = (Momo.MapData && Momo.MapData.byId) || {};
+    var rawCands = Array.isArray(o.candidates) && o.candidates.length > 0
+      ? o.candidates.slice()
+      : (Array.isArray(o.roulette16) && o.roulette16.length > 0
+        ? o.roulette16.slice()
+        : [{ id: o.winnerId || o.newGoalNodeId || 'tokyo', name: o.winnerName || o.newGoalName || '東京' }]);
+
+    var cands = rawCands.map(function (c) {
+      var node = mapById[c.id] || {};
+      var firstProp = Array.isArray(node.properties) && node.properties[0] ? node.properties[0].name : '';
+      return {
+        id: c.id,
+        name: c.name || node.name || c.id,
+        region: c.region || node.region || '日本全国',
+        desc: c.desc || (firstProp ? ('名物: ' + firstProp + ' など') : '次の目的地候補！'),
+        x: typeof c.x === 'number' ? c.x : (typeof node.x === 'number' ? node.x : 0),
+        z: typeof c.z === 'number' ? c.z : (typeof node.z === 'number' ? node.z : 0),
+        isDoubleGoal: !!c.isDoubleGoal
+      };
+    });
+
+    var winnerId = o.winnerId || o.newGoalNodeId || cands[0].id;
+    var winIdx = 0;
+    for (var wi = 0; wi < cands.length; wi++) {
+      if (cands[wi].id === winnerId) { winIdx = wi; break; }
+    }
+    var bonusAmount = typeof o.bonus === 'number' ? o.bonus : (typeof o.newGoalBonus === 'number' ? o.newGoalBonus : 0);
+
+    overlay.classList.remove('is-decided', 'hidden');
+    overlay.innerHTML =
+      '<div class="goal-news-card">' +
+        '<header class="goal-news-header">' +
+          '<span class="goal-news-badge">ニュース速報</span>' +
+          '<h2 id="goal-news-title" class="goal-news-title">あたらしい目的地が決定！</h2>' +
+        '</header>' +
+        '<div class="goal-news-body">' +
+          '<div class="goal-news-map-wrap">' +
+            '<canvas id="goal-news-map-canvas" class="goal-news-map-canvas" width="520" height="380"></canvas>' +
+            '<div id="goal-roulette-dot" class="goal-roulette-dot" aria-hidden="true"></div>' +
+          '</div>' +
+          '<div class="goal-news-info">' +
+            '<div id="goal-news-region" class="goal-news-region">抽選中…</div>' +
+            '<div id="goal-news-station-name" class="goal-news-station-name">---</div>' +
+            '<div id="goal-news-desc" class="goal-news-desc">全国から次の目的地を選んでいます…</div>' +
+            '<div id="goal-news-bonus" class="goal-news-bonus hidden"></div>' +
+            '<div class="goal-news-actions">' +
+              '<button type="button" id="btn-goal-news-ok" class="btn-start-cta" disabled>抽選中…</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    var canvas = $('goal-news-map-canvas');
+    var dotEl = $('goal-roulette-dot');
+    var regionEl = $('goal-news-region');
+    var nameEl = $('goal-news-station-name');
+    var descEl = $('goal-news-desc');
+    var bonusEl = $('goal-news-bonus');
+    var okBtn = $('btn-goal-news-ok');
+
+    // Compute bounds of earth nodes for Japan map projection
+    var allNodes = (Momo.MapData && Array.isArray(Momo.MapData.nodes)) ? Momo.MapData.nodes : [];
+    var minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (var n = 0; n < allNodes.length; n++) {
+      var nd = allNodes[n];
+      if (!nd || nd.zone === 'galaxy' || nd.zone === 'bombiras') continue;
+      if (typeof nd.x === 'number' && typeof nd.z === 'number') {
+        if (nd.x < minX) minX = nd.x;
+        if (nd.x > maxX) maxX = nd.x;
+        if (nd.z < minZ) minZ = nd.z;
+        if (nd.z > maxZ) maxZ = nd.z;
+      }
+    }
+    if (!isFinite(minX)) { minX = -60; maxX = 60; minZ = -60; maxZ = 60; }
+    var padX = (maxX - minX) * 0.08 || 10;
+    var padZ = (maxZ - minZ) * 0.08 || 10;
+    minX -= padX; maxX += padX; minZ -= padZ; maxZ += padZ;
+
+    function projectNode(x, z) {
+      var u = (x - minX) / Math.max(1, maxX - minX);
+      var v = (z - minZ) / Math.max(1, maxZ - minZ);
+      return { px: u * 100, py: v * 100 };
+    }
+
+    if (canvas && canvas.getContext) {
+      var ctx2d = canvas.getContext('2d');
+      var W = canvas.width, H = canvas.height;
+      ctx2d.fillStyle = '#0c2748';
+      ctx2d.fillRect(0, 0, W, H);
+      // Soft ocean grid
+      ctx2d.strokeStyle = 'rgba(125, 211, 252, 0.14)';
+      ctx2d.lineWidth = 1;
+      for (var gx = 40; gx < W; gx += 40) { ctx2d.beginPath(); ctx2d.moveTo(gx, 0); ctx2d.lineTo(gx, H); ctx2d.stroke(); }
+      for (var gy = 40; gy < H; gy += 40) { ctx2d.beginPath(); ctx2d.moveTo(0, gy); ctx2d.lineTo(W, gy); ctx2d.stroke(); }
+      // Land nodes silhouette
+      ctx2d.fillStyle = '#38a169';
+      for (var ln = 0; ln < allNodes.length; ln++) {
+        var lnd = allNodes[ln];
+        if (!lnd || lnd.zone === 'galaxy' || lnd.zone === 'bombiras' || String(lnd.type || '').indexOf('sea_') === 0) continue;
+        var pt = projectNode(lnd.x, lnd.z);
+        ctx2d.beginPath();
+        ctx2d.arc((pt.px / 100) * W, (pt.py / 100) * H, lnd.type === 'property' ? 4.8 : 3.2, 0, Math.PI * 2);
+        ctx2d.fill();
+      }
+      // Candidate station markers
+      ctx2d.fillStyle = '#fde047';
+      for (var ci = 0; ci < cands.length; ci++) {
+        var cpt = projectNode(cands[ci].x, cands[ci].z);
+        ctx2d.beginPath();
+        ctx2d.arc((cpt.px / 100) * W, (cpt.py / 100) * H, 4.2, 0, Math.PI * 2);
+        ctx2d.fill();
+      }
+    }
+
+    return new Promise(function (resolve) {
+      var st = {
+        resolve: resolve,
+        spinTimer: null,
+        autoTimer: null,
+        decided: false,
+        keyHandler: null
+      };
+      self._goalNewsState = st;
+
+      function focusCandidate(idx) {
+        var cand = cands[idx] || cands[0];
+        if (!cand) return;
+        var pt = projectNode(cand.x, cand.z);
+        if (dotEl) {
+          dotEl.style.left = pt.px.toFixed(2) + '%';
+          dotEl.style.top = pt.py.toFixed(2) + '%';
+        }
+        if (regionEl) regionEl.textContent = cand.region + (cand.isDoubleGoal ? ' ★援助金2倍!' : '');
+        if (nameEl) nameEl.textContent = cand.name;
+        if (descEl) descEl.textContent = cand.desc;
+      }
+
+      var curIdx = 0;
+      var step = 0;
+      var totalSteps = cands.length * 2 + winIdx;
+      var reduced = prefersReducedMotion();
+      if (reduced) totalSteps = 0;
+
+      function landWinner() {
+        if (self._goalNewsState !== st || st.decided) return;
+        st.decided = true;
+        focusCandidate(winIdx);
+        overlay.classList.add('is-decided');
+        if (bonusEl && bonusAmount > 0) {
+          bonusEl.textContent = '一番乗り援助金: ' + formatMoney(bonusAmount);
+          bonusEl.classList.remove('hidden');
+        }
+        if (okBtn) {
+          okBtn.disabled = false;
+          okBtn.textContent = 'けってい / OK [Enter]';
+          okBtn.onclick = function () {
+            if (typeof o.onConfirm === 'function') o.onConfirm();
+            else self.dismissGoalNewsRoulette();
+          };
+          try { okBtn.focus({ preventScroll: true }); } catch (e) {}
+        }
+        if (o.autoCloseMs && o.autoCloseMs > 0) {
+          st.autoTimer = setTimeout(function () {
+            self.dismissGoalNewsRoulette();
+          }, o.autoCloseMs);
+        }
+      }
+
+      st.keyHandler = function (e) {
+        if (self._goalNewsState !== st) return;
+        if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+          e.preventDefault();
+          e.stopPropagation();
+          if (typeof o.onSkipVote === 'function') {
+            o.onSkipVote();
+            return;
+          }
+          if (st.decided) {
+            if (typeof o.onConfirm === 'function') o.onConfirm();
+            else self.dismissGoalNewsRoulette();
+          }
+        }
+      };
+      document.addEventListener('keydown', st.keyHandler, true);
+
+      function tick() {
+        if (self._goalNewsState !== st) return;
+        if (step < totalSteps) {
+          curIdx = (curIdx + 1) % cands.length;
+          focusCandidate(curIdx);
+          step++;
+          var rem = totalSteps - step;
+          var delay = rem > 10 ? 55 : (rem > 5 ? 95 : (rem > 2 ? 160 : 250));
+          st.spinTimer = setTimeout(tick, delay);
+        } else {
+          landWinner();
+        }
+      }
+
+      focusCandidate(0);
+      if (totalSteps === 0) landWinner();
+      else st.spinTimer = setTimeout(tick, 60);
+    });
+  };
+
+  UIManager.prototype.openCardSellModal = function (player, engine, mirrorOpts) {
+    var self = this;
+    this.setTurnColor(player.idx);
+    var soldAny = false;
+    return this._openModalPromise(function (box, finish) {
+      function render() {
+        var st = engine.getState();
+        var curP = (st && st.players && st.players[player.idx]) || player;
+        var cards = Array.isArray(curP.cards) ? curP.cards : [];
+        var rows = '';
+        for (var i = 0; i < cards.length; i++) {
+          var c = cards[i];
+          var def = (Momo.ContentData && Momo.ContentData.CARDS_BY_ID && Momo.ContentData.CARDS_BY_ID[c.id]) || { name: c.name || c.id, price: 400, category: 'other' };
+          var isDevil = def.category === 'devil' || def.unsellable === true || c.id === 'devil' || c.id === 'king_devil' || c.id === 'little_devil';
+          var sellPrice = Math.max(100, Math.floor((def.price || 400) * 0.5));
+          rows +=
+            '<button type="button" class="modal-row-item' + (isDevil ? ' is-unaffordable' : '') + '" data-sell-uid="' + escapeHtml(c.uid || c.id) + '"' + (isDevil ? ' disabled' : '') + '>' +
+              '<div class="row-main"><div class="row-title">' + escapeHtml(def.name) + '</div><div class="row-sub">' + (isDevil ? 'デビル系カードは売却できません' : escapeHtml(def.desc || '')) + '</div></div>' +
+              '<div class="row-meta"><span class="price-label">' + (isDevil ? '売却不可' : ('+' + formatMoney(sellPrice))) + '</span></div>' +
+            '</button>';
+        }
+        box.innerHTML =
+          '<div class="modal-header">' +
+            '<span class="modal-header-title">カード駅 — カードを売る</span>' +
+            '<span class="modal-header-money">持ち金: ' + escapeHtml(formatMoney(curP.money)) + '</span>' +
+          '</div>' +
+          '<div class="modal-body">' +
+            '<div class="modal-list">' + (rows || '<div style="padding:12px;">売却できるカードがありません。</div>') + '</div>' +
+          '</div>' +
+          '<div class="modal-footer">' +
+            '<span>売却したいカードを選んでください</span>' +
+            '<button type="button" id="btn-card-sell-done" class="teal-pill-btn">とじる [ESC]</button>' +
+          '</div>';
+        var btns = box.querySelectorAll('[data-sell-uid]');
+        for (var b = 0; b < btns.length; b++) {
+          btns[b].onclick = function (e) {
+            var uid = e.currentTarget.getAttribute('data-sell-uid');
+            if (typeof engine.sellCardAtStation === 'function') {
+              var sRes = engine.sellCardAtStation(player.idx, uid);
+              if (sRes && sRes.ok) {
+                soldAny = true;
+                self.showToast((sRes.cardName || 'カード') + ' を ' + formatMoney(sRes.sellPrice || 0) + ' で売却しました！');
+                self.updateHUD(engine.getState(), engine);
+                render();
+              } else if (sRes && sRes.reason) {
+                self.showToast(sRes.reason);
+              }
+            } else {
+              finish({ soldUid: uid });
+            }
+          };
+        }
+        $('btn-card-sell-done').onclick = function () { finish({ done: true, soldAny: soldAny }); };
+        self._applySpectatorBanner(box, mirrorOpts);
+      }
+      render();
+    }, { done: true, soldAny: false }, mirrorOpts);
+  };
+
+  UIManager.prototype.openHeroSelectModal = function (engine, playerIdx, mirrorOpts) {
+    var self = this;
+    this.setTurnColor(playerIdx);
+    return this._openModalPromise(function (box, finish) {
+      var st = engine.getState();
+      var p = st && st.players ? st.players[playerIdx] : null;
+      var c = (Momo && Momo.ContentData) || {};
+      var bySt = c.HEROES_BY_STATION || {};
+      var byId = c.HEROES_BY_ID || {};
+      var heroes = (p && Array.isArray(p.heroes)) ? p.heroes : [];
+      var activeId = (p && p.activeHeroId) || (heroes[0] || null);
+      var rows = '';
+      for (var i = 0; i < heroes.length; i++) {
+        var hKey = heroes[i];
+        var hDef = bySt[hKey] || byId[hKey] || { id: hKey, name: hKey, stationName: '' };
+        var isAct = hKey === activeId || hDef.id === activeId;
+        rows +=
+          '<button type="button" class="modal-row-item' + (isAct ? ' is-selected-row' : '') + '" data-select-hero="' + escapeHtml(hKey) + '">' +
+            '<div class="row-main"><div class="row-title">' + escapeHtml(hDef.name) + (hDef.stationName ? ('（' + escapeHtml(hDef.stationName) + '）') : '') + '</div><div class="row-sub">' + escapeHtml(hDef.desc || 'マップ上で同行する歴史ヒーロー') + '</div></div>' +
+            '<div class="row-meta"><span class="price-label">' + (isAct ? '同行中' : '選ぶ') + '</span></div>' +
+          '</button>';
+      }
+      box.innerHTML =
+        '<div class="modal-header">' +
+          '<span class="modal-header-title">歴史ヒーロー切替（同行する1人を選択）</span>' +
+          '<span class="modal-header-money">' + heroes.length + '人 仲間中</span>' +
+        '</div>' +
+        '<div class="modal-body">' +
+          '<div class="modal-list">' + (rows || '<div style="padding:12px;">仲間にしている歴史ヒーローはいません。</div>') + '</div>' +
+        '</div>' +
+        '<div class="modal-footer">' +
+          '<span>貧乏神が憑いている間は貧乏神が優先表示されます</span>' +
+          '<button type="button" id="btn-hero-sel-close" class="teal-pill-btn">とじる [ESC]</button>' +
+        '</div>';
+      var btns = box.querySelectorAll('[data-select-hero]');
+      for (var b = 0; b < btns.length; b++) {
+        btns[b].onclick = function (e) {
+          var hid = e.currentTarget.getAttribute('data-select-hero');
+          if (typeof engine.setActiveHero === 'function') {
+            engine.setActiveHero(playerIdx, hid);
+          } else if (p) {
+            p.activeHeroId = hid;
+          }
+          self.showToast('同行する歴史ヒーローを切り替えました！');
+          finish(hid);
+        };
+      }
+      $('btn-hero-sel-close').onclick = function () { finish(null); };
+      self._applySpectatorBanner(box, mirrorOpts);
     }, null, mirrorOpts);
   };
 

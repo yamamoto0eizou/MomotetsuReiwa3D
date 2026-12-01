@@ -64,12 +64,12 @@
       category: 'move',
       price: 60000,
       rarity: 5,
-      diceCount: 8,
+      diceCount: 6,
       uses: 1,
       keepable: true,
       passive: false,
       targetType: 'self',
-      desc: 'サイコロを8個もふれる夢の超特急！日本縦断も夢じゃない！'
+      desc: 'サイコロを6個もふれる夢の超特急！日本縦断も夢じゃない！'
     },
     {
       id: 'kyuko_shuyu',
@@ -122,14 +122,14 @@
       category: 'move',
       price: 150000,
       rarity: 5,
-      diceCount: 8,
+      diceCount: 6,
       uses: 5,
       breakChance: 0.2,
       isShuyu: true,
       keepable: true,
       passive: false,
       targetType: 'self',
-      desc: 'サイコロ8個をくり返し使える最強クラスの周遊カード！'
+      desc: 'サイコロ6個をくり返し使える最強クラスの周遊カード！'
     },
     {
       id: 'shinkansen_pass',
@@ -1470,9 +1470,9 @@
   // --- 追加カード（銀河鉄道・へっちゃら・ミカエル・超絶好調・周遊飛び・地球帰還） ---
   var EXTRA_CARDS = [
     { id: 'ginga_tetsudo', name: '銀河鉄道カード', category: 'special', rarity: 5, uses: 1, keepable: true, passive: false, targetType: 'self', price: 80000, desc: '全21マスの宇宙路線へ！青マス収入5倍＆太陽駅ゴールで目的地直行！' },
-    { id: 'chou_zekkocho', name: '超・絶好調カード', category: 'special', rarity: 5, uses: 1, keepable: true, passive: false, targetType: 'self', price: 120000, desc: '虹のオーラ発動！期間中サイコロ8個・プラス駅4倍・悪魔系消去！' },
+    { id: 'chou_zekkocho', name: '超・絶好調カード', category: 'special', rarity: 5, uses: 1, keepable: true, passive: false, targetType: 'self', price: 120000, desc: '虹のオーラ発動！期間中サイコロ6個・プラス駅4倍・悪魔系消去！' },
     { id: 'buttobi_shuyu', name: 'ぶっとび周遊カード', category: 'jump', rarity: 4, uses: 4, isShuyu: true, keepable: true, passive: false, targetType: 'self', price: 12000, desc: '数回使えるぶっとび！ヘリで全国どこかへ空輸移動（残りマス表示）。' },
-    { id: 'bukken_tobi_shuyu', name: '物件飛び周遊カード', category: 'jump', rarity: 5, uses: 4, isShuyu: true, keepable: true, passive: false, targetType: 'self', price: 32000, desc: '数回使える物件飛び！注目物件駅へ一気にヘリ空輸。' },
+    { id: 'bukken_tobi_shuyu', name: '物件飛び周遊カード', category: 'jump', rarity: 5, uses: 4, isShuyu: true, keepable: true, passive: false, targetType: 'self', price: 48000, desc: '数回使える物件飛び！目的地周辺など注目物件へランダムで候補出現し空輸移動。' },
     { id: 'hechhara', name: 'へっちゃらカード', category: 'defense', rarity: 4, uses: 1, keepable: true, passive: true, targetType: 'self', price: 18000, desc: '所持している間、スリの銀次や一部マイナス損害を鉄壁ブロック！' },
     { id: 'michael', name: 'ミカエルカード', category: 'economy', rarity: 5, uses: 1, keepable: true, passive: true, isAngel: true, targetType: 'self', price: 0, sellPrice: 0, desc: 'エンジェルが進化！毎ターン巨額の神聖ボーナス配当をもたらす。' },
     { id: 'bombiras_escape_card', name: '地球帰還カード', category: 'defense', rarity: 3, uses: 1, keepable: true, passive: false, targetType: 'self', price: 5000, desc: 'ボンビラス星に飛ばされても即使えば一発で東京へ生還できる！' }
@@ -1487,6 +1487,51 @@
   if (CARDS_BY_ID.pato) {
     CARDS_BY_ID.pato.desc = 'スリの銀次をサイレン出動で完全撃退！持ってて安心の防犯カード。';
   }
+
+  // ドロー重み・ショップ出現重み・サイコロ上限(<=6)正規化
+  // nice_card系高レア出現と zekkocho / chou_zekkocho / bukken_tobi_shuyu を合計8%未満に抑制
+  var RARE_SPECIAL_IDS = { zekkocho: true, chou_zekkocho: true, bukken_tobi_shuyu: true };
+  for (var wi = 0; wi < CARDS.length; wi++) {
+    var cw = CARDS[wi];
+    if (typeof cw.diceCount === 'number' && cw.diceCount > 6) cw.diceCount = 6;
+    if (RARE_SPECIAL_IDS[cw.id]) {
+      cw.rarity = 5;
+      cw.weight = 0.12;
+      cw.drawWeight = 0.12;
+      cw.shopWeight = 0.08;
+      cw.niceCardWeight = 0.12;
+    } else if (cw.isDevil || cw.category === 'devil' || cw.isAngel || cw.id === 'michael') {
+      cw.weight = 0;
+      cw.drawWeight = 0;
+      cw.shopWeight = 0;
+    } else if (cw.rarity >= 5) {
+      cw.weight = 2.0;
+      cw.drawWeight = 2.0;
+      cw.shopWeight = 0.35;
+      cw.niceCardWeight = 1.5;
+    } else if (cw.rarity === 4) {
+      cw.weight = 3.5;
+      cw.drawWeight = 3.5;
+      cw.shopWeight = 0.85;
+      cw.niceCardWeight = 2.5;
+    } else if (cw.rarity === 3) {
+      cw.weight = 6.0;
+      cw.drawWeight = 6.0;
+      cw.shopWeight = 5.0;
+      cw.niceCardWeight = 2.0;
+    } else {
+      cw.weight = 11.0 - cw.rarity * 1.5;
+      cw.drawWeight = cw.weight;
+      cw.shopWeight = 9.0;
+      cw.niceCardWeight = 0.5;
+    }
+  }
+  var CARD_DROP_CONFIG = {
+    niceCardShopWeight: 0.15,
+    niceCardDrawWeight: 0.25,
+    rareSpecialMaxRate: 0.08,
+    rareSpecialIds: ['zekkocho', 'chou_zekkocho', 'bukken_tobi_shuyu']
+  };
 
   // --- 本家Switch版準拠 貧乏神・5形態変身アクション拡張 ---
   if (BOMBIES && BOMBIES.normal) {
@@ -1507,39 +1552,44 @@
     BOMBIES.big.name = 'ビッグボンビー';
     BOMBIES.big.triggerDesc = '持ち金マイナスの借金社長の前に巨大怪獣形態が出現！';
     BOMBIES.big.actions = [
-      { id: 'big_debt_dice', name: '借金倍増サイコロ', weight: 55, desc: '「借金があるやつはもっと苦しめ！！出た目ぶん借金を何倍も増やすぞ！」' },
+      { id: 'big_debt_dice', name: '借金倍増サイコロ', weight: 45, desc: '「借金があるやつはもっと苦しめ！！出た目ぶん借金を何倍も増やすぞ！」' },
       { id: 'sell_property', name: '物件強制投げ売り', weight: 25, desc: '「借金返済のために大事な物件を叩き売るぞ！！」' },
-      { id: 'replace_devil', name: 'デビルカード増殖', weight: 20, desc: '「カード欄をデビル系で埋め尽くしてやる！！グワハハ！！」' }
+      { id: 'replace_devil', name: 'デビルカード増殖', weight: 20, desc: '「カード欄をデビル系で埋め尽くしてやる！！グワハハ！！」' },
+      { id: 'lose_money_big', name: '巨大重税請求', weight: 10, desc: '「ビッグな贅沢代として巨額の請求書を叩きつけてやるぞ！！」' }
     ];
   }
   if (BOMBIES && BOMBIES.pokon) {
     BOMBIES.pokon.name = 'ポコン';
     BOMBIES.pokon.triggerDesc = 'キングボンビー登場済み＆物件5件以上の社長を狙い可愛くも凶悪に変身！';
     BOMBIES.pokon.actions = [
-      { id: 'hurricane_sweep', name: 'ハリケーン吹き飛ばし', weight: 65, desc: '「ハリケーン！！自分の物件も近くの他社長の物件もまとめて吹き飛ばすポコ〜ン！」' },
+      { id: 'hurricane_sweep', name: 'ハリケーン吹き飛ばし', weight: 60, desc: '「ハリケーン！！自分の物件も近くの他社長の物件もまとめて吹き飛ばすポコ〜ン！」' },
       { id: 'lose_money', name: 'おこづかい強奪', weight: 20, desc: '「ピカピカのお金をもらうポコ〜ン！」' },
-      { id: 'lose_card', name: 'カードちぎり捨て', weight: 15, desc: '「大事そうなカードからビリビリにするポコ〜ン！」' }
+      { id: 'lose_card', name: 'カードちぎり捨て', weight: 12, desc: '「大事そうなカードからビリビリにするポコ〜ン！」' },
+      { id: 'drop_unchi', name: '線路にいたずら', weight: 8, desc: '「足元に大きな障害物を置いていくポコ〜ン！」' }
     ];
   }
   if (BOMBIES && BOMBIES.king) {
     BOMBIES.king.actions = [
-      { id: 'king_dice10', name: 'サイコロ10個振り捨て', weight: 22, desc: '「余のサイコロ10個を受けよ！出た目の合計だけ金を出せ！！」' },
-      { id: 'king_destroy_all_cards', name: '全カード破棄', weight: 15, desc: '「貴様のカードをすべて灰にしてくれるわ！！」' },
-      { id: 'devil_party', name: 'デビルパーティー', weight: 14, desc: '「デビルどもの宴を開いてやる！カード袋を悪魔で満たせ！！」' },
-      { id: 'force_warp', name: 'ボンビラス星ツアー', weight: 14, desc: '「さあ、果てしない赤字の星『ボンビラス星』へ招待しよう！！」' },
-      { id: 'king_time_bomb', name: '時限爆弾設置', weight: 12, desc: '「貴様にカウントダウン爆弾を仕掛けた！0になったら周囲ごと大爆発だ！！」' },
-      { id: 'king_5_vs_10', name: '5対10サイコロ勝負', weight: 10, desc: '「余はサイコロ5個、貴様は10個振れ！負けたら全財産を差し出せ！！」' },
-      { id: 'king_red_10x', name: '赤マス10倍の呪い', weight: 7, desc: '「次に赤マスに止まったら損害10倍の呪いをかけておいたぞ！！」' },
-      { id: 'king_kakezan_oku', name: 'かけ算×1億円請求', weight: 6, desc: '「サイコロ2個のかけ算×1億円を徴収してくれるわ！！」' }
+      { id: 'king_black_dice_10', name: '恐怖の黒サイコロ10個振り罰金！', weight: 18, diceCount: 10, desc: '「恐怖の黒サイコロ10個を受けよ！！出た目の合計×年数依存の巨額罰金だ！！」' },
+      { id: 'king_discard_props_dice', name: '物件吹き飛ばしサイコロ！', weight: 14, desc: '「サイコロを振って出た目ぶん貴様の大切な物件を吹き飛ばしてくれるわ！！」' },
+      { id: 'king_buy_garbage', name: '超高額ゴミカード強制購入！', weight: 12, desc: '「超高額の邪魔＆デビルカードをカード袋いっぱいに勝手に買い占めてやったぞ！！」' },
+      { id: 'king_red_10x', name: '赤マス10倍の呪い', weight: 10, desc: '「次に赤マスに止まったら損害10倍の呪いをかけておいたぞ！！」' },
+      { id: 'king_destroy_all_cards', name: '全カード破棄', weight: 11, desc: '「貴様のカードをすべて灰にしてくれるわ！！」' },
+      { id: 'devil_party', name: 'デビルパーティー', weight: 10, desc: '「デビルどもの宴を開いてやる！カード袋を悪魔で満たせ！！」' },
+      { id: 'force_warp', name: 'ボンビラス星ツアー', weight: 11, desc: '「さあ、果てしない赤字の星『ボンビラス星』へ招待しよう！！」' },
+      { id: 'king_time_bomb', name: '時限爆弾設置', weight: 5, desc: '「貴様にカウントダウン爆弾を仕掛けた！0になったら周囲ごと大爆発だ！！」' },
+      { id: 'king_5_vs_10', name: '5対10サイコロ勝負', weight: 5, desc: '「余はサイコロ5個、貴様は10個振れ！負けたら全財産を差し出せ！！」' },
+      { id: 'king_kakezan_oku', name: 'かけ算×1億円請求', weight: 4, desc: '「サイコロ2個のかけ算×1億円を徴収してくれるわ！！」' }
     ];
   }
   if (BOMBIES && BOMBIES.destroy) {
     BOMBIES.destroy.feintFrom = 'king';
     BOMBIES.destroy.name = 'デストロイ号';
     BOMBIES.destroy.actions = [
-      { id: 'destroy_trail_burn', name: '暴走機関・周囲物件炎上破壊', weight: 65, desc: '「ポッポー！！進路上の駅と周囲の物件すべてを炎上破壊するのだ！！」' },
+      { id: 'destroy_trail_burn', name: '暴走機関・周囲物件炎上破壊', weight: 55, desc: '「ポッポー！！進路上の駅と周囲の物件すべてを炎上破壊するのだ！！」' },
       { id: 'destroy_nearby_properties', name: '超破壊光線', weight: 20, desc: '「周りの駅ごと物件を焼き払うのだ！！」' },
-      { id: 'lose_money_huge', name: '灼熱ボイラー課金', weight: 15, desc: '「石炭代として巨額の金をいただくのだ！！」' }
+      { id: 'lose_money_huge', name: '灼熱ボイラー課金', weight: 15, desc: '「石炭代として巨額の金をいただくのだ！！」' },
+      { id: 'king_discard_props_dice', name: '超爆破サイコロ', weight: 10, desc: '「爆破サイコロの出目ぶん周囲物件をまとめて粉砕するのだ！！」' }
     ];
   }
 
@@ -1650,6 +1700,7 @@
     NEWS_EVENTS: NEWS_EVENTS,
     HERMIT_MILESTONES: HERMIT_MILESTONES,
     SHOCKER_RACES: SHOCKER_RACES,
-    SEASONAL_EVENTS: SEASONAL_EVENTS
+    SEASONAL_EVENTS: SEASONAL_EVENTS,
+    CARD_DROP_CONFIG: CARD_DROP_CONFIG
   };
 })();

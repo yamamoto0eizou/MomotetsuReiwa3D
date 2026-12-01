@@ -1337,7 +1337,7 @@
   // ---------------------------------------------------------------------------
   // Embedded GLB Utilities (HSL Texture Shifting, Grounding & Bright Lambert)
   // ---------------------------------------------------------------------------
-  var PLAYER_TRAIN_HUES = [212, 0, 46, 138];
+  var PLAYER_TRAIN_HUES = [212, 0, 46, 138, 272, 24, 188, 330];
 
   function decodeBase64ToArrayBuffer(b64) {
     var bin = global.atob(b64);
@@ -2464,15 +2464,15 @@
           var t = startRatio + (endRatio - startRatio) * (s / count);
           var sx = a.x + dx * t;
           var sz = a.z + dz * t;
-          sleeperMatrices.push(makeMatrix(sx, 0.242, sz, 0, angle, 0, ws, 1, ws));
+          sleeperMatrices.push(makeMatrix(sx, 0.258, sz, 0, angle, 0, ws, 1, ws));
         }
       } else if (kind === 'sea') {
-        var seaCount = Math.max(2, Math.floor(len / (1.45 * ws)));
+        var seaCount = Math.max(2, Math.floor(len / (1.35 * ws)));
         for (var sc = 1; sc < seaCount; sc++) {
           var st = sc / seaCount;
           var wx = a.x + dx * st;
           var wz = a.z + dz * st;
-          seaMarkers.push(makeMatrix(wx, -0.34, wz, 0, angle, 0, ws * 0.92, ws * 0.92, ws * 0.92));
+          seaMarkers.push(makeMatrix(wx, 0.06, wz, 0, angle, 0, ws * 1.05, ws * 1.05, ws * 1.05));
         }
       } else if (kind === 'air') {
         var ya = a.isAirRoute ? getNodeBaseY(a) + 0.08 : 0.36;
@@ -2522,7 +2522,7 @@
       ballastMesh.frustumCulled = false;
       for (var r = 0; r < railEdges.length; r++) {
         var re = railEdges[r];
-        ballastMesh.setMatrixAt(r, makeMatrix(re.mx, 0.220, re.mz, 0, re.angle, 0, 1, 1, re.len));
+        ballastMesh.setMatrixAt(r, makeMatrix(re.mx, 0.232, re.mz, 0, re.angle, 0, 1, 1, re.len));
       }
       ballastMesh.instanceMatrix.needsUpdate = true;
       this.worldGroup.add(ballastMesh);
@@ -2545,7 +2545,7 @@
       railMesh.frustumCulled = false;
       for (var r2 = 0; r2 < railEdges.length; r2++) {
         var re2 = railEdges[r2];
-        railMesh.setMatrixAt(r2, makeMatrix(re2.mx, 0.278, re2.mz, 0, re2.angle, 0, 1, 1, re2.len));
+        railMesh.setMatrixAt(r2, makeMatrix(re2.mx, 0.292, re2.mz, 0, re2.angle, 0, 1, 1, re2.len));
       }
       railMesh.instanceMatrix.needsUpdate = true;
       this.worldGroup.add(railMesh);
@@ -4670,15 +4670,21 @@
   // ---------------------------------------------------------------------------
   Renderer3D.prototype._buildTrains = function () {
     var THREE = global.THREE;
+    var maxPlayers = (Momo.Config && Momo.Config.MAX_PLAYERS) || 8;
+    this._maxPlayers = maxPlayers;
     var pColors = (Momo.Config && Momo.Config.PLAYER_COLORS) || [
       { hexNum: 0x1d7ff2 },
       { hexNum: 0xef3b3b },
       { hexNum: 0xf2b705 },
-      { hexNum: 0x1eb955 }
+      { hexNum: 0x1eb955 },
+      { hexNum: 0x9333ea },
+      { hexNum: 0xf97316 },
+      { hexNum: 0x06b6d4 },
+      { hexNum: 0xec4899 }
     ];
 
     this._trains = [];
-    for (var i = 0; i < 4; i++) {
+    for (var i = 0; i < maxPlayers; i++) {
       var colorHex = pColors[i] ? pColors[i].hexNum : 0x1d7ff2;
       var root = new THREE.Group();
       root.visible = false;
@@ -4832,6 +4838,45 @@
       planeMesh.visible = false;
       root.add(planeMesh);
 
+      // Cute toy-style Ferry / Cruise Ship 3D model for sea routes & ports (1 merged mesh!)
+      var sHull = new THREE.BoxGeometry(0.68, 0.24, 1.24);
+      var sBow = new THREE.ConeGeometry(0.48, 0.56, 4);
+      sBow.rotateX(Math.PI / 2);
+      sBow.rotateZ(Math.PI / 4);
+      var sStripe = new THREE.BoxGeometry(0.71, 0.08, 1.18);
+      var sDeck = new THREE.BoxGeometry(0.60, 0.06, 1.06);
+      var sCabin = new THREE.BoxGeometry(0.50, 0.28, 0.68);
+      var sBridge = new THREE.BoxGeometry(0.42, 0.16, 0.34);
+      var sWin = new THREE.BoxGeometry(0.44, 0.09, 0.36);
+      var sFunnel = new THREE.CylinderGeometry(0.09, 0.11, 0.34, 10);
+      var sFunnelTop = new THREE.CylinderGeometry(0.095, 0.095, 0.08, 10);
+      var sWake = new THREE.TorusGeometry(0.62, 0.045, 6, 18);
+      sWake.rotateX(Math.PI / 2);
+      var shipGeo = this._track(mergeColoredGeometries([
+        { geo: sHull, color: 0xf8fafc, matrix: makeMatrix(0, 0.14, -0.04) },
+        { geo: sBow, color: 0xf8fafc, matrix: makeMatrix(0, 0.14, 0.84, 0, 0, 0, 1.0, 0.52, 1.0) },
+        { geo: sStripe, color: colorHex, matrix: makeMatrix(0, 0.14, -0.04) },
+        { geo: sDeck, color: 0xd97706, matrix: makeMatrix(0, 0.28, -0.04) },
+        { geo: sCabin, color: 0xffffff, matrix: makeMatrix(0, 0.44, -0.10) },
+        { geo: sBridge, color: 0xf8fafc, matrix: makeMatrix(0, 0.62, 0.06) },
+        { geo: sWin, color: 0x38bdf8, matrix: makeMatrix(0, 0.62, 0.08) },
+        { geo: sFunnel, color: colorHex, matrix: makeMatrix(0, 0.74, -0.24, -0.12, 0, 0) },
+        { geo: sFunnelTop, color: 0x1e293b, matrix: makeMatrix(0, 0.90, -0.26, -0.12, 0, 0) },
+        { geo: sWake, color: 0xe0f2fe, matrix: makeMatrix(0, 0.03, 0.02, 0, 0, 0, 0.85, 1.0, 1.48) }
+      ]));
+      sHull.dispose(); sBow.dispose(); sStripe.dispose(); sDeck.dispose(); sCabin.dispose();
+      sBridge.dispose(); sWin.dispose(); sFunnel.dispose(); sFunnelTop.dispose(); sWake.dispose();
+      var shipMat = this._track(new THREE.MeshPhongMaterial({
+        vertexColors: true,
+        specular: 0xffffff,
+        shininess: 55
+      }));
+      var shipRoot = new THREE.Group();
+      shipRoot.add(new THREE.Mesh(shipGeo, shipMat));
+      shipRoot.scale.set(1.22, 1.22, 1.22);
+      shipRoot.visible = false;
+      root.add(shipRoot);
+
       // Zekkocho gold aura ring
       var auraGeo = this._track(new THREE.TorusGeometry(0.92, 0.075, 8, 24));
       auraGeo.rotateX(Math.PI / 2);
@@ -4869,17 +4914,19 @@
         planeMesh: planeMesh,
         procPlaneMesh: procPlaneMesh,
         glbPlaneNode: null,
+        shipRoot: shipRoot,
         planeShadowMesh: planeShadowMesh,
         steamGroup: steamGroup,
         steamBaseY: 0.72,
         auraMesh: auraMesh,
         nodeId: null,
         yaw: 0,
-        isAirMode: false
+        isAirMode: false,
+        isSeaMode: false
       });
     }
 
-    // Shared soft ground-contact shadow InstancedMesh under trains (1 draw call for all 4)
+    // Shared soft ground-contact shadow InstancedMesh under trains (1 draw call for all players)
     var tShadowGeo = this._track(new THREE.CircleGeometry(0.86, 16));
     tShadowGeo.rotateX(-Math.PI / 2);
     var tShadowMat = this._track(new THREE.MeshBasicMaterial({
@@ -4888,9 +4935,9 @@
       opacity: 0.32,
       depthWrite: false
     }));
-    var trainShadowMesh = new THREE.InstancedMesh(tShadowGeo, tShadowMat, 4);
+    var trainShadowMesh = new THREE.InstancedMesh(tShadowGeo, tShadowMat, maxPlayers);
     trainShadowMesh.frustumCulled = false;
-    for (var sIdx = 0; sIdx < 4; sIdx++) {
+    for (var sIdx = 0; sIdx < maxPlayers; sIdx++) {
       trainShadowMesh.setMatrixAt(sIdx, makeMatrix(0, -80, 0, 0, 0, 0, 0.0001, 0.0001, 0.0001));
     }
     trainShadowMesh.instanceMatrix.needsUpdate = true;
@@ -5797,7 +5844,67 @@
     whiteDot.position.y = 0.66;
     pinGroup.add(whiteDot);
 
-    pinGroup.position.y = 2.75;
+    // Grand Goal Monument: rotating golden Star Crown + rainbow pillar rings + red-white GOAL flag
+    var starProng = new THREE.ConeGeometry(0.22, 0.56, 4);
+    var crownRing = new THREE.TorusGeometry(0.68, 0.09, 8, 20);
+    crownRing.rotateX(Math.PI / 2);
+    var pedRing = new THREE.TorusGeometry(0.86, 0.08, 8, 22);
+    pedRing.rotateX(Math.PI / 2);
+    var starParts = [
+      { geo: crownRing, color: 0xfacc15, matrix: makeMatrix(0, 1.48, 0) },
+      { geo: pedRing, color: 0xfef08a, matrix: makeMatrix(0, -0.35, 0) }
+    ];
+    for (var spk = 0; spk < 6; spk++) {
+      var ska = (spk / 6) * Math.PI * 2;
+      starParts.push({
+        geo: starProng,
+        color: spk % 2 === 0 ? 0xfde047 : 0xff7a12,
+        matrix: makeMatrix(Math.cos(ska) * 0.66, 1.72, Math.sin(ska) * 0.66, 0, -ska, -0.22)
+      });
+    }
+    var monumentGeo = this._track(mergeColoredGeometries(starParts));
+    starProng.dispose(); crownRing.dispose(); pedRing.dispose();
+    pinGroup.add(new THREE.Mesh(monumentGeo, this._track(new THREE.MeshLambertMaterial({ vertexColors: true }))));
+
+    // Red-white GOAL flag billboard perched atop the monument
+    var gFlagCv = document.createElement('canvas');
+    gFlagCv.width = 256; gFlagCv.height = 96;
+    var gfCtx = gFlagCv.getContext('2d');
+    gfCtx.fillStyle = '#e11d48';
+    gfCtx.fillRect(0, 0, 256, 96);
+    gfCtx.fillStyle = '#ffffff';
+    gfCtx.fillRect(8, 8, 240, 80);
+    gfCtx.fillStyle = '#e11d48';
+    gfCtx.fillRect(14, 14, 228, 68);
+    gfCtx.font = '900 54px system-ui, sans-serif';
+    gfCtx.textAlign = 'center';
+    gfCtx.textBaseline = 'middle';
+    gfCtx.fillStyle = '#fef08a';
+    gfCtx.fillText('GOAL', 128, 50);
+    var gFlagTex = this._track(new THREE.CanvasTexture(gFlagCv));
+    gFlagTex.minFilter = THREE.LinearFilter;
+    var gFlagMesh = new THREE.Mesh(
+      this._track(new THREE.PlaneGeometry(2.1, 0.80)),
+      this._track(new THREE.MeshBasicMaterial({ map: gFlagTex, side: THREE.DoubleSide }))
+    );
+    gFlagMesh.position.set(0, 2.38, 0);
+    pinGroup.add(gFlagMesh);
+
+    // Rainbow glowing halo rings ascending the beacon beam
+    var rbColors = [0xff4d94, 0xfacc15, 0x38bdf8];
+    for (var rbi = 0; rbi < 3; rbi++) {
+      var rbGeo = this._track(new THREE.TorusGeometry(0.95 - rbi * 0.14, 0.055, 8, 24));
+      rbGeo.rotateX(Math.PI / 2);
+      var rbMesh = new THREE.Mesh(rbGeo, this._track(new THREE.MeshBasicMaterial({
+        color: rbColors[rbi],
+        transparent: true,
+        opacity: 0.72
+      })));
+      rbMesh.position.y = 0.75 + rbi * 0.72;
+      root.add(rbMesh);
+    }
+
+    pinGroup.position.y = 2.85;
     root.add(pinGroup);
 
     this.scene.add(root);
@@ -6444,7 +6551,7 @@
     var ws = this._worldScale || 1;
 
     var gGroup = new THREE.Group();
-    gGroup.visible = false;
+    gGroup.visible = true;
     this.worldGroup.add(gGroup);
     this._galaxyDecorGroup = gGroup;
 
@@ -6592,6 +6699,114 @@
     starGeo.setAttribute('color', new THREE.BufferAttribute(sCol, 3));
     var starMat = this._track(new THREE.PointsMaterial({ size: 0.75, vertexColors: true, sizeAttenuation: true }));
     gGroup.add(new THREE.Points(starGeo, starMat));
+
+    // 6. Midnight cosmos backdrop disk + nebula ring + glowing warp-gate arch at galaxy_goal
+    var cosmosR = Math.max(18, spanR * 1.65);
+    var cosmosDisk = new THREE.Mesh(
+      this._track(new THREE.CircleGeometry(cosmosR, 32)),
+      this._track(new THREE.MeshBasicMaterial({ color: 0x05081e, side: THREE.DoubleSide }))
+    );
+    cosmosDisk.rotation.x = -Math.PI / 2;
+    cosmosDisk.position.set(gCx, -0.22, gCz);
+    gGroup.add(cosmosDisk);
+
+    var nebulaRing = new THREE.Mesh(
+      this._track(new THREE.RingGeometry(cosmosR * 0.72, cosmosR * 0.96, 36)),
+      this._track(new THREE.MeshBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.24, side: THREE.DoubleSide }))
+    );
+    nebulaRing.rotation.x = -Math.PI / 2;
+    nebulaRing.position.set(gCx, -0.18, gCz);
+    gGroup.add(nebulaRing);
+
+    var warpArch = new THREE.Mesh(
+      this._track(new THREE.TorusGeometry(2.1 * ws, 0.22 * ws, 10, 28, Math.PI)),
+      this._track(new THREE.MeshBasicMaterial({ color: 0x7dd3fc }))
+    );
+    warpArch.position.set(gx, 0.25, gz);
+    gGroup.add(warpArch);
+
+    // -------------------------------------------------------------------------
+    // 7. Bombiras Planet ("Ice & Fire" theme + 3 Fate Doors)
+    // -------------------------------------------------------------------------
+    var bNodes = [];
+    for (var bi = 0; bi < this.nodeList.length; bi++) {
+      var bn = this.nodeList[bi];
+      if (bn && (bn.region === 'bombiras' || String(bn.id || '').indexOf('bombiras_') === 0)) {
+        bNodes.push(bn);
+      }
+    }
+    if (bNodes.length > 0) {
+      var bMinX = Infinity, bMaxX = -Infinity, bMinZ = Infinity, bMaxZ = -Infinity;
+      var doorNodes = [];
+      for (var bni = 0; bni < bNodes.length; bni++) {
+        var bnd = bNodes[bni];
+        if (bnd.x < bMinX) bMinX = bnd.x;
+        if (bnd.x > bMaxX) bMaxX = bnd.x;
+        if (bnd.z < bMinZ) bMinZ = bnd.z;
+        if (bnd.z > bMaxZ) bMaxZ = bnd.z;
+        if (bnd.type === 'bombiras_escape' || String(bnd.id || '').indexOf('bombiras_door') === 0) {
+          doorNodes.push(bnd);
+        }
+      }
+      var bCx = (bMinX + bMaxX) * 0.5;
+      var bCz = (bMinZ + bMaxZ) * 0.5;
+      var bSpan = Math.max(16 * ws, Math.hypot(bMaxX - bMinX, bMaxZ - bMinZ) * 0.72 + 8 * ws);
+
+      var bGroup = new THREE.Group();
+      this.worldGroup.add(bGroup);
+      this._bombirasDecorGroup = bGroup;
+
+      // Toxic purple planetary disk
+      var planetDisk = new THREE.Mesh(
+        this._track(new THREE.CylinderGeometry(bSpan, bSpan * 1.04, 0.28, 32)),
+        this._track(new THREE.MeshLambertMaterial({ color: 0x3b135c }))
+      );
+      planetDisk.position.set(bCx, -0.02, bCz);
+      bGroup.add(planetDisk);
+
+      // Left side: Fire & Lava rocks/volcanoes; Right side: Ice crystals; 3 Fate Doors
+      var bfParts = [];
+      var bCone = new THREE.ConeGeometry(0.5, 1, 7);
+      var bBox = new THREE.BoxGeometry(1, 1, 1);
+      var bSphere = new THREE.SphereGeometry(0.5, 10, 8);
+      var bTorus = new THREE.TorusGeometry(0.5, 0.14, 8, 16, Math.PI);
+
+      // Lava volcanoes on left (-X) side (inner + outer clusters visible in normal camera)
+      for (var lv = 0; lv < 7; lv++) {
+        var la = (lv / 6) * Math.PI - Math.PI * 0.5;
+        var radL = bSpan * (lv % 2 === 0 ? 0.46 : 0.72);
+        var lx = bCx - Math.cos(la) * radL - 1.5 * ws;
+        var lz = bCz + Math.sin(la) * (bSpan * 0.52);
+        var ls = (1.6 + (lv % 3) * 0.75) * ws;
+        bfParts.push({ geo: bCone, color: 0x451a03, matrix: makeMatrix(lx, 0.55 * ls, lz, 0, lv, 0, ls, ls * 1.15, ls) });
+        bfParts.push({ geo: bSphere, color: 0xf97316, matrix: makeMatrix(lx, 1.05 * ls, lz, 0, 0, 0, ls * 0.36, ls * 0.22, ls * 0.36) });
+      }
+      // Ice crystal clusters on right (+X) side (inner + outer clusters)
+      for (var ic = 0; ic < 7; ic++) {
+        var ia = (ic / 6) * Math.PI - Math.PI * 0.5;
+        var radR = bSpan * (ic % 2 === 0 ? 0.46 : 0.72);
+        var ix = bCx + Math.cos(ia) * radR + 1.5 * ws;
+        var iz = bCz + Math.sin(ia) * (bSpan * 0.52);
+        var isc = (1.4 + (ic % 3) * 0.65) * ws;
+        bfParts.push({ geo: bCone, color: 0x38bdf8, matrix: makeMatrix(ix, 0.65 * isc, iz, 0.12, ic, 0.14, isc * 0.55, isc * 1.45, isc * 0.55) });
+        bfParts.push({ geo: bCone, color: 0xbae6fd, matrix: makeMatrix(ix + 0.4 * ws, 0.45 * isc, iz + 0.3 * ws, -0.18, ic, -0.22, isc * 0.40, isc * 1.05, isc * 0.40) });
+      }
+      // 3 Grand Fate Doors at escape nodes
+      var doorColors = [0xfacc15, 0x38bdf8, 0xf43f5e];
+      for (var di = 0; di < doorNodes.length; di++) {
+        var dn = doorNodes[di];
+        var dCol = doorColors[di % doorColors.length];
+        bfParts.push({ geo: bBox, color: 0x1e1b4b, matrix: makeMatrix(dn.x, 1.45 * ws, dn.z - 0.85 * ws, 0, 0, 0, 2.2 * ws, 2.7 * ws, 0.36 * ws) });
+        bfParts.push({ geo: bBox, color: dCol, matrix: makeMatrix(dn.x, 1.40 * ws, dn.z - 0.66 * ws, 0, 0, 0, 1.55 * ws, 2.15 * ws, 0.16 * ws) });
+        bfParts.push({ geo: bTorus, color: 0xfacc15, matrix: makeMatrix(dn.x, 2.65 * ws, dn.z - 0.75 * ws, 0, 0, 0, 2.35 * ws, 2.1 * ws, 0.65 * ws) });
+        bfParts.push({ geo: bSphere, color: 0xfef08a, matrix: makeMatrix(dn.x, 3.65 * ws, dn.z - 0.75 * ws, 0, 0, 0, 0.46 * ws, 0.46 * ws, 0.46 * ws) });
+      }
+      bCone.dispose(); bBox.dispose(); bSphere.dispose(); bTorus.dispose();
+      if (bfParts.length > 0) {
+        var bfGeo = this._track(mergeColoredGeometries(bfParts));
+        bGroup.add(new THREE.Mesh(bfGeo, this._track(new THREE.MeshLambertMaterial({ vertexColors: true }))));
+      }
+    }
   };
 
   Renderer3D.prototype._applyAtmosphere = function (gameState) {
@@ -6613,7 +6828,7 @@
     var lightMul = dim ? 0.62 : 1.0;
 
     if (this._galaxyDecorGroup) {
-      this._galaxyDecorGroup.visible = mood === 'galaxy';
+      this._galaxyDecorGroup.visible = true;
     }
 
     if (mood === 'bomby_purple') {
@@ -6769,6 +6984,8 @@
     var pColors = (Momo.Config && Momo.Config.PLAYER_COLORS) || [];
     var arr = this._signMonopolyAttr.array;
     var col = this._tmpColor;
+    if (!this._lastMonoOwnerByNode) this._lastMonoOwnerByNode = {};
+    var anyChanged = false;
 
     for (var i = 0; i < this.nodeList.length; i++) {
       var node = this.nodeList[i];
@@ -6798,6 +7015,10 @@
         }
       }
 
+      if (this._lastMonoOwnerByNode[node.id] === monoOwner) continue;
+      this._lastMonoOwnerByNode[node.id] = monoOwner;
+      anyChanged = true;
+
       var base = slot * 4;
       if (monoOwner >= 0 && pColors[monoOwner]) {
         col.setHex(pColors[monoOwner].hexNum);
@@ -6812,11 +7033,18 @@
         arr[base + 3] = 0.0;
       }
     }
-    this._signMonopolyAttr.needsUpdate = true;
+    if (anyChanged) this._signMonopolyAttr.needsUpdate = true;
   };
 
+  function isSeaNode(node) {
+    if (!node) return false;
+    var t = String(node.type || '');
+    return t === 'port' || t.indexOf('sea_') === 0 || !!node.isSeaRoute;
+  }
+
   Renderer3D.prototype._setTrainShadowSlot = function (slotIdx, x, y, z, yaw, scale, visible) {
-    if (!this._trainShadowMesh || slotIdx == null || slotIdx < 0 || slotIdx >= 4) return;
+    var maxP = this._maxPlayers || (this._trains ? this._trains.length : 8);
+    if (!this._trainShadowMesh || slotIdx == null || slotIdx < 0 || slotIdx >= maxP) return;
     if (!visible) {
       this._tmpVec3.set(0, -80, 0);
       this._tmpVec3b.set(0.0001, 0.0001, 0.0001);
@@ -6832,19 +7060,23 @@
     this._trainShadowMesh.instanceMatrix.needsUpdate = true;
   };
 
-  Renderer3D.prototype._setTrainVisualMode = function (train, isAir) {
+  Renderer3D.prototype._setTrainVisualMode = function (train, modeOrAir) {
     if (!train) return;
-    train.isAirMode = !!isAir;
-    if (train.trainMesh) train.trainMesh.visible = !isAir;
-    if (train.steamGroup) train.steamGroup.visible = !isAir;
+    var isAir = modeOrAir === true || modeOrAir === 'air';
+    var isSea = !isAir && modeOrAir === 'sea';
+    train.isAirMode = isAir;
+    train.isSeaMode = isSea;
+    if (train.trainMesh) train.trainMesh.visible = !isAir && !isSea;
+    if (train.steamGroup) train.steamGroup.visible = !isAir && !isSea;
+    if (train.shipRoot) train.shipRoot.visible = isSea;
     if (train.planeMesh) {
-      train.planeMesh.visible = !!isAir;
+      train.planeMesh.visible = isAir;
       train.planeMesh.rotation.x = 0;
     }
     if (train.planeShadowMesh) {
-      train.planeShadowMesh.visible = !!isAir && train.group.visible;
+      train.planeShadowMesh.visible = isAir && train.group.visible;
     }
-    if (isAir || !train.group.visible) {
+    if (isAir || isSea || !train.group.visible) {
       this._setTrainShadowSlot(train.slotIdx, 0, -80, 0, 0, 0, false);
     }
   };
@@ -6853,35 +7085,43 @@
     if (!train) return;
     train.group.visible = false;
     if (train.trainMesh) train.trainMesh.visible = false;
+    if (train.shipRoot) train.shipRoot.visible = false;
     if (train.planeMesh) train.planeMesh.visible = false;
     if (train.planeShadowMesh) train.planeShadowMesh.visible = false;
     if (train.steamGroup) train.steamGroup.visible = false;
     if (train.auraMesh) train.auraMesh.visible = false;
     this._setTrainShadowSlot(train.slotIdx, 0, -80, 0, 0, 0, false);
     train.isAirMode = false;
+    train.isSeaMode = false;
     train.nodeId = null;
     train.hasPos = false;
   };
 
   Renderer3D.prototype._updateTrains = function (players) {
     var ws = this._worldScale || 1;
+    var maxP = this._trains ? this._trains.length : 8;
     var stackOffsets = [
       [-0.47 * ws, -0.38 * ws],
       [0.47 * ws, -0.38 * ws],
       [-0.47 * ws, 0.38 * ws],
-      [0.47 * ws, 0.38 * ws]
+      [0.47 * ws, 0.38 * ws],
+      [0.0, -0.58 * ws],
+      [0.0, 0.58 * ws],
+      [-0.64 * ws, 0.0],
+      [0.64 * ws, 0.0]
     ];
 
     var byNode = {};
-    for (var i = 0; i < players.length && i < 4; i++) {
+    for (var i = 0; i < players.length && i < maxP; i++) {
       var pl = players[i];
       if (!pl || !pl.nodeId) continue;
       if (!byNode[pl.nodeId]) byNode[pl.nodeId] = [];
       byNode[pl.nodeId].push(i);
     }
 
-    for (var idx = 0; idx < 4; idx++) {
+    for (var idx = 0; idx < maxP; idx++) {
       var train = this._trains[idx];
+      if (!train) continue;
       var p = idx < players.length ? players[idx] : null;
       if (!p || !p.nodeId || !this.byId[p.nodeId] || this._titleShowcaseMode) {
         this._hideTrain(train);
@@ -6896,7 +7136,8 @@
 
       var node = this.byId[p.nodeId];
       var isAir = !!(node && node.isAirRoute);
-      this._setTrainVisualMode(train, isAir);
+      var isSea = !isAir && isSeaNode(node);
+      this._setTrainVisualMode(train, isAir ? 'air' : (isSea ? 'sea' : 'rail'));
 
       var group = byNode[p.nodeId] || [idx];
       var slot = group.indexOf(idx);
@@ -6905,10 +7146,10 @@
       var scale = 0.86 * ws;
 
       if (group.length > 1) {
-        var off = stackOffsets[slot % 4];
+        var off = stackOffsets[slot % stackOffsets.length];
         offX = off[0];
         offZ = off[1];
-        scale = 0.57 * ws;
+        scale = (group.length > 4 ? 0.48 : 0.57) * ws;
       }
 
       var baseY = getTrainBaseY(node);
@@ -6986,7 +7227,13 @@
 
   Renderer3D.prototype._updateOidon = function (oidon, players) {
     if (!this._oidonGroup) return;
-    if (this._titleShowcaseMode || !oidon || typeof oidon.holderIdx !== 'number' || oidon.holderIdx < 0 || !players[oidon.holderIdx]) {
+    var holderIdx = (oidon && typeof oidon.holderIdx === 'number') ? oidon.holderIdx : -1;
+    var holderPlayer = (holderIdx >= 0 && players && players[holderIdx]) ? players[holderIdx] : null;
+    // Bomby has display priority over historical heroes; also respect activeHeroId when multiple heroes are owned
+    var blockedByBomby = holderIdx >= 0 && this._bombyHolderIdx === holderIdx && this._bombyGroup && this._bombyGroup.visible;
+    var activeHero = holderPlayer && holderPlayer.activeHeroId ? String(holderPlayer.activeHeroId) : '';
+    var blockedByOtherHero = activeHero && activeHero !== 'hero_kagoshima' && activeHero !== 'oidon';
+    if (this._titleShowcaseMode || !holderPlayer || blockedByBomby || blockedByOtherHero) {
       this._oidonGroup.visible = false;
       this._oidonHolderIdx = -1;
       this._oidonHasPos = false;
@@ -6994,8 +7241,8 @@
       return;
     }
 
-    this._oidonHolderIdx = oidon.holderIdx;
-    var train = this._trains[oidon.holderIdx];
+    this._oidonHolderIdx = holderIdx;
+    var train = this._trains[holderIdx];
     this._oidonGroup.visible = !!(train && train.group.visible);
     if (!this._oidonGroup.visible) {
       this._oidonHasPos = false;
@@ -7006,13 +7253,16 @@
     var ws = this._worldScale || 1;
     var isAir = !!(train && train.isAirMode);
     var place = this._getOidonPlacement(ws, isAir);
-    var trainNode = (train && train.nodeId) ? this.byId[train.nodeId] : null;
+    var trainNode = (holderPlayer.nodeId && this.byId[holderPlayer.nodeId]) || ((train && train.nodeId) ? this.byId[train.nodeId] : null);
     var trainFloorY = trainNode ? getTrainBaseY(trainNode) : (isAir ? 3.85 : 0.36);
     this._oidonBaseY = trainFloorY + place.offY;
     this._oidonGroup.scale.setScalar(ws * 1.12);
-    if (train && this._animatingPlayerIdx !== this._oidonHolderIdx) {
-      var ox = (train.targetPos ? train.targetPos.x : train.group.position.x) + place.offX;
-      var oz = (train.targetPos ? train.targetPos.z : train.group.position.z) + place.offZ;
+    if (train) {
+      var baseX = train.targetPos ? train.targetPos.x : (trainNode ? trainNode.x : train.group.position.x);
+      var baseZ = train.targetPos ? train.targetPos.z : (trainNode ? trainNode.z : train.group.position.z);
+      var yaw = typeof train.yaw === 'number' ? train.yaw : 0;
+      var ox = baseX - Math.sin(yaw) * 0.85 * ws + place.offX * 0.45;
+      var oz = baseZ - Math.cos(yaw) * 0.85 * ws + place.offZ * 0.45;
       if (!this._oidonTargetPos) this._oidonTargetPos = { x: ox, y: this._oidonBaseY, z: oz };
       else { this._oidonTargetPos.x = ox; this._oidonTargetPos.y = this._oidonBaseY; this._oidonTargetPos.z = oz; }
       var dxO = ox - this._oidonGroup.position.x;
@@ -7352,7 +7602,8 @@
     var preset = this._getPreset(this.qualityKey);
     var edgeKind = this._getEdgeKind(fromNodeId, toNodeId);
     var isAirFlight = (edgeKind === 'air' || !!fromNode.isAirRoute || !!toNode.isAirRoute);
-    var duration = isAirFlight ? 460 : 400;
+    var isSeaVoyage = !isAirFlight && (edgeKind === 'sea' || isSeaNode(fromNode) || isSeaNode(toNode));
+    var duration = isAirFlight ? 460 : (isSeaVoyage ? 420 : 400);
     var targetYaw = Math.atan2(toNode.x - fromNode.x, toNode.z - fromNode.z);
     var startYaw = train.group.rotation.y;
     if (undone) { duration = 140; targetYaw = startYaw; }
@@ -7361,7 +7612,7 @@
     var endY = toNode.isAirRoute ? getTrainBaseY(toNode) : (isAirFlight ? 0.56 : 0.36);
 
     train.group.visible = true;
-    this._setTrainVisualMode(train, isAirFlight);
+    this._setTrainVisualMode(train, isAirFlight ? 'air' : (isSeaVoyage ? 'sea' : 'rail'));
 
     this._animatingPlayerIdx = playerIdx;
 
@@ -7421,13 +7672,19 @@
       }
       if (self._oidonHolderIdx === playerIdx && self._oidonGroup) {
         var oPlace = self._getOidonPlacement(ws, isAirFlight);
-        self._oidonGroup.position.set(cx + oPlace.offX, curY + oPlace.offY, cz + oPlace.offZ);
+        self._oidonBaseY = curY + oPlace.offY;
+        var oTrailX = cx - Math.sin(train.group.rotation.y) * 0.85 * ws + oPlace.offX * 0.45;
+        var oTrailZ = cz - Math.cos(train.group.rotation.y) * 0.85 * ws + oPlace.offZ * 0.45;
+        if (!self._oidonTargetPos) self._oidonTargetPos = { x: oTrailX, y: self._oidonBaseY, z: oTrailZ };
+        else { self._oidonTargetPos.x = oTrailX; self._oidonTargetPos.y = self._oidonBaseY; self._oidonTargetPos.z = oTrailZ; }
+        self._oidonHasPos = true;
       }
 
       if (p >= 1) {
         var endAir = !!toNode.isAirRoute;
+        var endSea = !endAir && isSeaNode(toNode);
         var finalY = getTrainBaseY(toNode);
-        self._setTrainVisualMode(train, endAir);
+        self._setTrainVisualMode(train, endAir ? 'air' : (endSea ? 'sea' : 'rail'));
         train.baseY = finalY;
         train.group.position.set(toNode.x, finalY, toNode.z);
         train.nodeId = toNodeId;
@@ -7460,7 +7717,11 @@
         if (self._oidonHolderIdx === playerIdx && self._oidonGroup) {
           var endOPlace = self._getOidonPlacement(ws, endAir);
           self._oidonBaseY = finalY + endOPlace.offY;
-          self._oidonGroup.position.set(toNode.x + endOPlace.offX, self._oidonBaseY, toNode.z + endOPlace.offZ);
+          var endOX = toNode.x - Math.sin(targetYaw) * 0.85 * ws + endOPlace.offX * 0.45;
+          var endOZ = toNode.z - Math.cos(targetYaw) * 0.85 * ws + endOPlace.offZ * 0.45;
+          if (!self._oidonTargetPos) self._oidonTargetPos = { x: endOX, y: self._oidonBaseY, z: endOZ };
+          else { self._oidonTargetPos.x = endOX; self._oidonTargetPos.y = self._oidonBaseY; self._oidonTargetPos.z = endOZ; }
+          self._oidonHasPos = true;
         }
         self._animatingPlayerIdx = -1;
       }
@@ -7550,16 +7811,20 @@
     var outCol = new THREE.Color();
     var idx = 0;
     this._arrowNeighborMap = {};
+    var seenNb = {};
     for (var i = 0; i < neighborNodeIds.length && idx < 12; i++) {
       var nbId = neighborNodeIds[i];
+      if (!nbId || seenNb[nbId]) continue;
       var nb = this.byId[nbId];
-      if (!nb) continue;
+      if (!nb || nb === fromNode) continue;
+      seenNb[nbId] = true;
 
       var dx = nb.x - fromNode.x;
       var dz = nb.z - fromNode.z;
-      var dist = Math.hypot(dx, dz) || 1;
-      var ux = dx / dist;
-      var uz = dz / dist;
+      var dist = Math.hypot(dx, dz);
+      var ux = dist > 0.001 ? (dx / dist) : 0;
+      var uz = dist > 0.001 ? (dz / dist) : 1;
+      if (dist <= 0.001) dist = 1;
       var yaw = Math.atan2(ux, uz);
 
       var chRec = choiceById[nbId];
@@ -8344,12 +8609,12 @@
         if (chaseDist > 18 * ws) {
           this._bombyGroup.position.set(tx, ty, tz);
         } else {
-          var followAlpha = 1 - Math.exp(-4.8 * Math.min(dt, 0.08));
+          var followAlpha = 1 - Math.exp(-2.6 * Math.min(dt, 0.08));
           this._bombyGroup.position.x += (tx - bx) * followAlpha;
           this._bombyGroup.position.z += (tz - bz) * followAlpha;
           var hop = chaseDist > 0.12 * ws
-            ? Math.abs(Math.sin(elapsedSec * 9.5)) * 0.24 * ws
-            : Math.sin(elapsedSec * 4.2) * 0.10 * ws;
+            ? Math.abs(Math.sin(elapsedSec * 7.8)) * 0.22 * ws
+            : Math.sin(elapsedSec * 3.8) * 0.10 * ws;
           this._bombyGroup.position.y += ((ty + hop) - this._bombyGroup.position.y) * Math.min(1, followAlpha * 1.45);
           if (chaseDist > 0.18 * ws) {
             var chaseYaw = Math.atan2(tx - bx, tz - bz);
@@ -8393,13 +8658,19 @@
     }
     if (this._oidonGroup && this._oidonGroup.visible) {
       var oTrain = this._trains[this._oidonHolderIdx];
-      if (oTrain && this._animatingPlayerIdx !== this._oidonHolderIdx) {
+      if (oTrain) {
         var oBaseY = typeof this._oidonBaseY === 'number' ? this._oidonBaseY : (0.36 + 0.36 * ws);
         if (this._oidonHasPos && this._oidonTargetPos) {
-          var oAlpha = 1 - Math.exp(-8.5 * Math.min(dt, 0.08));
-          this._oidonGroup.position.x += (this._oidonTargetPos.x - this._oidonGroup.position.x) * oAlpha;
-          this._oidonGroup.position.z += (this._oidonTargetPos.z - this._oidonGroup.position.z) * oAlpha;
-          var oTargetY = oBaseY + Math.sin(elapsedSec * 3.8 + 1.0) * 0.08 * ws;
+          var oAlpha = 1 - Math.exp(-2.8 * Math.min(dt, 0.08));
+          var odx = this._oidonTargetPos.x - this._oidonGroup.position.x;
+          var odz = this._oidonTargetPos.z - this._oidonGroup.position.z;
+          var oDist = Math.hypot(odx, odz);
+          this._oidonGroup.position.x += odx * oAlpha;
+          this._oidonGroup.position.z += odz * oAlpha;
+          var oHop = oDist > 0.12 * ws
+            ? Math.abs(Math.sin(elapsedSec * 7.2)) * 0.18 * ws
+            : Math.sin(elapsedSec * 3.8 + 1.0) * 0.08 * ws;
+          var oTargetY = oBaseY + oHop;
           this._oidonGroup.position.y += (oTargetY - this._oidonGroup.position.y) * Math.min(1, oAlpha * 1.4);
         } else {
           this._oidonGroup.position.y = oBaseY + Math.sin(elapsedSec * 3.8 + 1.0) * 0.08 * ws;
@@ -8575,6 +8846,10 @@
         var gsPulse = 1 + Math.sin(elapsedSec * 3.2) * 0.06;
         this._galaxyGoalBadge.scale.set(gsPulse, gsPulse, 1);
       }
+    }
+
+    if (this._mapChatBubbles && this._mapChatBubbles.length > 0) {
+      this._updateMapChatBubbles(now);
     }
 
     if (this.renderer && this.scene && this.camera) {
@@ -8864,7 +9139,8 @@
     }
 
     var outPlayers = [];
-    for (var i = 0; i < 4; i++) {
+    var maxOverviewP = Math.max(players.length, this._trains ? this._trains.length : 8);
+    for (var i = 0; i < maxOverviewP; i++) {
       var tr = this._trains[i];
       var pl = i < players.length ? players[i] : null;
       var nodeId = (pl && pl.nodeId) || (tr && tr.nodeId);
@@ -9018,6 +9294,100 @@
     this.scene = null;
     this.camera = null;
     this.webglAvailable = false;
+  };
+
+  Renderer3D.prototype.showMapChatBubble = function (playerIdx, text, colorHex) {
+    var hostContainer = this.container || (global.document && global.document.getElementById('hud-layer'));
+    if (!hostContainer || !text) return;
+    var msg = String(text).trim().slice(0, 48);
+    if (!msg) return;
+    if (!this._mapChatLayer) {
+      var hostEl = (global.document && global.document.getElementById('hud-layer')) || hostContainer;
+      var layer = document.createElement('div');
+      layer.className = 'momo-map-chat-layer';
+      layer.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:46;';
+      hostEl.appendChild(layer);
+      this._mapChatLayer = layer;
+    }
+    if (!this._mapChatBubbles) this._mapChatBubbles = [];
+
+    var pColors = (Momo.Config && Momo.Config.PLAYER_COLORS) || [];
+    var accent = colorHex || (pColors[playerIdx] && pColors[playerIdx].hex) || '#1d7ff2';
+
+    var el = document.createElement('div');
+    el.className = 'momo-map-chat-bubble';
+    el.style.cssText = [
+      'position:absolute;left:0;top:0;transform:translate(-50%,-100%);',
+      'background:#fffdf5;color:#4b3523;font-weight:900;font-size:13.5px;line-height:1.3;',
+      'padding:8px 18px 8px 14px;border-radius:999px;border:2.5px solid #e6d5b8;',
+      'box-shadow:0 6px 18px rgba(45,30,15,0.25);white-space:nowrap;max-width:250px;',
+      'overflow:visible;opacity:0;will-change:transform,opacity;'
+    ].join('');
+    var txtSpan = document.createElement('span');
+    txtSpan.textContent = msg;
+    el.appendChild(txtSpan);
+
+    // 社長色のコンマ／しっぽ風バッジを右下に配置（あつもり風）
+    var dot = document.createElement('span');
+    dot.style.cssText = 'position:absolute;right:8px;bottom:-4px;width:11px;height:11px;border-radius:50% 50% 2px 50%;background:' + accent + ';border:2px solid #fffdf5;box-shadow:0 2px 4px rgba(0,0,0,0.22);';
+    el.appendChild(dot);
+
+    this._mapChatLayer.appendChild(el);
+    var now = performance.now();
+    this._mapChatBubbles.push({
+      playerIdx: playerIdx,
+      el: el,
+      createdAt: now,
+      duration: 4200
+    });
+    if (this._mapChatBubbles.length > 6) {
+      var old = this._mapChatBubbles.shift();
+      if (old && old.el && old.el.parentNode) old.el.parentNode.removeChild(old.el);
+    }
+    this._updateMapChatBubbles(now);
+  };
+
+  Renderer3D.prototype._updateMapChatBubbles = function (now) {
+    if (!this._mapChatBubbles || !this.camera || !this.renderer) return;
+    var rect = this.renderer.domElement.getBoundingClientRect();
+    var w = rect.width || 1280;
+    var h = rect.height || 720;
+    var ws = this._worldScale || 1;
+    var perPlayerCount = {};
+
+    for (var i = this._mapChatBubbles.length - 1; i >= 0; i--) {
+      var b = this._mapChatBubbles[i];
+      var age = now - b.createdAt;
+      if (age >= b.duration) {
+        if (b.el && b.el.parentNode) b.el.parentNode.removeChild(b.el);
+        this._mapChatBubbles.splice(i, 1);
+        continue;
+      }
+      var alpha = age < 220 ? (age / 220) : (age > b.duration - 450 ? Math.max(0, (b.duration - age) / 450) : 1);
+      var tr = this._trains && this._trains[b.playerIdx];
+      var trRoot = tr && (tr.root || tr.group);
+      var wx = 0, wy = 2.0, wz = 0;
+      if (trRoot && trRoot.visible) {
+        wx = trRoot.position.x;
+        wy = trRoot.position.y + 1.85 * ws;
+        wz = trRoot.position.z;
+      } else {
+        b.el.style.opacity = '0';
+        continue;
+      }
+      this._tmpVec3.set(wx, wy, wz);
+      this._tmpVec3.project(this.camera);
+      if (this._tmpVec3.z > 1) {
+        b.el.style.opacity = '0';
+        continue;
+      }
+      var stackIdx = perPlayerCount[b.playerIdx] || 0;
+      perPlayerCount[b.playerIdx] = stackIdx + 1;
+      var sx = Math.max(80, Math.min(w - 80, (this._tmpVec3.x * 0.5 + 0.5) * w));
+      var sy = Math.max(54, Math.min(h - 24, (-this._tmpVec3.y * 0.5 + 0.5) * h - stackIdx * 36));
+      b.el.style.opacity = String(alpha.toFixed(2));
+      b.el.style.transform = 'translate(' + Math.round(sx) + 'px,' + Math.round(sy) + 'px) translate(-50%,-100%)';
+    }
   };
 
   Renderer3D.prototype.triggerShake = function (intensity, durationMs) {
