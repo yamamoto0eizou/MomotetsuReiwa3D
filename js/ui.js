@@ -7741,7 +7741,9 @@
           var c = cards[i];
           var def = (Momo.ContentData && Momo.ContentData.CARDS_BY_ID && Momo.ContentData.CARDS_BY_ID[c.id]) || { name: c.name || c.id, price: 400, category: 'other' };
           var isDevil = def.category === 'devil' || def.unsellable === true || c.id === 'devil' || c.id === 'king_devil' || c.id === 'little_devil';
-          var sellPrice = Math.max(100, Math.floor((def.price || 400) * 0.5));
+          var sellPrice = (typeof def.sellPrice === 'number' && def.sellPrice > 0)
+            ? def.sellPrice
+            : Math.max(100, Math.round((def.price || 200) * 0.5));
           rows +=
             '<button type="button" class="modal-row-item' + (isDevil ? ' is-unaffordable' : '') + '" data-sell-uid="' + escapeHtml(c.uid || c.id) + '"' + (isDevil ? ' disabled' : '') + '>' +
               '<div class="row-main"><div class="row-title">' + escapeHtml(def.name) + '</div><div class="row-sub">' + (isDevil ? 'デビル系カードは売却できません' : escapeHtml(def.desc || '')) + '</div></div>' +
@@ -7768,7 +7770,7 @@
               var sRes = engine.sellCardAtStation(player.idx, uid);
               if (sRes && sRes.ok) {
                 soldAny = true;
-                self.showToast((sRes.cardName || 'カード') + ' を ' + formatMoney(sRes.sellPrice || 0) + ' で売却しました！');
+                self.showToast((sRes.cardName || 'カード') + ' を ' + formatMoney(sRes.sellPrice || sRes.amount || 0) + ' で売却しました！');
                 self.updateHUD(engine.getState(), engine);
                 render();
               } else if (sRes && sRes.reason) {

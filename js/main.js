@@ -739,7 +739,7 @@
           var valid = self.engine.getStepNeighbors(st.currentPlayerIdx);
           var picked = pickNeighborByDirection(fromNode, valid, dirX, dirZ);
           if (picked) {
-            self._resolveMoveInput({ kind: 'step', nodeId: picked });
+            self._resolveMoveInput({ kind: 'step', nodeId: picked, dirX: dirX, dirZ: dirZ });
           }
           return;
         }
@@ -2333,9 +2333,13 @@
 
     var netLabel = '';
     if (this._onlineMode) {
-      netLabel = this._isOnlineHost
-        ? ('通信対戦（ホスト ' + (this._localSlotIdx + 1) + 'P）')
-        : ('通信対戦（' + (this._localSlotIdx + 1) + 'P）');
+      if (this._localSlotIdx < 0) {
+        netLabel = this._isOnlineHost ? '通信対戦（ホスト観戦）' : '通信対戦（観戦中）';
+      } else {
+        netLabel = this._isOnlineHost
+          ? ('通信対戦（ホスト ' + (this._localSlotIdx + 1) + 'P）')
+          : ('通信対戦（' + (this._localSlotIdx + 1) + 'P）');
+      }
     }
 
     Momo.UI.updateHUD(state, this.engine, {
@@ -7576,11 +7580,18 @@
       return;
     }
 
-    if (payload.kind === 'shortest' || (payload.kind === 'step' && payload.nodeId)) {
+    if (payload.kind === 'shortest' || (payload.kind === 'step' && (payload.nodeId || typeof payload.dirX === 'number' || typeof payload.dirZ === 'number'))) {
       var targetNid = payload.nodeId;
+      var validStepNeighbors = this.engine.getStepNeighbors(pIdx) || [];
       if (payload.kind === 'shortest') {
-        var validSh = this.engine.getStepNeighbors(pIdx);
-        targetNid = pickShortestNeighbor(this.engine, st.players[pIdx].nodeId, validSh, st.goalNodeId);
+        targetNid = pickShortestNeighbor(this.engine, st.players[pIdx].nodeId, validStepNeighbors, st.goalNodeId);
+      } else if (typeof payload.dirX === 'number' && typeof payload.dirZ === 'number') {
+        var curStepNode = (Momo.MapData && Momo.MapData.byId) ? Momo.MapData.byId[st.players[pIdx].nodeId] : null;
+        var dirPicked = pickNeighborByDirection(curStepNode, validStepNeighbors, payload.dirX, payload.dirZ);
+        if (dirPicked) targetNid = dirPicked;
+        else if (!targetNid || validStepNeighbors.indexOf(targetNid) < 0) return;
+      } else if (!targetNid || validStepNeighbors.indexOf(targetNid) < 0) {
+        return;
       }
       if (!targetNid) return;
       var optStep = this.engine.stepMove(targetNid);
@@ -7665,13 +7676,15 @@
     var room = this._getActiveChatRoom();
     var st = this.engine.getState();
     var slotIdx = this._onlineMode ? this._localSlotIdx : (st ? st.currentPlayerIdx : 0);
-    var senderP = (st && st.players && st.players[slotIdx]) ? st.players[slotIdx] : null;
+    var senderP = (slotIdx >= 0 && st && st.players && st.players[slotIdx]) ? st.players[slotIdx] : null;
+    var onlineFallbackName = (Momo.UI && Momo.UI._onlineState && Momo.UI._onlineState.playerName) || this._onlineHostName || '観戦者';
+    var senderLabel = (senderP && senderP.name) || (slotIdx >= 0 ? ((slotIdx + 1) + 'P') : onlineFallbackName);
     var msgObj = {
       type: 'CHAT_MSG',
       roomId: room.roomId,
       msgId: 'chat_' + slotIdx + '_' + (++this._chatSeq) + '_' + Date.now(),
       senderSlotIdx: slotIdx,
-      senderName: (senderP && senderP.name) || ((slotIdx + 1) + 'P'),
+      senderName: senderLabel,
       text: clean,
       ts: Date.now()
     };
@@ -7679,7 +7692,9 @@
     if (typeof Momo.UI.appendChatMessage === 'function') {
       Momo.UI.appendChatMessage(msgObj);
     }
-    this._showChatBubble(slotIdx, clean);
+    if (slotIdx >= 0) {
+      this._showChatBubble(slotIdx, clean);
+    }
     if (this._onlineMode && this.netAdapter) {
       if (this._isOnlineHost) {
         this._broadcastEvent(msgObj);

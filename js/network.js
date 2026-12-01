@@ -162,6 +162,7 @@
   }
 
   function clearSavedRejoinInfo() {
+    var curTabId = getTabInstanceId();
     try {
       if (typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
         var sRec = readRejoinFromStorage(global.sessionStorage);
@@ -173,7 +174,10 @@
     } catch (e) {}
     try {
       if (typeof global.localStorage !== 'undefined' && global.localStorage) {
-        global.localStorage.removeItem(REJOIN_STORAGE_KEY);
+        var lRec = readRejoinFromStorage(global.localStorage);
+        if (!lRec || !curTabId || !lRec.tabId || lRec.tabId === curTabId) {
+          global.localStorage.removeItem(REJOIN_STORAGE_KEY);
+        }
       }
     } catch (e) {}
   }
@@ -593,7 +597,7 @@
   };
 
   PeerJSAdapter.prototype._rebuildHostMembers = function (hostName) {
-    var hostSlot = (typeof this._mySlotIdx === 'number' && this._mySlotIdx >= 0) ? this._mySlotIdx : 0;
+    var hostSlot = (typeof this._mySlotIdx === 'number' && this._mySlotIdx >= -1) ? this._mySlotIdx : 0;
     var list = [
       {
         slotIdx: hostSlot,
@@ -650,17 +654,23 @@
       ? Math.min(hardMax, this._roomMaxPlayers)
       : hardMax;
     var used = {};
-    var hostSlot = (typeof this._mySlotIdx === 'number' && this._mySlotIdx >= 0) ? this._mySlotIdx : 0;
-    used[hostSlot] = true;
+    var reserved = {};
+    if (typeof this._mySlotIdx === 'number' && this._mySlotIdx >= 0) {
+      used[this._mySlotIdx] = true;
+    }
     var keys = Object.keys(this._guestConns);
     for (var i = 0; i < keys.length; i++) {
       var g = this._guestConns[keys[i]];
-      if (g && g.connected && typeof g.slotIdx === 'number' && g.slotIdx >= 0) {
-        used[g.slotIdx] = true;
+      if (g && typeof g.slotIdx === 'number' && g.slotIdx >= 0) {
+        if (g.connected) used[g.slotIdx] = true;
+        else if (this._started) reserved[g.slotIdx] = true;
       }
     }
     for (var s = 0; s < maxP; s++) {
-      if (!used[s]) return s;
+      if (!used[s] && !reserved[s]) return s;
+    }
+    for (var r = 0; r < maxP; r++) {
+      if (!used[r]) return r;
     }
     return -1;
   };

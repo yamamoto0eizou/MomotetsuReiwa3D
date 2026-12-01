@@ -2926,10 +2926,11 @@
     }
     var content = getContent();
     var byStation = content.HEROES_BY_STATION || {};
+    var byId = content.HEROES_BY_ID || {};
     var matchedId = null;
     for (var i = 0; i < owned.length; i++) {
       var stId = owned[i];
-      var h = byStation[stId];
+      var h = byStation[stId] || byId[stId];
       if (stId === heroIdOrStationId || (h && h.id === heroIdOrStationId)) {
         matchedId = (h && h.id) || stId;
         break;
@@ -2967,6 +2968,7 @@
       ok: true,
       cardId: def.id,
       cardName: def.name,
+      sellPrice: basePrice,
       amount: basePrice,
       remainingMoney: p.money
     };
@@ -6379,7 +6381,8 @@
           var shuyuCands = this.getWarpCandidatesForCard('bukken_tobi_shuyu', playerIdx);
           if (shuyuCands.length > 0) {
             var shuyuPick = shuyuCands[Math.floor(Math.random() * shuyuCands.length)];
-            target = (md.byId && shuyuPick && md.byId[shuyuPick.nodeId]) || null;
+            var pickId = shuyuPick && (shuyuPick.id || shuyuPick.nodeId);
+            target = (md.byId && pickId && md.byId[pickId]) || null;
           }
         }
         if (!target && candNodes.length) {
