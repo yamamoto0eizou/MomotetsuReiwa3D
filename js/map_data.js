@@ -59,6 +59,13 @@
         "price": 50000,
         "rate": 0.08,
         "isRailway": true
+      },
+      {
+        "id": "tokyo_6",
+        "name": "東京国際フォーラム",
+        "category": "商業",
+        "price": 65000,
+        "rate": 0.05
       }
     ]
   },
@@ -532,6 +539,20 @@
         "category": "観光",
         "price": 20000,
         "rate": 0.07
+      },
+      {
+        "id": "fujiyoshida_4",
+        "name": "富士急ハイランド",
+        "category": "観光",
+        "price": 38000,
+        "rate": 0.05
+      },
+      {
+        "id": "fujiyoshida_5",
+        "name": "吉田のうどん店",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.65
       }
     ]
   },
@@ -746,6 +767,20 @@
         "category": "商業",
         "price": 10000,
         "rate": 0.1
+      },
+      {
+        "id": "yokosuka_4",
+        "name": "よこすか海軍カレー",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.35
+      },
+      {
+        "id": "yokosuka_5",
+        "name": "猿島無人島観光",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.12
       }
     ]
   },
@@ -778,6 +813,20 @@
         "name": "鎌倉大仏観光園",
         "category": "観光",
         "price": 12000,
+        "rate": 0.09
+      },
+      {
+        "id": "kamakura_4",
+        "name": "長谷寺あじさい路",
+        "category": "観光",
+        "price": 9000,
+        "rate": 0.11
+      },
+      {
+        "id": "kamakura_5",
+        "name": "小町通り食べ歩き街",
+        "category": "商業",
+        "price": 14000,
         "rate": 0.09
       }
     ]
@@ -912,6 +961,20 @@
         "category": "観光",
         "price": 8000,
         "rate": 0.12
+      },
+      {
+        "id": "atami_4",
+        "name": "熱海海上花火大会",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.08
+      },
+      {
+        "id": "atami_5",
+        "name": "熱海干物商店街",
+        "category": "水産",
+        "price": 5000,
+        "rate": 0.16
       }
     ]
   },
@@ -955,6 +1018,20 @@
         "category": "観光",
         "price": 8000,
         "rate": 0.12
+      },
+      {
+        "id": "kawagoe_4",
+        "name": "時の鐘商店街",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.12
+      },
+      {
+        "id": "kawagoe_5",
+        "name": "川越いも菓子本舗",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.32
       }
     ]
   },
@@ -1088,6 +1165,20 @@
         "category": "水産",
         "price": 9000,
         "rate": 0.12
+      },
+      {
+        "id": "choshi_4",
+        "name": "銚子電鉄ぬれ煎餅",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.35
+      },
+      {
+        "id": "choshi_5",
+        "name": "犬吠埼灯台観光",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.14
       }
     ],
     "isPort": true
@@ -1132,6 +1223,20 @@
         "category": "観光",
         "price": 12000,
         "rate": 0.1
+      },
+      {
+        "id": "katsuura_4",
+        "name": "勝浦タンタンメン屋",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.6
+      },
+      {
+        "id": "katsuura_5",
+        "name": "勝浦朝市商店街",
+        "category": "商業",
+        "price": 4000,
+        "rate": 0.18
       }
     ]
   },
@@ -1356,6 +1461,20 @@
         "category": "観光",
         "price": 15000,
         "rate": 0.08
+      },
+      {
+        "id": "nikko_4",
+        "name": "華厳の滝エレベーター",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.09
+      },
+      {
+        "id": "nikko_5",
+        "name": "日光ゆば料理店",
+        "category": "食品",
+        "price": 4000,
+        "rate": 0.2
       }
     ]
   },
@@ -1439,6 +1558,20 @@
         "category": "観光",
         "price": 14000,
         "rate": 0.09
+      },
+      {
+        "id": "kusatsu_4",
+        "name": "湯畑湯もみ体験",
+        "category": "観光",
+        "price": 10000,
+        "rate": 0.1
+      },
+      {
+        "id": "kusatsu_5",
+        "name": "温泉まんじゅう本舗",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.6
       }
     ]
   },
@@ -1472,6 +1605,20 @@
         "category": "商業",
         "price": 12000,
         "rate": 0.1
+      },
+      {
+        "id": "maebashi_4",
+        "name": "赤城山大沼観光",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.12
+      },
+      {
+        "id": "maebashi_5",
+        "name": "群馬県庁展望ホール",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.09
       }
     ]
   },
@@ -1535,6 +1682,20 @@
         "category": "工業",
         "price": 18000,
         "rate": 0.08
+      },
+      {
+        "id": "koriyama_4",
+        "name": "ままどおる本舗",
+        "category": "食品",
+        "price": 3000,
+        "rate": 0.25
+      },
+      {
+        "id": "koriyama_5",
+        "name": "郡山ビックパレット",
+        "category": "商業",
+        "price": 18000,
+        "rate": 0.07
       }
     ]
   },
@@ -1578,6 +1739,20 @@
         "category": "観光",
         "price": 8000,
         "rate": 0.12
+      },
+      {
+        "id": "aizu_4",
+        "name": "鶴ヶ城観光",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.08
+      },
+      {
+        "id": "aizu_5",
+        "name": "喜多方会津塗り工房",
+        "category": "商業",
+        "price": 6000,
+        "rate": 0.14
       }
     ]
   },
@@ -1611,6 +1786,20 @@
         "category": "観光",
         "price": 9000,
         "rate": 0.12
+      },
+      {
+        "id": "fukushima_4",
+        "name": "福島桃源郷農園",
+        "category": "農林",
+        "price": 5000,
+        "rate": 0.18
+      },
+      {
+        "id": "fukushima_5",
+        "name": "飯坂温泉街",
+        "category": "観光",
+        "price": 10000,
+        "rate": 0.1
       }
     ]
   },
@@ -1644,6 +1833,20 @@
         "category": "水産",
         "price": 6000,
         "rate": 0.15
+      },
+      {
+        "id": "iwaki_4",
+        "name": "スパリゾートハワイアンズ",
+        "category": "観光",
+        "price": 26000,
+        "rate": 0.06
+      },
+      {
+        "id": "iwaki_5",
+        "name": "いわき炭鉱遺産館",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.13
       }
     ]
   },
@@ -1719,6 +1922,13 @@
         "price": 10000,
         "rate": 0.13,
         "isRailway": true
+      },
+      {
+        "id": "sendai_7",
+        "name": "青葉城本丸会館",
+        "category": "観光",
+        "price": 15000,
+        "rate": 0.08
       }
     ]
   },
@@ -1865,6 +2075,20 @@
         "category": "観光",
         "price": 11000,
         "rate": 0.1
+      },
+      {
+        "id": "yamagata_4",
+        "name": "蔵王樹氷ロープウェイ",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.09
+      },
+      {
+        "id": "yamagata_5",
+        "name": "山形芋煮会館",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.35
       }
     ]
   },
@@ -1948,6 +2172,20 @@
         "category": "観光",
         "price": 7000,
         "rate": 0.14
+      },
+      {
+        "id": "tsuruoka_4",
+        "name": "加茂水族館クラゲ館",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.09
+      },
+      {
+        "id": "tsuruoka_5",
+        "name": "だだちゃ豆農園",
+        "category": "農林",
+        "price": 3000,
+        "rate": 0.24
       }
     ]
   },
@@ -2357,6 +2595,20 @@
         "category": "商業",
         "price": 9000,
         "rate": 0.12
+      },
+      {
+        "id": "hachinohe_4",
+        "name": "八食センター市場",
+        "category": "水産",
+        "price": 9000,
+        "rate": 0.12
+      },
+      {
+        "id": "hachinohe_5",
+        "name": "館鼻岸壁朝市",
+        "category": "商業",
+        "price": 4000,
+        "rate": 0.2
       }
     ]
   },
@@ -2479,6 +2731,13 @@
         "category": "観光",
         "price": 15000,
         "rate": 0.08
+      },
+      {
+        "id": "hakodate_5",
+        "name": "ハセガワやきとり弁当",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.6
       }
     ]
   },
@@ -2572,6 +2831,20 @@
         "category": "工業",
         "price": 22000,
         "rate": 0.07
+      },
+      {
+        "id": "muroran_4",
+        "name": "地球岬展望台",
+        "category": "観光",
+        "price": 5000,
+        "rate": 0.14
+      },
+      {
+        "id": "muroran_5",
+        "name": "室蘭製鉄所",
+        "category": "工業",
+        "price": 45000,
+        "rate": 0.05
       }
     ]
   },
@@ -2685,6 +2958,20 @@
         "category": "水産",
         "price": 6000,
         "rate": 0.15
+      },
+      {
+        "id": "otaru_4",
+        "name": "小樽オルゴール堂",
+        "category": "商業",
+        "price": 8000,
+        "rate": 0.12
+      },
+      {
+        "id": "otaru_5",
+        "name": "ルタオ洋菓子本店",
+        "category": "食品",
+        "price": 10000,
+        "rate": 0.1
       }
     ]
   },
@@ -2740,6 +3027,13 @@
         "price": 25000,
         "rate": 0.1,
         "isRailway": true
+      },
+      {
+        "id": "sapporo_7",
+        "name": "さっぽろ羊ヶ丘展望台",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.08
       }
     ]
   },
@@ -2856,6 +3150,20 @@
         "category": "農林",
         "price": 8000,
         "rate": 0.12
+      },
+      {
+        "id": "asahikawa_4",
+        "name": "旭山動物園観光",
+        "category": "観光",
+        "price": 16000,
+        "rate": 0.08
+      },
+      {
+        "id": "asahikawa_5",
+        "name": "男山酒造蔵",
+        "category": "食品",
+        "price": 7000,
+        "rate": 0.12
       }
     ]
   },
@@ -2949,6 +3257,20 @@
         "category": "工業",
         "price": 15000,
         "rate": 0.09
+      },
+      {
+        "id": "wakkanai_4",
+        "name": "宗谷岬観光記念碑",
+        "category": "観光",
+        "price": 7000,
+        "rate": 0.13
+      },
+      {
+        "id": "wakkanai_5",
+        "name": "宗谷黒牛牧場",
+        "category": "農林",
+        "price": 10000,
+        "rate": 0.1
       }
     ],
     "isPort": true
@@ -2983,6 +3305,20 @@
         "category": "観光",
         "price": 10000,
         "rate": 0.11
+      },
+      {
+        "id": "furano_4",
+        "name": "富良野メロン農園",
+        "category": "農林",
+        "price": 6000,
+        "rate": 0.15
+      },
+      {
+        "id": "furano_5",
+        "name": "富良野チーズ工房",
+        "category": "食品",
+        "price": 5000,
+        "rate": 0.16
       }
     ]
   },
@@ -3206,6 +3542,20 @@
         "category": "農林",
         "price": 7000,
         "rate": 0.14
+      },
+      {
+        "id": "kitami_4",
+        "name": "北見ハッカ記念館",
+        "category": "観光",
+        "price": 4000,
+        "rate": 0.18
+      },
+      {
+        "id": "kitami_5",
+        "name": "北見玉ねぎ農協",
+        "category": "農林",
+        "price": 8000,
+        "rate": 0.12
       }
     ]
   },
@@ -3279,6 +3629,20 @@
         "category": "水産",
         "price": 7000,
         "rate": 0.14
+      },
+      {
+        "id": "abashiri_4",
+        "name": "流氷観光砕氷船",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.08
+      },
+      {
+        "id": "abashiri_5",
+        "name": "オホーツク網走監獄館",
+        "category": "観光",
+        "price": 9000,
+        "rate": 0.11
       }
     ]
   },
@@ -3606,6 +3970,20 @@
         "category": "観光",
         "price": 15000,
         "rate": 0.08
+      },
+      {
+        "id": "matsumoto_4",
+        "name": "松本城天守観光",
+        "category": "観光",
+        "price": 16000,
+        "rate": 0.08
+      },
+      {
+        "id": "matsumoto_5",
+        "name": "信州山賊焼き店",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.35
       }
     ]
   },
@@ -3803,6 +4181,20 @@
         "category": "観光",
         "price": 18000,
         "rate": 0.08
+      },
+      {
+        "id": "toyama_4",
+        "name": "富山ブラックラーメン",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.6
+      },
+      {
+        "id": "toyama_5",
+        "name": "富岩運河環水公園",
+        "category": "観光",
+        "price": 10000,
+        "rate": 0.1
       }
     ]
   },
@@ -4000,6 +4392,20 @@
         "category": "観光",
         "price": 8000,
         "rate": 0.12
+      },
+      {
+        "id": "takayama_4",
+        "name": "飛騨高山古い町並み",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.09
+      },
+      {
+        "id": "takayama_5",
+        "name": "飛騨牛にぎり寿し",
+        "category": "食品",
+        "price": 3000,
+        "rate": 0.25
       }
     ]
   },
@@ -4189,6 +4595,20 @@
         "category": "工業",
         "price": 4000,
         "rate": 0.2
+      },
+      {
+        "id": "gifu_4",
+        "name": "長良川鵜飼観覧船",
+        "category": "観光",
+        "price": 11000,
+        "rate": 0.1
+      },
+      {
+        "id": "gifu_5",
+        "name": "岐阜城ロープウェイ",
+        "category": "観光",
+        "price": 9000,
+        "rate": 0.11
       }
     ]
   },
@@ -4244,6 +4664,13 @@
         "price": 35000,
         "rate": 0.09,
         "isRailway": true
+      },
+      {
+        "id": "nagoya_7",
+        "name": "ジブリパーク大倉庫",
+        "category": "観光",
+        "price": 42000,
+        "rate": 0.05
       }
     ]
   },
@@ -4287,6 +4714,20 @@
         "category": "工業",
         "price": 22000,
         "rate": 0.07
+      },
+      {
+        "id": "okazaki_4",
+        "name": "八丁味噌蔵元",
+        "category": "食品",
+        "price": 7000,
+        "rate": 0.14
+      },
+      {
+        "id": "okazaki_5",
+        "name": "岡崎城家康館",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.09
       }
     ]
   },
@@ -4493,6 +4934,20 @@
         "category": "観光",
         "price": 12000,
         "rate": 0.1
+      },
+      {
+        "id": "ise_4",
+        "name": "おかげ横丁赤福本店",
+        "category": "食品",
+        "price": 8000,
+        "rate": 0.15
+      },
+      {
+        "id": "ise_5",
+        "name": "伊勢志摩スカイライン",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.09
       }
     ]
   },
@@ -4599,6 +5054,20 @@
         "category": "観光",
         "price": 14000,
         "rate": 0.09
+      },
+      {
+        "id": "wakayama_4",
+        "name": "和歌山マリーナシティ",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.08
+      },
+      {
+        "id": "wakayama_5",
+        "name": "紀州南高梅本舗",
+        "category": "農林",
+        "price": 6000,
+        "rate": 0.15
       }
     ]
   },
@@ -4692,6 +5161,20 @@
         "category": "観光",
         "price": 9000,
         "rate": 0.12
+      },
+      {
+        "id": "nara_4",
+        "name": "奈良公園鹿せんべい",
+        "category": "観光",
+        "price": 2000,
+        "rate": 0.4
+      },
+      {
+        "id": "nara_5",
+        "name": "春日大社参道茶屋",
+        "category": "商業",
+        "price": 9000,
+        "rate": 0.11
       }
     ]
   },
@@ -4735,6 +5218,20 @@
         "category": "観光",
         "price": 10000,
         "rate": 0.11
+      },
+      {
+        "id": "uji_4",
+        "name": "平等院鳳凰堂観光",
+        "category": "観光",
+        "price": 18000,
+        "rate": 0.07
+      },
+      {
+        "id": "uji_5",
+        "name": "宇治抹茶パフェ茶屋",
+        "category": "食品",
+        "price": 3000,
+        "rate": 0.25
       }
     ]
   },
@@ -4850,6 +5347,13 @@
         "price": 15000,
         "rate": 0.12,
         "isRailway": true
+      },
+      {
+        "id": "kyoto_7",
+        "name": "京都伏見稲荷門前",
+        "category": "観光",
+        "price": 30000,
+        "rate": 0.06
       }
     ]
   },
@@ -4988,6 +5492,13 @@
         "price": 45000,
         "rate": 0.08,
         "isRailway": true
+      },
+      {
+        "id": "osaka_7",
+        "name": "あべのハルカス展望",
+        "category": "商業",
+        "price": 60000,
+        "rate": 0.05
       }
     ]
   },
@@ -5104,6 +5615,20 @@
         "category": "観光",
         "price": 9000,
         "rate": 0.12
+      },
+      {
+        "id": "akashi_4",
+        "name": "明石海峡大橋展望",
+        "category": "観光",
+        "price": 20000,
+        "rate": 0.07
+      },
+      {
+        "id": "akashi_5",
+        "name": "明石焼玉子焼屋",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.6
       }
     ]
   },
@@ -5147,6 +5672,20 @@
         "category": "観光",
         "price": 18000,
         "rate": 0.08
+      },
+      {
+        "id": "himeji_4",
+        "name": "姫路城大天守観光",
+        "category": "観光",
+        "price": 24000,
+        "rate": 0.07
+      },
+      {
+        "id": "himeji_5",
+        "name": "姫路おでん屋",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.3
       }
     ]
   },
@@ -5201,6 +5740,20 @@
         "category": "観光",
         "price": 8000,
         "rate": 0.12
+      },
+      {
+        "id": "tottori_4",
+        "name": "鳥取砂丘砂の美術館",
+        "category": "観光",
+        "price": 10000,
+        "rate": 0.1
+      },
+      {
+        "id": "tottori_5",
+        "name": "二十世紀梨農園",
+        "category": "農林",
+        "price": 4000,
+        "rate": 0.2
       }
     ]
   },
@@ -5364,6 +5917,20 @@
         "category": "観光",
         "price": 14000,
         "rate": 0.1
+      },
+      {
+        "id": "izumo_4",
+        "name": "出雲大社門前神門通り",
+        "category": "観光",
+        "price": 18000,
+        "rate": 0.08
+      },
+      {
+        "id": "izumo_5",
+        "name": "出雲そば老舗",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.32
       }
     ],
     "isPort": true
@@ -5504,6 +6071,20 @@
         "category": "工業",
         "price": 24000,
         "rate": 0.06
+      },
+      {
+        "id": "kurashiki_4",
+        "name": "大原美術館",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.08
+      },
+      {
+        "id": "kurashiki_5",
+        "name": "倉敷帆布工房",
+        "category": "商業",
+        "price": 5000,
+        "rate": 0.16
       }
     ]
   },
@@ -5587,6 +6168,20 @@
         "category": "観光",
         "price": 6000,
         "rate": 0.15
+      },
+      {
+        "id": "onomichi_4",
+        "name": "しまなみ海道レンタサイクル",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.12
+      },
+      {
+        "id": "onomichi_5",
+        "name": "尾道ラーメン老舗",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.6
       }
     ]
   },
@@ -5688,6 +6283,20 @@
         "category": "工業",
         "price": 24000,
         "rate": 0.06
+      },
+      {
+        "id": "kure_4",
+        "name": "大和ミュージアム",
+        "category": "観光",
+        "price": 16000,
+        "rate": 0.08
+      },
+      {
+        "id": "kure_5",
+        "name": "呉海自カレー店",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.3
       }
     ]
   },
@@ -5774,6 +6383,20 @@
         "category": "観光",
         "price": 8000,
         "rate": 0.13
+      },
+      {
+        "id": "shimonoseki_4",
+        "name": "唐戸市場ふぐ直売",
+        "category": "水産",
+        "price": 12000,
+        "rate": 0.1
+      },
+      {
+        "id": "shimonoseki_5",
+        "name": "関門トンネル人道",
+        "category": "観光",
+        "price": 7000,
+        "rate": 0.12
       }
     ]
   },
@@ -5817,6 +6440,20 @@
         "category": "水産",
         "price": 7000,
         "rate": 0.14
+      },
+      {
+        "id": "tokushima_4",
+        "name": "阿波おどり会館",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.09
+      },
+      {
+        "id": "tokushima_5",
+        "name": "徳島ラーメン店",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.6
       }
     ]
   },
@@ -5850,6 +6487,20 @@
         "category": "観光",
         "price": 9000,
         "rate": 0.12
+      },
+      {
+        "id": "takamatsu_4",
+        "name": "栗林公園観光",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.08
+      },
+      {
+        "id": "takamatsu_5",
+        "name": "讃岐うどん製麺所",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.38
       }
     ]
   },
@@ -5943,6 +6594,20 @@
         "category": "観光",
         "price": 8000,
         "rate": 0.13
+      },
+      {
+        "id": "imabari_4",
+        "name": "今治造船ドック",
+        "category": "工業",
+        "price": 46000,
+        "rate": 0.05
+      },
+      {
+        "id": "imabari_5",
+        "name": "今治タオル本店",
+        "category": "商業",
+        "price": 8000,
+        "rate": 0.12
       }
     ]
   },
@@ -6151,6 +6816,13 @@
         "price": 18000,
         "rate": 0.11,
         "isRailway": true
+      },
+      {
+        "id": "fukuoka_7",
+        "name": "天神地下街モール",
+        "category": "商業",
+        "price": 52000,
+        "rate": 0.05
       }
     ]
   },
@@ -6255,6 +6927,20 @@
         "category": "農林",
         "price": 6000,
         "rate": 0.15
+      },
+      {
+        "id": "kurume_4",
+        "name": "久留米ラーメン本店",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.35
+      },
+      {
+        "id": "kurume_5",
+        "name": "久留米焼鳥ストリート",
+        "category": "食品",
+        "price": 4000,
+        "rate": 0.2
       }
     ]
   },
@@ -6308,6 +6994,20 @@
         "category": "水産",
         "price": 8000,
         "rate": 0.12
+      },
+      {
+        "id": "sasebo_4",
+        "name": "ハウステンボス",
+        "category": "観光",
+        "price": 35000,
+        "rate": 0.06
+      },
+      {
+        "id": "sasebo_5",
+        "name": "佐世保バーガー店",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.6
       }
     ]
   },
@@ -6392,6 +7092,20 @@
         "category": "観光",
         "price": 18000,
         "rate": 0.08
+      },
+      {
+        "id": "beppu_4",
+        "name": "別府地獄めぐり",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.09
+      },
+      {
+        "id": "beppu_5",
+        "name": "とり天定食屋",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.32
       }
     ],
     "isPort": true
@@ -6466,6 +7180,20 @@
         "category": "工業",
         "price": 26000,
         "rate": 0.06
+      },
+      {
+        "id": "oita_4",
+        "name": "高崎山自然動物園",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.12
+      },
+      {
+        "id": "oita_5",
+        "name": "大分関さば漁協",
+        "category": "水産",
+        "price": 10000,
+        "rate": 0.1
       }
     ]
   },
@@ -6640,6 +7368,20 @@
         "category": "観光",
         "price": 12000,
         "rate": 0.1
+      },
+      {
+        "id": "miyazaki_4",
+        "name": "チキン南蛮老舗",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.35
+      },
+      {
+        "id": "miyazaki_5",
+        "name": "完熟マンゴー太陽農園",
+        "category": "農林",
+        "price": 8000,
+        "rate": 0.13
       }
     ]
   },
@@ -6745,6 +7487,20 @@
         "category": "観光",
         "price": 10000,
         "rate": 0.12
+      },
+      {
+        "id": "ibusuki_4",
+        "name": "指宿砂むし温泉",
+        "category": "観光",
+        "price": 10000,
+        "rate": 0.1
+      },
+      {
+        "id": "ibusuki_5",
+        "name": "知覧茶・開聞岳観光",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.14
       }
     ]
   },
@@ -6789,6 +7545,20 @@
         "category": "観光",
         "price": 6000,
         "rate": 0.15
+      },
+      {
+        "id": "amami_4",
+        "name": "奄美黒糖焼酎蔵",
+        "category": "食品",
+        "price": 5000,
+        "rate": 0.16
+      },
+      {
+        "id": "amami_5",
+        "name": "マングローブカヌー",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.14
       }
     ]
   },
@@ -6936,6 +7706,20 @@
         "category": "観光",
         "price": 9000,
         "rate": 0.13
+      },
+      {
+        "id": "ishigaki_4",
+        "name": "石垣牛焼肉店",
+        "category": "食品",
+        "price": 8000,
+        "rate": 0.13
+      },
+      {
+        "id": "ishigaki_5",
+        "name": "川平湾グラスボート",
+        "category": "観光",
+        "price": 10000,
+        "rate": 0.1
       }
     ]
   },
@@ -7243,6 +8027,20 @@
         "category": "商業",
         "price": 42000,
         "rate": 0.05
+      },
+      {
+        "id": "nihonbashi_4",
+        "name": "日本橋コレド室町",
+        "category": "商業",
+        "price": 38000,
+        "rate": 0.05
+      },
+      {
+        "id": "nihonbashi_5",
+        "name": "老舗かつお節本店",
+        "category": "食品",
+        "price": 6000,
+        "rate": 0.14
       }
     ]
   },
@@ -7275,6 +8073,20 @@
         "name": "銀座シックス百貨",
         "category": "商業",
         "price": 68000,
+        "rate": 0.04
+      },
+      {
+        "id": "ginza_4",
+        "name": "銀座歌舞伎座",
+        "category": "観光",
+        "price": 48000,
+        "rate": 0.05
+      },
+      {
+        "id": "ginza_5",
+        "name": "銀座和光時計台",
+        "category": "商業",
+        "price": 70000,
         "rate": 0.04
       }
     ]
@@ -7319,6 +8131,20 @@
         "category": "観光",
         "price": 22000,
         "rate": 0.08
+      },
+      {
+        "id": "roppongi_4",
+        "name": "六本木ヒルズ展望台",
+        "category": "観光",
+        "price": 55000,
+        "rate": 0.05
+      },
+      {
+        "id": "roppongi_5",
+        "name": "国立新美術館",
+        "category": "観光",
+        "price": 28000,
+        "rate": 0.06
       }
     ]
   },
@@ -7352,6 +8178,20 @@
         "category": "商業",
         "price": 32000,
         "rate": 0.06
+      },
+      {
+        "id": "ebisu_4",
+        "name": "恵比寿ガーデンプレイス",
+        "category": "商業",
+        "price": 44000,
+        "rate": 0.05
+      },
+      {
+        "id": "ebisu_5",
+        "name": "恵比寿麦酒記念館",
+        "category": "食品",
+        "price": 12000,
+        "rate": 0.09
       }
     ]
   },
@@ -13939,6 +14779,4512 @@
     "gz": 62,
     "x": 205.2,
     "z": 223.2
+  },
+  {
+    "id": "sea_aomori_w",
+    "name": "津軽沖西",
+    "type": "sea_blue",
+    "region": "tohoku",
+    "gx": -2,
+    "gz": -38,
+    "x": -7.2,
+    "z": -136.8
+  },
+  {
+    "id": "sea_matsumae_w",
+    "name": "松前沖",
+    "type": "sea_card",
+    "region": "hokkaido",
+    "gx": -2,
+    "gz": -48,
+    "x": -7.2,
+    "z": -172.8
+  },
+  {
+    "id": "sea_esashi_w",
+    "name": "江差沖",
+    "type": "sea_blue",
+    "region": "hokkaido",
+    "gx": -2,
+    "gz": -52,
+    "x": -7.2,
+    "z": -187.2
+  },
+  {
+    "id": "sea_hokkaido_sw1",
+    "name": "日本海北路1",
+    "type": "sea_blue",
+    "region": "hokkaido",
+    "gx": 2,
+    "gz": -56,
+    "x": 7.2,
+    "z": -201.6
+  },
+  {
+    "id": "sea_hokkaido_sw2",
+    "name": "日本海北路2",
+    "type": "sea_card",
+    "region": "hokkaido",
+    "gx": 6,
+    "gz": -56,
+    "x": 21.6,
+    "z": -201.6
+  },
+  {
+    "id": "sea_hokkaido_sw3",
+    "name": "奥尻海峡",
+    "type": "sea_red",
+    "region": "hokkaido",
+    "gx": 10,
+    "gz": -56,
+    "x": 36,
+    "z": -201.6
+  },
+  {
+    "id": "sea_rebun_w",
+    "name": "礼文沖",
+    "type": "sea_blue",
+    "region": "hokkaido",
+    "gx": 18,
+    "gz": -68,
+    "x": 64.8,
+    "z": -244.8
+  },
+  {
+    "id": "sea_echizen_n",
+    "name": "越前沖",
+    "type": "sea_blue",
+    "region": "chubu",
+    "gx": -18,
+    "gz": -26,
+    "x": -64.8,
+    "z": -93.6
+  },
+  {
+    "id": "sea_tsuruga_n",
+    "name": "敦賀沖",
+    "type": "sea_card",
+    "region": "chubu",
+    "gx": -22,
+    "gz": -26,
+    "x": -79.2,
+    "z": -93.6
+  },
+  {
+    "id": "sea_maizuru_n",
+    "name": "舞鶴沖",
+    "type": "sea_red",
+    "region": "kansai",
+    "gx": -26,
+    "gz": -26,
+    "x": -93.6,
+    "z": -93.6
+  },
+  {
+    "id": "sea_tango_n",
+    "name": "丹後沖",
+    "type": "sea_blue",
+    "region": "kansai",
+    "gx": -36,
+    "gz": -26,
+    "x": -129.6,
+    "z": -93.6
+  },
+  {
+    "id": "sea_inaba_n",
+    "name": "因幡沖",
+    "type": "sea_card",
+    "region": "chugoku",
+    "gx": -42,
+    "gz": -26,
+    "x": -151.2,
+    "z": -93.6
+  },
+  {
+    "id": "sea_oki_nw",
+    "name": "隠岐北西沖",
+    "type": "sea_blue",
+    "region": "chugoku",
+    "gx": -48,
+    "gz": -26,
+    "x": -172.8,
+    "z": -93.6
+  },
+  {
+    "id": "sea_oki_n",
+    "name": "隠岐北沖",
+    "type": "sea_blue",
+    "region": "chugoku",
+    "gx": -54,
+    "gz": -22,
+    "x": -194.4,
+    "z": -79.2
+  },
+  {
+    "id": "sea_oki_mid",
+    "name": "隠岐海峡",
+    "type": "sea_card",
+    "region": "chugoku",
+    "gx": -54,
+    "gz": -18,
+    "x": -194.4,
+    "z": -64.8
+  },
+  {
+    "id": "sea_shimane_n",
+    "name": "島根半島沖",
+    "type": "sea_blue",
+    "region": "chugoku",
+    "gx": -50,
+    "gz": -14,
+    "x": -180,
+    "z": -50.4
+  },
+  {
+    "id": "sea_yonago_n",
+    "name": "弓ヶ浜沖",
+    "type": "sea_red",
+    "region": "chugoku",
+    "gx": -44,
+    "gz": -14,
+    "x": -158.4,
+    "z": -50.4
+  },
+  {
+    "id": "sea_tajima_n",
+    "name": "但馬沖",
+    "type": "sea_blue",
+    "region": "kansai",
+    "gx": -34,
+    "gz": -14,
+    "x": -122.4,
+    "z": -50.4
+  },
+  {
+    "id": "sea_kasumi_n",
+    "name": "香住沖",
+    "type": "sea_card",
+    "region": "kansai",
+    "gx": -30,
+    "gz": -8,
+    "x": -108,
+    "z": -28.8
+  },
+  {
+    "id": "sea_hagi_n",
+    "name": "萩沖",
+    "type": "sea_blue",
+    "region": "chugoku",
+    "gx": -60,
+    "gz": -14,
+    "x": -216,
+    "z": -50.4
+  },
+  {
+    "id": "sea_shimonoseki_n",
+    "name": "響灘",
+    "type": "sea_card",
+    "region": "chugoku",
+    "gx": -64,
+    "gz": -14,
+    "x": -230.4,
+    "z": -50.4
+  },
+  {
+    "id": "sea_tsushima_nw",
+    "name": "朝鮮海峡東",
+    "type": "sea_blue",
+    "region": "kyushu",
+    "gx": -68,
+    "gz": -8,
+    "x": -244.8,
+    "z": -28.8
+  },
+  {
+    "id": "sea_tsushima_n",
+    "name": "対馬北沖",
+    "type": "sea_red",
+    "region": "kyushu",
+    "gx": -68,
+    "gz": -2,
+    "x": -244.8,
+    "z": -7.2
+  },
+  {
+    "id": "sea_tsushima_c",
+    "name": "対馬海峡",
+    "type": "sea_blue",
+    "region": "kyushu",
+    "gx": -68,
+    "gz": 2,
+    "x": -244.8,
+    "z": 7.2
+  },
+  {
+    "id": "numata_h",
+    "name": "沼田",
+    "type": "blue",
+    "region": "hokkaido",
+    "gx": 26,
+    "gz": -64,
+    "x": 93.6,
+    "z": -230.4
+  },
+  {
+    "id": "horokanai",
+    "name": "幌加内",
+    "type": "card",
+    "region": "hokkaido",
+    "gx": 30,
+    "gz": -64,
+    "x": 108,
+    "z": -230.4
+  },
+  {
+    "id": "kenbuchi",
+    "name": "剣淵",
+    "type": "blue",
+    "region": "hokkaido",
+    "gx": 32,
+    "gz": -64,
+    "x": 115.2,
+    "z": -230.4
+  },
+  {
+    "id": "shibetsu_h",
+    "name": "士別",
+    "type": "property",
+    "region": "hokkaido",
+    "gx": 34,
+    "gz": -64,
+    "x": 122.4,
+    "z": -230.4,
+    "properties": [
+      {
+        "id": "shibetsu_h_1",
+        "name": "士別サフォーク牧場",
+        "category": "農林",
+        "price": 2000,
+        "rate": 0.25
+      },
+      {
+        "id": "shibetsu_h_2",
+        "name": "羊と雲の丘展望台",
+        "category": "観光",
+        "price": 5000,
+        "rate": 0.12
+      },
+      {
+        "id": "shibetsu_h_3",
+        "name": "天塩川米粉パン屋",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.5
+      },
+      {
+        "id": "shibetsu_h_4",
+        "name": "士別自動車試験場",
+        "category": "工業",
+        "price": 18000,
+        "rate": 0.06
+      }
+    ]
+  },
+  {
+    "id": "furen",
+    "name": "風連",
+    "type": "red",
+    "region": "hokkaido",
+    "gx": 36,
+    "gz": -64,
+    "x": 129.6,
+    "z": -230.4
+  },
+  {
+    "id": "shimokawa",
+    "name": "下川",
+    "type": "blue",
+    "region": "hokkaido",
+    "gx": 38,
+    "gz": -64,
+    "x": 136.8,
+    "z": -230.4
+  },
+  {
+    "id": "okoppe",
+    "name": "興部",
+    "type": "property",
+    "region": "hokkaido",
+    "gx": 42,
+    "gz": -64,
+    "x": 151.2,
+    "z": -230.4,
+    "properties": [
+      {
+        "id": "okoppe_1",
+        "name": "興部アイス工房",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.55
+      },
+      {
+        "id": "okoppe_2",
+        "name": "オホーツク酪農牧場",
+        "category": "農林",
+        "price": 4000,
+        "rate": 0.18
+      },
+      {
+        "id": "okoppe_3",
+        "name": "毛ガニ加工工場",
+        "category": "水産",
+        "price": 8000,
+        "rate": 0.12
+      },
+      {
+        "id": "okoppe_4",
+        "name": "ノースプレインファーム",
+        "category": "商業",
+        "price": 12000,
+        "rate": 0.08
+      }
+    ]
+  },
+  {
+    "id": "takara_dohoku",
+    "name": "北見滝ノ上",
+    "type": "nice_card",
+    "region": "hokkaido",
+    "gx": 44,
+    "gz": -64,
+    "x": 158.4,
+    "z": -230.4
+  },
+  {
+    "id": "yubetsu_n",
+    "name": "湧別",
+    "type": "blue",
+    "region": "hokkaido",
+    "gx": 46,
+    "gz": -64,
+    "x": 165.6,
+    "z": -230.4
+  },
+  {
+    "id": "takara_h_mid",
+    "name": "羽幌南",
+    "type": "red",
+    "region": "hokkaido",
+    "gx": 24,
+    "gz": -64,
+    "x": 86.4,
+    "z": -230.4
+  },
+  {
+    "id": "yoichi",
+    "name": "余市",
+    "type": "property",
+    "region": "hokkaido",
+    "gx": 22,
+    "gz": -56,
+    "x": 79.2,
+    "z": -201.6,
+    "properties": [
+      {
+        "id": "yoichi_1",
+        "name": "余市ウイスキー蒸溜所",
+        "category": "食品",
+        "price": 15000,
+        "rate": 0.08
+      },
+      {
+        "id": "yoichi_2",
+        "name": "積丹アップル園",
+        "category": "農林",
+        "price": 2000,
+        "rate": 0.3
+      },
+      {
+        "id": "yoichi_3",
+        "name": "ニッカ記念館",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.14
+      },
+      {
+        "id": "yoichi_4",
+        "name": "余市海鮮市場",
+        "category": "水産",
+        "price": 4000,
+        "rate": 0.18
+      }
+    ]
+  },
+  {
+    "id": "kyogoku",
+    "name": "京極",
+    "type": "blue",
+    "region": "hokkaido",
+    "gx": 22,
+    "gz": -52,
+    "x": 79.2,
+    "z": -187.2
+  },
+  {
+    "id": "kimobetsu",
+    "name": "喜茂別",
+    "type": "red",
+    "region": "hokkaido",
+    "gx": 24,
+    "gz": -52,
+    "x": 86.4,
+    "z": -187.2
+  },
+  {
+    "id": "jozankei",
+    "name": "定山渓",
+    "type": "property",
+    "region": "hokkaido",
+    "gx": 26,
+    "gz": -52,
+    "x": 93.6,
+    "z": -187.2,
+    "properties": [
+      {
+        "id": "jozankei_1",
+        "name": "定山渓温泉街",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.09
+      },
+      {
+        "id": "jozankei_2",
+        "name": "かっぱ家族の湯",
+        "category": "観光",
+        "price": 5000,
+        "rate": 0.15
+      },
+      {
+        "id": "jozankei_3",
+        "name": "温泉まんじゅう本舗",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.6
+      },
+      {
+        "id": "jozankei_4",
+        "name": "豊平峡ダム観光",
+        "category": "商業",
+        "price": 16000,
+        "rate": 0.06
+      }
+    ]
+  },
+  {
+    "id": "enniva",
+    "name": "恵庭",
+    "type": "card",
+    "region": "hokkaido",
+    "gx": 30,
+    "gz": -52,
+    "x": 108,
+    "z": -187.2
+  },
+  {
+    "id": "chitose_city",
+    "name": "千歳",
+    "type": "property",
+    "region": "hokkaido",
+    "gx": 34,
+    "gz": -52,
+    "x": 122.4,
+    "z": -187.2,
+    "properties": [
+      {
+        "id": "chitose_city_1",
+        "name": "サーモンパーク",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.14
+      },
+      {
+        "id": "chitose_city_2",
+        "name": "支笏湖遊覧船",
+        "category": "観光",
+        "price": 10000,
+        "rate": 0.1
+      },
+      {
+        "id": "chitose_city_3",
+        "name": "北海道銘菓工場",
+        "category": "食品",
+        "price": 14000,
+        "rate": 0.08
+      },
+      {
+        "id": "chitose_city_4",
+        "name": "半導体先端拠点",
+        "category": "工業",
+        "price": 45000,
+        "rate": 0.05
+      }
+    ]
+  },
+  {
+    "id": "bibai",
+    "name": "美唄",
+    "type": "blue",
+    "region": "hokkaido",
+    "gx": 24,
+    "gz": -58,
+    "x": 86.4,
+    "z": -208.8
+  },
+  {
+    "id": "sunagawa",
+    "name": "砂川",
+    "type": "card_shop",
+    "region": "hokkaido",
+    "gx": 26,
+    "gz": -58,
+    "x": 93.6,
+    "z": -208.8
+  },
+  {
+    "id": "ashibetsu",
+    "name": "芦別",
+    "type": "red",
+    "region": "hokkaido",
+    "gx": 30,
+    "gz": -58,
+    "x": 108,
+    "z": -208.8
+  },
+  {
+    "id": "akabira",
+    "name": "赤平",
+    "type": "blue",
+    "region": "hokkaido",
+    "gx": 32,
+    "gz": -58,
+    "x": 115.2,
+    "z": -208.8
+  },
+  {
+    "id": "biei_s",
+    "name": "上富良野",
+    "type": "nice_card",
+    "region": "hokkaido",
+    "gx": 42,
+    "gz": -58,
+    "x": 151.2,
+    "z": -208.8
+  },
+  {
+    "id": "minami_furano",
+    "name": "南富良野",
+    "type": "blue",
+    "region": "hokkaido",
+    "gx": 42,
+    "gz": -56,
+    "x": 151.2,
+    "z": -201.6
+  },
+  {
+    "id": "shihoro",
+    "name": "士幌",
+    "type": "blue",
+    "region": "hokkaido",
+    "gx": 44,
+    "gz": -56,
+    "x": 158.4,
+    "z": -201.6
+  },
+  {
+    "id": "kamishihoro",
+    "name": "上士幌",
+    "type": "card",
+    "region": "hokkaido",
+    "gx": 44,
+    "gz": -58,
+    "x": 158.4,
+    "z": -208.8
+  },
+  {
+    "id": "oketo",
+    "name": "置戸",
+    "type": "red",
+    "region": "hokkaido",
+    "gx": 44,
+    "gz": -60,
+    "x": 158.4,
+    "z": -216
+  },
+  {
+    "id": "kunneppu",
+    "name": "訓子府",
+    "type": "blue",
+    "region": "hokkaido",
+    "gx": 46,
+    "gz": -60,
+    "x": 165.6,
+    "z": -216
+  },
+  {
+    "id": "makubetsu",
+    "name": "幕別",
+    "type": "property",
+    "region": "hokkaido",
+    "gx": 46,
+    "gz": -56,
+    "x": 165.6,
+    "z": -201.6,
+    "properties": [
+      {
+        "id": "makubetsu_1",
+        "name": "十勝パークゴルフ場",
+        "category": "観光",
+        "price": 4000,
+        "rate": 0.16
+      },
+      {
+        "id": "makubetsu_2",
+        "name": "十勝小麦製粉所",
+        "category": "食品",
+        "price": 8000,
+        "rate": 0.12
+      },
+      {
+        "id": "makubetsu_3",
+        "name": "モール温泉ホテル",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.09
+      },
+      {
+        "id": "makubetsu_4",
+        "name": "十勝牛牧場",
+        "category": "農林",
+        "price": 16000,
+        "rate": 0.07
+      }
+    ]
+  },
+  {
+    "id": "ashoro",
+    "name": "足寄",
+    "type": "property",
+    "region": "hokkaido",
+    "gx": 46,
+    "gz": -58,
+    "x": 165.6,
+    "z": -208.8,
+    "properties": [
+      {
+        "id": "ashoro_1",
+        "name": "ラワンブキ農園",
+        "category": "農林",
+        "price": 2000,
+        "rate": 0.3
+      },
+      {
+        "id": "ashoro_2",
+        "name": "オンネトー展望台",
+        "category": "観光",
+        "price": 5000,
+        "rate": 0.14
+      },
+      {
+        "id": "ashoro_3",
+        "name": "あしょろチーズ工房",
+        "category": "食品",
+        "price": 4000,
+        "rate": 0.2
+      },
+      {
+        "id": "ashoro_4",
+        "name": "十勝木材加工所",
+        "category": "農林",
+        "price": 9000,
+        "rate": 0.1
+      }
+    ]
+  },
+  {
+    "id": "rikubetsu",
+    "name": "陸別",
+    "type": "blue",
+    "region": "hokkaido",
+    "gx": 48,
+    "gz": -58,
+    "x": 172.8,
+    "z": -208.8
+  },
+  {
+    "id": "hiroo",
+    "name": "広尾",
+    "type": "property",
+    "region": "hokkaido",
+    "gx": 46,
+    "gz": -50,
+    "x": 165.6,
+    "z": -180,
+    "properties": [
+      {
+        "id": "hiroo_1",
+        "name": "サンタランド公園",
+        "category": "観光",
+        "price": 4000,
+        "rate": 0.16
+      },
+      {
+        "id": "hiroo_2",
+        "name": "広尾ししゃも漁港",
+        "category": "水産",
+        "price": 5000,
+        "rate": 0.15
+      },
+      {
+        "id": "hiroo_3",
+        "name": "十勝港物流拠点",
+        "category": "商業",
+        "price": 12000,
+        "rate": 0.08
+      },
+      {
+        "id": "hiroo_4",
+        "name": "えりも昆布加工場",
+        "category": "水産",
+        "price": 7000,
+        "rate": 0.12
+      }
+    ]
+  },
+  {
+    "id": "taiki_h",
+    "name": "大樹",
+    "type": "card",
+    "region": "hokkaido",
+    "gx": 46,
+    "gz": -52,
+    "x": 165.6,
+    "z": -187.2
+  },
+  {
+    "id": "urakawa",
+    "name": "浦河",
+    "type": "blue",
+    "region": "hokkaido",
+    "gx": 42,
+    "gz": -52,
+    "x": 151.2,
+    "z": -187.2
+  },
+  {
+    "id": "shiranuka",
+    "name": "白糠",
+    "type": "red",
+    "region": "hokkaido",
+    "gx": 50,
+    "gz": -54,
+    "x": 180,
+    "z": -194.4
+  },
+  {
+    "id": "teshikaga",
+    "name": "弟子屈",
+    "type": "nice_card",
+    "region": "hokkaido",
+    "gx": 52,
+    "gz": -58,
+    "x": 187.2,
+    "z": -208.8
+  },
+  {
+    "id": "tsubetsu",
+    "name": "津別",
+    "type": "blue",
+    "region": "hokkaido",
+    "gx": 50,
+    "gz": -58,
+    "x": 180,
+    "z": -208.8
+  },
+  {
+    "id": "koshimizu",
+    "name": "小清水",
+    "type": "blue",
+    "region": "hokkaido",
+    "gx": 54,
+    "gz": -58,
+    "x": 194.4,
+    "z": -208.8
+  },
+  {
+    "id": "shibetsu_e",
+    "name": "標津",
+    "type": "property",
+    "region": "hokkaido",
+    "gx": 56,
+    "gz": -58,
+    "x": 201.6,
+    "z": -208.8,
+    "properties": [
+      {
+        "id": "shibetsu_e_1",
+        "name": "標津サーモン科学館",
+        "category": "観光",
+        "price": 5000,
+        "rate": 0.15
+      },
+      {
+        "id": "shibetsu_e_2",
+        "name": "秋鮭定置網漁業",
+        "category": "水産",
+        "price": 9000,
+        "rate": 0.12
+      },
+      {
+        "id": "shibetsu_e_3",
+        "name": "野付半島トドワラ",
+        "category": "観光",
+        "price": 4000,
+        "rate": 0.18
+      },
+      {
+        "id": "shibetsu_e_4",
+        "name": "いくら醤油漬工房",
+        "category": "食品",
+        "price": 6000,
+        "rate": 0.14
+      }
+    ]
+  },
+  {
+    "id": "betsukai",
+    "name": "別海",
+    "type": "property",
+    "region": "hokkaido",
+    "gx": 56,
+    "gz": -56,
+    "x": 201.6,
+    "z": -201.6,
+    "properties": [
+      {
+        "id": "betsukai_1",
+        "name": "別海ジャンボホタテ",
+        "category": "水産",
+        "price": 5000,
+        "rate": 0.16
+      },
+      {
+        "id": "betsukai_2",
+        "name": "根釧台地メガ牧場",
+        "category": "農林",
+        "price": 18000,
+        "rate": 0.07
+      },
+      {
+        "id": "betsukai_3",
+        "name": "別海ミルク工場",
+        "category": "食品",
+        "price": 12000,
+        "rate": 0.09
+      },
+      {
+        "id": "betsukai_4",
+        "name": "風蓮湖野鳥公園",
+        "category": "観光",
+        "price": 4000,
+        "rate": 0.18
+      }
+    ]
+  },
+  {
+    "id": "kushiro_n",
+    "name": "釧路湿原",
+    "type": "blue",
+    "region": "hokkaido",
+    "gx": 54,
+    "gz": -56,
+    "x": 194.4,
+    "z": -201.6
+  },
+  {
+    "id": "tsugaru_kanagi",
+    "name": "二ツ井",
+    "type": "blue",
+    "region": "tohoku",
+    "gx": 14,
+    "gz": -34,
+    "x": 50.4,
+    "z": -122.4
+  },
+  {
+    "id": "tappi_s",
+    "name": "蟹田",
+    "type": "card",
+    "region": "tohoku",
+    "gx": 18,
+    "gz": -34,
+    "x": 64.8,
+    "z": -122.4
+  },
+  {
+    "id": "mutsu_bay",
+    "name": "浅虫温泉",
+    "type": "property",
+    "region": "tohoku",
+    "gx": 26,
+    "gz": -40,
+    "x": 93.6,
+    "z": -144,
+    "properties": [
+      {
+        "id": "asamushi_1",
+        "name": "浅虫水族館",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.13
+      },
+      {
+        "id": "asamushi_2",
+        "name": "浅虫温泉旅館",
+        "category": "観光",
+        "price": 10000,
+        "rate": 0.1
+      },
+      {
+        "id": "asamushi_3",
+        "name": "陸奥湾ホタテ養殖",
+        "category": "水産",
+        "price": 5000,
+        "rate": 0.16
+      },
+      {
+        "id": "asamushi_4",
+        "name": "久慈良餅本舗",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.5
+      }
+    ]
+  },
+  {
+    "id": "shichinohe",
+    "name": "七戸十和田",
+    "type": "blue",
+    "region": "tohoku",
+    "gx": 28,
+    "gz": -40,
+    "x": 100.8,
+    "z": -144
+  },
+  {
+    "id": "kuji",
+    "name": "久慈",
+    "type": "property",
+    "region": "tohoku",
+    "gx": 30,
+    "gz": -34,
+    "x": 108,
+    "z": -122.4,
+    "properties": [
+      {
+        "id": "kuji_1",
+        "name": "久慈琥珀博物館",
+        "category": "観光",
+        "price": 5000,
+        "rate": 0.14
+      },
+      {
+        "id": "kuji_2",
+        "name": "北限の海女さん漁",
+        "category": "水産",
+        "price": 4000,
+        "rate": 0.18
+      },
+      {
+        "id": "kuji_3",
+        "name": "まめぶ汁食堂",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.6
+      },
+      {
+        "id": "kuji_4",
+        "name": "小袖海岸展望台",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.12
+      }
+    ]
+  },
+  {
+    "id": "kazuno",
+    "name": "鹿角花輪",
+    "type": "blue",
+    "region": "tohoku",
+    "gx": 18,
+    "gz": -36,
+    "x": 64.8,
+    "z": -129.6
+  },
+  {
+    "id": "takanosu",
+    "name": "鷹巣",
+    "type": "red",
+    "region": "tohoku",
+    "gx": 14,
+    "gz": -36,
+    "x": 50.4,
+    "z": -129.6
+  },
+  {
+    "id": "hachimantai",
+    "name": "八幡平",
+    "type": "card",
+    "region": "tohoku",
+    "gx": 22,
+    "gz": -34,
+    "x": 79.2,
+    "z": -122.4
+  },
+  {
+    "id": "morioka_w",
+    "name": "雫石西",
+    "type": "blue",
+    "region": "tohoku",
+    "gx": 20,
+    "gz": -34,
+    "x": 72,
+    "z": -122.4
+  },
+  {
+    "id": "kitakami_e",
+    "name": "遠野",
+    "type": "property",
+    "region": "tohoku",
+    "gx": 28,
+    "gz": -32,
+    "x": 100.8,
+    "z": -115.2,
+    "properties": [
+      {
+        "id": "tono_1",
+        "name": "カッパ淵観光",
+        "category": "観光",
+        "price": 4000,
+        "rate": 0.18
+      },
+      {
+        "id": "tono_2",
+        "name": "遠野ジンギスカン",
+        "category": "食品",
+        "price": 3000,
+        "rate": 0.22
+      },
+      {
+        "id": "tono_3",
+        "name": "遠野物語記念館",
+        "category": "観光",
+        "price": 7000,
+        "rate": 0.12
+      },
+      {
+        "id": "tono_4",
+        "name": "遠野ホップ農園",
+        "category": "農林",
+        "price": 5000,
+        "rate": 0.15
+      }
+    ]
+  },
+  {
+    "id": "otsuchi",
+    "name": "大槌",
+    "type": "red",
+    "region": "tohoku",
+    "gx": 30,
+    "gz": -32,
+    "x": 108,
+    "z": -115.2
+  },
+  {
+    "id": "kitakami_city",
+    "name": "北上",
+    "type": "property",
+    "region": "tohoku",
+    "gx": 26,
+    "gz": -32,
+    "x": 93.6,
+    "z": -115.2,
+    "properties": [
+      {
+        "id": "kitakami_1",
+        "name": "展勝地桜並木",
+        "category": "観光",
+        "price": 5000,
+        "rate": 0.15
+      },
+      {
+        "id": "kitakami_2",
+        "name": "北上工業団地",
+        "category": "工業",
+        "price": 26000,
+        "rate": 0.06
+      },
+      {
+        "id": "kitakami_3",
+        "name": "二子さといも農園",
+        "category": "農林",
+        "price": 3000,
+        "rate": 0.24
+      },
+      {
+        "id": "kitakami_4",
+        "name": "鬼剣舞伝承館",
+        "category": "観光",
+        "price": 4000,
+        "rate": 0.16
+      }
+    ]
+  },
+  {
+    "id": "yurihonjo",
+    "name": "由利本荘",
+    "type": "property",
+    "region": "tohoku",
+    "gx": 14,
+    "gz": -32,
+    "x": 50.4,
+    "z": -115.2,
+    "properties": [
+      {
+        "id": "yurihonjo_1",
+        "name": "鳥海山麓牧場",
+        "category": "農林",
+        "price": 6000,
+        "rate": 0.14
+      },
+      {
+        "id": "yurihonjo_2",
+        "name": "本荘うどん屋",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.55
+      },
+      {
+        "id": "yurihonjo_3",
+        "name": "秋田電子部品工場",
+        "category": "工業",
+        "price": 18000,
+        "rate": 0.07
+      },
+      {
+        "id": "yurihonjo_4",
+        "name": "本荘マリーナ",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.11
+      }
+    ]
+  },
+  {
+    "id": "yuzawa_akita",
+    "name": "西和賀",
+    "type": "blue",
+    "region": "tohoku",
+    "gx": 20,
+    "gz": -30,
+    "x": 72,
+    "z": -108
+  },
+  {
+    "id": "nikaho",
+    "name": "にかほ",
+    "type": "nice_card",
+    "region": "tohoku",
+    "gx": 14,
+    "gz": -30,
+    "x": 50.4,
+    "z": -108
+  },
+  {
+    "id": "yonezawa_n",
+    "name": "南陽",
+    "type": "blue",
+    "region": "tohoku",
+    "gx": 14,
+    "gz": -26,
+    "x": 50.4,
+    "z": -93.6
+  },
+  {
+    "id": "sagae",
+    "name": "寒河江",
+    "type": "property",
+    "region": "tohoku",
+    "gx": 14,
+    "gz": -28,
+    "x": 50.4,
+    "z": -100.8,
+    "properties": [
+      {
+        "id": "sagae_1",
+        "name": "寒河江さくらんぼ園",
+        "category": "農林",
+        "price": 4000,
+        "rate": 0.2
+      },
+      {
+        "id": "sagae_2",
+        "name": "慈恩寺観光案内",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.13
+      },
+      {
+        "id": "sagae_3",
+        "name": "冷たい肉そば店",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.55
+      },
+      {
+        "id": "sagae_4",
+        "name": "チェリーランド道の駅",
+        "category": "商業",
+        "price": 9000,
+        "rate": 0.1
+      }
+    ]
+  },
+  {
+    "id": "murayama",
+    "name": "村山",
+    "type": "blue",
+    "region": "tohoku",
+    "gx": 18,
+    "gz": -28,
+    "x": 64.8,
+    "z": -100.8
+  },
+  {
+    "id": "obanazawa",
+    "name": "尾花沢",
+    "type": "card",
+    "region": "tohoku",
+    "gx": 20,
+    "gz": -28,
+    "x": 72,
+    "z": -100.8
+  },
+  {
+    "id": "naruko",
+    "name": "鳴子温泉",
+    "type": "property",
+    "region": "tohoku",
+    "gx": 22,
+    "gz": -28,
+    "x": 79.2,
+    "z": -100.8,
+    "properties": [
+      {
+        "id": "naruko_1",
+        "name": "鳴子こけし工房",
+        "category": "商業",
+        "price": 3000,
+        "rate": 0.22
+      },
+      {
+        "id": "naruko_2",
+        "name": "鳴子峡紅葉展望",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.14
+      },
+      {
+        "id": "naruko_3",
+        "name": "鳴子温泉郷旅館",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.08
+      },
+      {
+        "id": "naruko_4",
+        "name": "栗だんご茶屋",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.6
+      }
+    ]
+  },
+  {
+    "id": "kurihara",
+    "name": "栗原",
+    "type": "blue",
+    "region": "tohoku",
+    "gx": 22,
+    "gz": -30,
+    "x": 79.2,
+    "z": -108
+  },
+  {
+    "id": "tome",
+    "name": "登米",
+    "type": "red",
+    "region": "tohoku",
+    "gx": 28,
+    "gz": -28,
+    "x": 100.8,
+    "z": -100.8
+  },
+  {
+    "id": "natori",
+    "name": "名取",
+    "type": "blue",
+    "region": "tohoku",
+    "gx": 26,
+    "gz": -22,
+    "x": 93.6,
+    "z": -79.2
+  },
+  {
+    "id": "watari",
+    "name": "亘理",
+    "type": "card",
+    "region": "tohoku",
+    "gx": 26,
+    "gz": -20,
+    "x": 93.6,
+    "z": -72
+  },
+  {
+    "id": "marumori",
+    "name": "丸森",
+    "type": "blue",
+    "region": "tohoku",
+    "gx": 24,
+    "gz": -20,
+    "x": 86.4,
+    "z": -72
+  },
+  {
+    "id": "nihonmatsu",
+    "name": "二本松",
+    "type": "card_shop",
+    "region": "tohoku",
+    "gx": 22,
+    "gz": -20,
+    "x": 79.2,
+    "z": -72
+  },
+  {
+    "id": "miharu",
+    "name": "三春",
+    "type": "nice_card",
+    "region": "tohoku",
+    "gx": 24,
+    "gz": -18,
+    "x": 86.4,
+    "z": -64.8
+  },
+  {
+    "id": "tamura",
+    "name": "田村",
+    "type": "red",
+    "region": "tohoku",
+    "gx": 26,
+    "gz": -18,
+    "x": 93.6,
+    "z": -64.8
+  },
+  {
+    "id": "onahama",
+    "name": "小名浜",
+    "type": "property",
+    "region": "tohoku",
+    "gx": 26,
+    "gz": -16,
+    "x": 93.6,
+    "z": -57.6,
+    "properties": [
+      {
+        "id": "onahama_1",
+        "name": "アクアマリンふくしま",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.09
+      },
+      {
+        "id": "onahama_2",
+        "name": "小名浜漁港水産市場",
+        "category": "水産",
+        "price": 7000,
+        "rate": 0.14
+      },
+      {
+        "id": "onahama_3",
+        "name": "ら・ら・ミュウ",
+        "category": "商業",
+        "price": 10000,
+        "rate": 0.1
+      },
+      {
+        "id": "onahama_4",
+        "name": "いわきさんまみりん",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.3
+      }
+    ]
+  },
+  {
+    "id": "shirakawa_e",
+    "name": "棚倉",
+    "type": "blue",
+    "region": "tohoku",
+    "gx": 24,
+    "gz": -16,
+    "x": 86.4,
+    "z": -57.6
+  },
+  {
+    "id": "sukagawa_s",
+    "name": "矢吹",
+    "type": "blue",
+    "region": "tohoku",
+    "gx": 22,
+    "gz": -16,
+    "x": 79.2,
+    "z": -57.6
+  },
+  {
+    "id": "minamiaizu",
+    "name": "南会津",
+    "type": "property",
+    "region": "tohoku",
+    "gx": 14,
+    "gz": -18,
+    "x": 50.4,
+    "z": -64.8,
+    "properties": [
+      {
+        "id": "minamiaizu_1",
+        "name": "大内宿茅葺き茶屋",
+        "category": "観光",
+        "price": 5000,
+        "rate": 0.16
+      },
+      {
+        "id": "minamiaizu_2",
+        "name": "会津田島アスパラ",
+        "category": "農林",
+        "price": 3000,
+        "rate": 0.24
+      },
+      {
+        "id": "minamiaizu_3",
+        "name": "塔のへつり観光",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.13
+      },
+      {
+        "id": "minamiaizu_4",
+        "name": "南会津地酒蔵",
+        "category": "食品",
+        "price": 8000,
+        "rate": 0.11
+      }
+    ]
+  },
+  {
+    "id": "tomioka",
+    "name": "富岡",
+    "type": "property",
+    "region": "kanto",
+    "gx": 0,
+    "gz": -10,
+    "x": 0,
+    "z": -36,
+    "properties": [
+      {
+        "id": "tomioka_1",
+        "name": "富岡製糸場観光",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.09
+      },
+      {
+        "id": "tomioka_2",
+        "name": "下仁田こんにゃく園",
+        "category": "農林",
+        "price": 3000,
+        "rate": 0.22
+      },
+      {
+        "id": "tomioka_3",
+        "name": "上州絹織物工房",
+        "category": "商業",
+        "price": 6000,
+        "rate": 0.14
+      },
+      {
+        "id": "tomioka_4",
+        "name": "妙義山展望レストラン",
+        "category": "食品",
+        "price": 4000,
+        "rate": 0.18
+      }
+    ]
+  },
+  {
+    "id": "annaka",
+    "name": "安中",
+    "type": "blue",
+    "region": "kanto",
+    "gx": 2,
+    "gz": -10,
+    "x": 7.2,
+    "z": -36
+  },
+  {
+    "id": "fujioka_g",
+    "name": "藤岡",
+    "type": "red",
+    "region": "kanto",
+    "gx": 2,
+    "gz": -8,
+    "x": 7.2,
+    "z": -28.8
+  },
+  {
+    "id": "isesaki",
+    "name": "伊勢崎",
+    "type": "property",
+    "region": "kanto",
+    "gx": 8,
+    "gz": -10,
+    "x": 28.8,
+    "z": -36,
+    "properties": [
+      {
+        "id": "isesaki_1",
+        "name": "伊勢崎オートレース場",
+        "category": "商業",
+        "price": 15000,
+        "rate": 0.08
+      },
+      {
+        "id": "isesaki_2",
+        "name": "上州もんじゃ屋",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.55
+      },
+      {
+        "id": "isesaki_3",
+        "name": "伊勢崎銘仙工房",
+        "category": "商業",
+        "price": 5000,
+        "rate": 0.14
+      },
+      {
+        "id": "isesaki_4",
+        "name": "北関東物流センター",
+        "category": "商業",
+        "price": 22000,
+        "rate": 0.06
+      }
+    ]
+  },
+  {
+    "id": "kiryu",
+    "name": "桐生",
+    "type": "blue",
+    "region": "kanto",
+    "gx": 6,
+    "gz": -10,
+    "x": 21.6,
+    "z": -36
+  },
+  {
+    "id": "ota_gunma",
+    "name": "太田",
+    "type": "property",
+    "region": "kanto",
+    "gx": 6,
+    "gz": -8,
+    "x": 21.6,
+    "z": -28.8,
+    "properties": [
+      {
+        "id": "ota_gunma_1",
+        "name": "太田自動車工場",
+        "category": "工業",
+        "price": 48000,
+        "rate": 0.05
+      },
+      {
+        "id": "ota_gunma_2",
+        "name": "太田焼きそば店",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.6
+      },
+      {
+        "id": "ota_gunma_3",
+        "name": "金山城跡公園",
+        "category": "観光",
+        "price": 5000,
+        "rate": 0.14
+      },
+      {
+        "id": "ota_gunma_4",
+        "name": "スバルビジターセンター",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.08
+      }
+    ]
+  },
+  {
+    "id": "ashikaga",
+    "name": "足利",
+    "type": "card",
+    "region": "kanto",
+    "gx": 8,
+    "gz": -8,
+    "x": 28.8,
+    "z": -28.8
+  },
+  {
+    "id": "sano",
+    "name": "佐野",
+    "type": "nice_card",
+    "region": "kanto",
+    "gx": 12,
+    "gz": -10,
+    "x": 43.2,
+    "z": -36
+  },
+  {
+    "id": "tochigi_city",
+    "name": "栃木",
+    "type": "property",
+    "region": "kanto",
+    "gx": 16,
+    "gz": -10,
+    "x": 57.6,
+    "z": -36,
+    "properties": [
+      {
+        "id": "tochigi_1",
+        "name": "蔵の街遊覧船",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.14
+      },
+      {
+        "id": "tochigi_2",
+        "name": "とちおとめ苺農園",
+        "category": "農林",
+        "price": 5000,
+        "rate": 0.18
+      },
+      {
+        "id": "tochigi_3",
+        "name": "じゃがいも入り焼きそば",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.55
+      },
+      {
+        "id": "tochigi_4",
+        "name": "岩下の新生姜ミュージアム",
+        "category": "観光",
+        "price": 9000,
+        "rate": 0.11
+      }
+    ]
+  },
+  {
+    "id": "oyama",
+    "name": "小山",
+    "type": "property",
+    "region": "kanto",
+    "gx": 16,
+    "gz": -8,
+    "x": 57.6,
+    "z": -28.8,
+    "properties": [
+      {
+        "id": "oyama_1",
+        "name": "小山新幹線車両基地",
+        "category": "鉄道",
+        "price": 35000,
+        "rate": 0.06,
+        "isRailway": true
+      },
+      {
+        "id": "oyama_2",
+        "name": "おやまゆうえんハーヴェスト",
+        "category": "商業",
+        "price": 16000,
+        "rate": 0.08
+      },
+      {
+        "id": "oyama_3",
+        "name": "思川温泉施設",
+        "category": "観光",
+        "price": 7000,
+        "rate": 0.12
+      },
+      {
+        "id": "oyama_4",
+        "name": "小山うどん本舗",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.3
+      }
+    ]
+  },
+  {
+    "id": "moka",
+    "name": "真岡",
+    "type": "blue",
+    "region": "kanto",
+    "gx": 20,
+    "gz": -10,
+    "x": 72,
+    "z": -36
+  },
+  {
+    "id": "shimodate",
+    "name": "筑西",
+    "type": "red",
+    "region": "kanto",
+    "gx": 20,
+    "gz": -8,
+    "x": 72,
+    "z": -28.8
+  },
+  {
+    "id": "koga_s",
+    "name": "結城",
+    "type": "blue",
+    "region": "kanto",
+    "gx": 16,
+    "gz": -6,
+    "x": 57.6,
+    "z": -21.6
+  },
+  {
+    "id": "shimotsuma",
+    "name": "下妻",
+    "type": "card",
+    "region": "kanto",
+    "gx": 20,
+    "gz": -6,
+    "x": 72,
+    "z": -21.6
+  },
+  {
+    "id": "ishioka",
+    "name": "石岡",
+    "type": "blue",
+    "region": "kanto",
+    "gx": 26,
+    "gz": -8,
+    "x": 93.6,
+    "z": -28.8
+  },
+  {
+    "id": "tsuchiura",
+    "name": "土浦",
+    "type": "property",
+    "region": "kanto",
+    "gx": 26,
+    "gz": -6,
+    "x": 93.6,
+    "z": -21.6,
+    "properties": [
+      {
+        "id": "tsuchiura_1",
+        "name": "霞ヶ浦サイクリング拠点",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.14
+      },
+      {
+        "id": "tsuchiura_2",
+        "name": "日本一レンコン農園",
+        "category": "農林",
+        "price": 4000,
+        "rate": 0.18
+      },
+      {
+        "id": "tsuchiura_3",
+        "name": "土浦全国花火大会",
+        "category": "観光",
+        "price": 15000,
+        "rate": 0.08
+      },
+      {
+        "id": "tsuchiura_4",
+        "name": "駅ビルプレイアトレ",
+        "category": "商業",
+        "price": 12000,
+        "rate": 0.09
+      }
+    ]
+  },
+  {
+    "id": "hitachinaka",
+    "name": "ひたちなか",
+    "type": "property",
+    "region": "kanto",
+    "gx": 30,
+    "gz": -8,
+    "x": 108,
+    "z": -28.8,
+    "properties": [
+      {
+        "id": "hitachinaka_1",
+        "name": "ネモフィラの海浜公園",
+        "category": "観光",
+        "price": 16000,
+        "rate": 0.08
+      },
+      {
+        "id": "hitachinaka_2",
+        "name": "那珂湊おさかな市場",
+        "category": "水産",
+        "price": 9000,
+        "rate": 0.12
+      },
+      {
+        "id": "hitachinaka_3",
+        "name": "干しいも加工工場",
+        "category": "食品",
+        "price": 3000,
+        "rate": 0.24
+      },
+      {
+        "id": "hitachinaka_4",
+        "name": "常陸那珂港ターミナル",
+        "category": "商業",
+        "price": 24000,
+        "rate": 0.06
+      }
+    ]
+  },
+  {
+    "id": "oarai",
+    "name": "大洗",
+    "type": "blue",
+    "region": "kanto",
+    "gx": 30,
+    "gz": -6,
+    "x": 108,
+    "z": -21.6
+  },
+  {
+    "id": "hokota",
+    "name": "鉾田",
+    "type": "red",
+    "region": "kanto",
+    "gx": 32,
+    "gz": -6,
+    "x": 115.2,
+    "z": -21.6
+  },
+  {
+    "id": "tokorozawa",
+    "name": "所沢",
+    "type": "property",
+    "region": "kanto",
+    "gx": 6,
+    "gz": -4,
+    "x": 21.6,
+    "z": -14.4,
+    "properties": [
+      {
+        "id": "tokorozawa_1",
+        "name": "狭山茶製茶工場",
+        "category": "農林",
+        "price": 5000,
+        "rate": 0.16
+      },
+      {
+        "id": "tokorozawa_2",
+        "name": "ところざわサクラタウン",
+        "category": "商業",
+        "price": 18000,
+        "rate": 0.07
+      },
+      {
+        "id": "tokorozawa_3",
+        "name": "ベルーナ球場",
+        "category": "観光",
+        "price": 32000,
+        "rate": 0.06
+      },
+      {
+        "id": "tokorozawa_4",
+        "name": "西武園ゆうえんち",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.08
+      }
+    ]
+  },
+  {
+    "id": "sayama",
+    "name": "狭山",
+    "type": "blue",
+    "region": "kanto",
+    "gx": 8,
+    "gz": -4,
+    "x": 28.8,
+    "z": -14.4
+  },
+  {
+    "id": "niiza",
+    "name": "新座",
+    "type": "red",
+    "region": "kanto",
+    "gx": 8,
+    "gz": -2,
+    "x": 28.8,
+    "z": -7.2
+  },
+  {
+    "id": "higashimurayama",
+    "name": "東村山",
+    "type": "blue",
+    "region": "kanto",
+    "gx": 6,
+    "gz": -2,
+    "x": 21.6,
+    "z": -7.2
+  },
+  {
+    "id": "kokubunji",
+    "name": "国分寺",
+    "type": "card",
+    "region": "kanto",
+    "gx": 6,
+    "gz": 0,
+    "x": 21.6,
+    "z": 0
+  },
+  {
+    "id": "kichijoji",
+    "name": "吉祥寺",
+    "type": "property",
+    "region": "kanto",
+    "gx": 8,
+    "gz": 2,
+    "x": 28.8,
+    "z": 7.2,
+    "properties": [
+      {
+        "id": "kichijoji_1",
+        "name": "井の頭恩賜公園ボート",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.12
+      },
+      {
+        "id": "kichijoji_2",
+        "name": "ハモニカ横丁",
+        "category": "商業",
+        "price": 12000,
+        "rate": 0.09
+      },
+      {
+        "id": "kichijoji_3",
+        "name": "メンチカツ行列店",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.35
+      },
+      {
+        "id": "kichijoji_4",
+        "name": "吉祥寺アニメーション工房",
+        "category": "商業",
+        "price": 24000,
+        "rate": 0.06
+      }
+    ]
+  },
+  {
+    "id": "fuchu_t",
+    "name": "府中",
+    "type": "blue",
+    "region": "kanto",
+    "gx": 6,
+    "gz": 2,
+    "x": 21.6,
+    "z": 7.2
+  },
+  {
+    "id": "chofu",
+    "name": "調布",
+    "type": "nice_card",
+    "region": "kanto",
+    "gx": 8,
+    "gz": 0,
+    "x": 28.8,
+    "z": 0
+  },
+  {
+    "id": "matsudo",
+    "name": "松戸",
+    "type": "blue",
+    "region": "kanto",
+    "gx": 26,
+    "gz": 0,
+    "x": 93.6,
+    "z": 0
+  },
+  {
+    "id": "abiko",
+    "name": "我孫子",
+    "type": "card",
+    "region": "kanto",
+    "gx": 26,
+    "gz": -2,
+    "x": 93.6,
+    "z": -7.2
+  },
+  {
+    "id": "toride",
+    "name": "取手",
+    "type": "red",
+    "region": "kanto",
+    "gx": 26,
+    "gz": -4,
+    "x": 93.6,
+    "z": -14.4
+  },
+  {
+    "id": "ichikawa",
+    "name": "市川",
+    "type": "blue",
+    "region": "kanto",
+    "gx": 26,
+    "gz": 2,
+    "x": 93.6,
+    "z": 7.2
+  },
+  {
+    "id": "inzai",
+    "name": "印西",
+    "type": "blue",
+    "region": "kanto",
+    "gx": 28,
+    "gz": 0,
+    "x": 100.8,
+    "z": 0
+  },
+  {
+    "id": "narita_n",
+    "name": "香取佐原西",
+    "type": "card",
+    "region": "kanto",
+    "gx": 30,
+    "gz": 0,
+    "x": 108,
+    "z": 0
+  },
+  {
+    "id": "yachimata",
+    "name": "八街",
+    "type": "blue",
+    "region": "kanto",
+    "gx": 30,
+    "gz": 6,
+    "x": 108,
+    "z": 21.6
+  },
+  {
+    "id": "togane",
+    "name": "東金",
+    "type": "property",
+    "region": "kanto",
+    "gx": 32,
+    "gz": 6,
+    "x": 115.2,
+    "z": 21.6,
+    "properties": [
+      {
+        "id": "togane_1",
+        "name": "九十九里いわし加工場",
+        "category": "水産",
+        "price": 4000,
+        "rate": 0.18
+      },
+      {
+        "id": "togane_2",
+        "name": "東金いちご狩り園",
+        "category": "農林",
+        "price": 3000,
+        "rate": 0.22
+      },
+      {
+        "id": "togane_3",
+        "name": "山武杉林業組合",
+        "category": "農林",
+        "price": 6000,
+        "rate": 0.13
+      },
+      {
+        "id": "togane_4",
+        "name": "東金商業モール",
+        "category": "商業",
+        "price": 10000,
+        "rate": 0.1
+      }
+    ]
+  },
+  {
+    "id": "chonan",
+    "name": "長南",
+    "type": "red",
+    "region": "kanto",
+    "gx": 30,
+    "gz": 8,
+    "x": 108,
+    "z": 28.8
+  },
+  {
+    "id": "fujisawa",
+    "name": "藤沢",
+    "type": "property",
+    "region": "kanto",
+    "gx": 10,
+    "gz": 12,
+    "x": 36,
+    "z": 43.2,
+    "properties": [
+      {
+        "id": "fujisawa_1",
+        "name": "江の島シーキャンドル",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.08
+      },
+      {
+        "id": "fujisawa_2",
+        "name": "湘南しらす直売所",
+        "category": "水産",
+        "price": 3000,
+        "rate": 0.24
+      },
+      {
+        "id": "fujisawa_3",
+        "name": "江ノ電観光鉄道",
+        "category": "鉄道",
+        "price": 22000,
+        "rate": 0.07,
+        "isRailway": true
+      },
+      {
+        "id": "fujisawa_4",
+        "name": "片瀬海岸サーフショップ",
+        "category": "商業",
+        "price": 7000,
+        "rate": 0.12
+      }
+    ]
+  },
+  {
+    "id": "hiratsuka",
+    "name": "平塚",
+    "type": "blue",
+    "region": "kanto",
+    "gx": 8,
+    "gz": 12,
+    "x": 28.8,
+    "z": 43.2
+  },
+  {
+    "id": "gosen",
+    "name": "五泉",
+    "type": "blue",
+    "region": "chubu",
+    "gx": 10,
+    "gz": -20,
+    "x": 36,
+    "z": -72
+  },
+  {
+    "id": "ojiya",
+    "name": "小千谷",
+    "type": "property",
+    "region": "chubu",
+    "gx": 6,
+    "gz": -16,
+    "x": 21.6,
+    "z": -57.6,
+    "properties": [
+      {
+        "id": "ojiya_1",
+        "name": "錦鯉の里展示館",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.14
+      },
+      {
+        "id": "ojiya_2",
+        "name": "へぎそば老舗",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.3
+      },
+      {
+        "id": "ojiya_3",
+        "name": "小千谷縮織物工房",
+        "category": "商業",
+        "price": 8000,
+        "rate": 0.11
+      },
+      {
+        "id": "ojiya_4",
+        "name": "魚沼産コシヒカリ農園",
+        "category": "農林",
+        "price": 12000,
+        "rate": 0.09
+      }
+    ]
+  },
+  {
+    "id": "kashiwazaki_s",
+    "name": "柏崎南",
+    "type": "red",
+    "region": "chubu",
+    "gx": 4,
+    "gz": -16,
+    "x": 14.4,
+    "z": -57.6
+  },
+  {
+    "id": "muikamachi",
+    "name": "六日町",
+    "type": "blue",
+    "region": "chubu",
+    "gx": 8,
+    "gz": -16,
+    "x": 28.8,
+    "z": -57.6
+  },
+  {
+    "id": "minamiuonuma",
+    "name": "南魚沼",
+    "type": "card",
+    "region": "chubu",
+    "gx": 10,
+    "gz": -16,
+    "x": 36,
+    "z": -57.6
+  },
+  {
+    "id": "iiyama_e",
+    "name": "野沢温泉",
+    "type": "property",
+    "region": "chubu",
+    "gx": 0,
+    "gz": -16,
+    "x": 0,
+    "z": -57.6,
+    "properties": [
+      {
+        "id": "nozawa_1",
+        "name": "野沢温泉外湯巡り",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.12
+      },
+      {
+        "id": "nozawa_2",
+        "name": "野沢菜漬本舗",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.32
+      },
+      {
+        "id": "nozawa_3",
+        "name": "野沢温泉スキー場",
+        "category": "観光",
+        "price": 20000,
+        "rate": 0.07
+      },
+      {
+        "id": "nozawa_4",
+        "name": "おやき茶屋",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.55
+      }
+    ]
+  },
+  {
+    "id": "saku",
+    "name": "佐久平",
+    "type": "property",
+    "region": "chubu",
+    "gx": -2,
+    "gz": -6,
+    "x": -7.2,
+    "z": -21.6,
+    "properties": [
+      {
+        "id": "saku_1",
+        "name": "佐久鯉料理店",
+        "category": "食品",
+        "price": 3000,
+        "rate": 0.22
+      },
+      {
+        "id": "saku_2",
+        "name": "佐久バルーンフェス",
+        "category": "観光",
+        "price": 9000,
+        "rate": 0.11
+      },
+      {
+        "id": "saku_3",
+        "name": "信州りんご農園",
+        "category": "農林",
+        "price": 4000,
+        "rate": 0.18
+      },
+      {
+        "id": "saku_4",
+        "name": "佐久平イオンモール",
+        "category": "商業",
+        "price": 16000,
+        "rate": 0.08
+      }
+    ]
+  },
+  {
+    "id": "tateshina",
+    "name": "蓼科",
+    "type": "blue",
+    "region": "chubu",
+    "gx": -4,
+    "gz": -6,
+    "x": -14.4,
+    "z": -21.6
+  },
+  {
+    "id": "kiyosato",
+    "name": "清里",
+    "type": "nice_card",
+    "region": "chubu",
+    "gx": -2,
+    "gz": -2,
+    "x": -7.2,
+    "z": -7.2
+  },
+  {
+    "id": "nirasaki",
+    "name": "韮崎",
+    "type": "blue",
+    "region": "chubu",
+    "gx": -4,
+    "gz": 2,
+    "x": -14.4,
+    "z": 7.2
+  },
+  {
+    "id": "enkyo",
+    "name": "勝沼ぶどう郷",
+    "type": "property",
+    "region": "chubu",
+    "gx": 0,
+    "gz": 2,
+    "x": 0,
+    "z": 7.2,
+    "properties": [
+      {
+        "id": "katsunuma_1",
+        "name": "勝沼ワイナリー",
+        "category": "食品",
+        "price": 12000,
+        "rate": 0.09
+      },
+      {
+        "id": "katsunuma_2",
+        "name": "甲州ぶどう狩り農園",
+        "category": "農林",
+        "price": 4000,
+        "rate": 0.2
+      },
+      {
+        "id": "katsunuma_3",
+        "name": "笛吹桃源郷観光",
+        "category": "観光",
+        "price": 7000,
+        "rate": 0.13
+      },
+      {
+        "id": "katsunuma_4",
+        "name": "ほうとう茶屋",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.55
+      }
+    ]
+  },
+  {
+    "id": "tomei_gotemba",
+    "name": "上野原",
+    "type": "blue",
+    "region": "chubu",
+    "gx": 2,
+    "gz": 2,
+    "x": 7.2,
+    "z": 7.2
+  },
+  {
+    "id": "fujinomiya",
+    "name": "富士宮",
+    "type": "property",
+    "region": "chubu",
+    "gx": 0,
+    "gz": 10,
+    "x": 0,
+    "z": 36,
+    "properties": [
+      {
+        "id": "fujinomiya_1",
+        "name": "富士宮やきそば屋",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.65
+      },
+      {
+        "id": "fujinomiya_2",
+        "name": "白糸の滝観光",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.12
+      },
+      {
+        "id": "fujinomiya_3",
+        "name": "朝霧高原牧場",
+        "category": "農林",
+        "price": 9000,
+        "rate": 0.11
+      },
+      {
+        "id": "fujinomiya_4",
+        "name": "富士山本宮浅間大社門前",
+        "category": "商業",
+        "price": 14000,
+        "rate": 0.08
+      }
+    ]
+  },
+  {
+    "id": "fuji_city",
+    "name": "富士",
+    "type": "red",
+    "region": "chubu",
+    "gx": 2,
+    "gz": 10,
+    "x": 7.2,
+    "z": 36
+  },
+  {
+    "id": "mishima",
+    "name": "三島",
+    "type": "property",
+    "region": "chubu",
+    "gx": 2,
+    "gz": 14,
+    "x": 7.2,
+    "z": 50.4,
+    "properties": [
+      {
+        "id": "mishima_1",
+        "name": "三島スカイウォーク",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.08
+      },
+      {
+        "id": "mishima_2",
+        "name": "三島うなぎ老舗",
+        "category": "食品",
+        "price": 4000,
+        "rate": 0.22
+      },
+      {
+        "id": "mishima_3",
+        "name": "伊豆箱根鉄道",
+        "category": "鉄道",
+        "price": 18000,
+        "rate": 0.07,
+        "isRailway": true
+      },
+      {
+        "id": "mishima_4",
+        "name": "箱根西麓三島野菜",
+        "category": "農林",
+        "price": 3000,
+        "rate": 0.22
+      }
+    ]
+  },
+  {
+    "id": "kakegawa_s",
+    "name": "御前崎",
+    "type": "blue",
+    "region": "chubu",
+    "gx": -4,
+    "gz": 14,
+    "x": -14.4,
+    "z": 50.4
+  },
+  {
+    "id": "iwata_s",
+    "name": "磐田南",
+    "type": "card",
+    "region": "chubu",
+    "gx": -6,
+    "gz": 14,
+    "x": -21.6,
+    "z": 50.4
+  },
+  {
+    "id": "handa",
+    "name": "豊川",
+    "type": "property",
+    "region": "chubu",
+    "gx": -8,
+    "gz": 10,
+    "x": -28.8,
+    "z": 36,
+    "properties": [
+      {
+        "id": "toyokawa_1",
+        "name": "豊川稲荷門前町",
+        "category": "観光",
+        "price": 10000,
+        "rate": 0.1
+      },
+      {
+        "id": "toyokawa_2",
+        "name": "豊川いなり寿司本舗",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.35
+      },
+      {
+        "id": "toyokawa_3",
+        "name": "三河自動車部品工場",
+        "category": "工業",
+        "price": 26000,
+        "rate": 0.06
+      },
+      {
+        "id": "toyokawa_4",
+        "name": "東三河バラ温室園",
+        "category": "農林",
+        "price": 4000,
+        "rate": 0.18
+      }
+    ]
+  },
+  {
+    "id": "kariya",
+    "name": "刈谷",
+    "type": "blue",
+    "region": "chubu",
+    "gx": -10,
+    "gz": 10,
+    "x": -36,
+    "z": 36
+  },
+  {
+    "id": "seto_aichi",
+    "name": "瀬戸",
+    "type": "red",
+    "region": "chubu",
+    "gx": -8,
+    "gz": 6,
+    "x": -28.8,
+    "z": 21.6
+  },
+  {
+    "id": "ena",
+    "name": "恵那",
+    "type": "blue",
+    "region": "chubu",
+    "gx": -8,
+    "gz": 2,
+    "x": -28.8,
+    "z": 7.2
+  },
+  {
+    "id": "kakamigahara",
+    "name": "各務原",
+    "type": "card",
+    "region": "chubu",
+    "gx": -12,
+    "gz": 2,
+    "x": -43.2,
+    "z": 7.2
+  },
+  {
+    "id": "gujo_s",
+    "name": "美濃太田",
+    "type": "blue",
+    "region": "chubu",
+    "gx": -12,
+    "gz": -2,
+    "x": -43.2,
+    "z": -7.2
+  },
+  {
+    "id": "gero_n",
+    "name": "萩原",
+    "type": "blue",
+    "region": "chubu",
+    "gx": -12,
+    "gz": -6,
+    "x": -43.2,
+    "z": -21.6
+  },
+  {
+    "id": "johana",
+    "name": "荘川",
+    "type": "red",
+    "region": "chubu",
+    "gx": -12,
+    "gz": -8,
+    "x": -43.2,
+    "z": -28.8
+  },
+  {
+    "id": "tonami",
+    "name": "砺波",
+    "type": "property",
+    "region": "chubu",
+    "gx": -12,
+    "gz": -16,
+    "x": -43.2,
+    "z": -57.6,
+    "properties": [
+      {
+        "id": "tonami_1",
+        "name": "砺波チューリップ公園",
+        "category": "観光",
+        "price": 10000,
+        "rate": 0.1
+      },
+      {
+        "id": "tonami_2",
+        "name": "庄川ゆず農園",
+        "category": "農林",
+        "price": 3000,
+        "rate": 0.22
+      },
+      {
+        "id": "tonami_3",
+        "name": "散居村展望台",
+        "category": "観光",
+        "price": 5000,
+        "rate": 0.14
+      },
+      {
+        "id": "tonami_4",
+        "name": "大門素麺工房",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.3
+      }
+    ]
+  },
+  {
+    "id": "takaoka",
+    "name": "高岡",
+    "type": "property",
+    "region": "chubu",
+    "gx": -10,
+    "gz": -16,
+    "x": -36,
+    "z": -57.6,
+    "properties": [
+      {
+        "id": "takaoka_1",
+        "name": "高岡銅器工房",
+        "category": "工業",
+        "price": 14000,
+        "rate": 0.08
+      },
+      {
+        "id": "takaoka_2",
+        "name": "高岡大仏観光",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.13
+      },
+      {
+        "id": "takaoka_3",
+        "name": "瑞龍寺門前街",
+        "category": "商業",
+        "price": 8000,
+        "rate": 0.11
+      },
+      {
+        "id": "takaoka_4",
+        "name": "高岡駅路面電車",
+        "category": "鉄道",
+        "price": 18000,
+        "rate": 0.07,
+        "isRailway": true
+      }
+    ]
+  },
+  {
+    "id": "namerikawa",
+    "name": "滑川",
+    "type": "blue",
+    "region": "chubu",
+    "gx": -8,
+    "gz": -16,
+    "x": -28.8,
+    "z": -57.6
+  },
+  {
+    "id": "hakusan",
+    "name": "白山",
+    "type": "blue",
+    "region": "chubu",
+    "gx": -16,
+    "gz": -12,
+    "x": -57.6,
+    "z": -43.2
+  },
+  {
+    "id": "ono_fukui",
+    "name": "大野",
+    "type": "card",
+    "region": "chubu",
+    "gx": -16,
+    "gz": -6,
+    "x": -57.6,
+    "z": -21.6
+  },
+  {
+    "id": "katsuyama",
+    "name": "勝山",
+    "type": "property",
+    "region": "chubu",
+    "gx": -16,
+    "gz": -4,
+    "x": -57.6,
+    "z": -14.4,
+    "properties": [
+      {
+        "id": "katsuyama_1",
+        "name": "福井県立恐竜博物館",
+        "category": "観光",
+        "price": 22000,
+        "rate": 0.07
+      },
+      {
+        "id": "katsuyama_2",
+        "name": "越前大仏観光",
+        "category": "観光",
+        "price": 10000,
+        "rate": 0.1
+      },
+      {
+        "id": "katsuyama_3",
+        "name": "おろしそば屋",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.6
+      },
+      {
+        "id": "katsuyama_4",
+        "name": "スキージャム勝山",
+        "category": "観光",
+        "price": 16000,
+        "rate": 0.08
+      }
+    ]
+  },
+  {
+    "id": "takefu",
+    "name": "越前武生",
+    "type": "blue",
+    "region": "chubu",
+    "gx": -16,
+    "gz": -2,
+    "x": -57.6,
+    "z": -7.2
+  },
+  {
+    "id": "imajo",
+    "name": "今庄",
+    "type": "red",
+    "region": "chubu",
+    "gx": -16,
+    "gz": 0,
+    "x": -57.6,
+    "z": 0
+  },
+  {
+    "id": "sekigahara",
+    "name": "関ヶ原",
+    "type": "nice_card",
+    "region": "chubu",
+    "gx": -16,
+    "gz": 2,
+    "x": -57.6,
+    "z": 7.2
+  },
+  {
+    "id": "yokkaichi",
+    "name": "四日市",
+    "type": "property",
+    "region": "chubu",
+    "gx": -16,
+    "gz": 6,
+    "x": -57.6,
+    "z": 21.6,
+    "properties": [
+      {
+        "id": "yokkaichi_1",
+        "name": "四日市石油化学コンビナート",
+        "category": "工業",
+        "price": 55000,
+        "rate": 0.05
+      },
+      {
+        "id": "yokkaichi_2",
+        "name": "とんてき専門店",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.32
+      },
+      {
+        "id": "yokkaichi_3",
+        "name": "萬古焼陶器工房",
+        "category": "工業",
+        "price": 6000,
+        "rate": 0.13
+      },
+      {
+        "id": "yokkaichi_4",
+        "name": "四日市港ポートビル",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.08
+      }
+    ]
+  },
+  {
+    "id": "suzuka",
+    "name": "鈴鹿",
+    "type": "blue",
+    "region": "chubu",
+    "gx": -16,
+    "gz": 8,
+    "x": -57.6,
+    "z": 28.8
+  },
+  {
+    "id": "tsu_mie",
+    "name": "津",
+    "type": "blue",
+    "region": "chubu",
+    "gx": -18,
+    "gz": 12,
+    "x": -64.8,
+    "z": 43.2
+  },
+  {
+    "id": "matsusaka_n",
+    "name": "島田",
+    "type": "card",
+    "region": "chubu",
+    "gx": -4,
+    "gz": 10,
+    "x": -14.4,
+    "z": 36
+  },
+  {
+    "id": "ako",
+    "name": "赤穂",
+    "type": "property",
+    "region": "kansai",
+    "gx": -36,
+    "gz": 2,
+    "x": -129.6,
+    "z": 7.2,
+    "properties": [
+      {
+        "id": "ako_1",
+        "name": "赤穂の塩製塩工場",
+        "category": "食品",
+        "price": 8000,
+        "rate": 0.12
+      },
+      {
+        "id": "ako_2",
+        "name": "赤穂大石神社観光",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.14
+      },
+      {
+        "id": "ako_3",
+        "name": "坂越カキ養殖場",
+        "category": "水産",
+        "price": 5000,
+        "rate": 0.16
+      },
+      {
+        "id": "ako_4",
+        "name": "忠臣蔵記念館",
+        "category": "観光",
+        "price": 7000,
+        "rate": 0.12
+      }
+    ]
+  },
+  {
+    "id": "tatsuno",
+    "name": "たつの",
+    "type": "blue",
+    "region": "kansai",
+    "gx": -34,
+    "gz": 2,
+    "x": -122.4,
+    "z": 7.2
+  },
+  {
+    "id": "wadayama",
+    "name": "和田山",
+    "type": "card",
+    "region": "kansai",
+    "gx": -32,
+    "gz": 0,
+    "x": -115.2,
+    "z": 0
+  },
+  {
+    "id": "takeda_castle",
+    "name": "竹田城",
+    "type": "nice_card",
+    "region": "kansai",
+    "gx": -32,
+    "gz": -2,
+    "x": -115.2,
+    "z": -7.2
+  },
+  {
+    "id": "nishiwaki",
+    "name": "西脇",
+    "type": "blue",
+    "region": "kansai",
+    "gx": -34,
+    "gz": 0,
+    "x": -122.4,
+    "z": 0
+  },
+  {
+    "id": "kameoka",
+    "name": "亀岡",
+    "type": "property",
+    "region": "kansai",
+    "gx": -28,
+    "gz": 2,
+    "x": -100.8,
+    "z": 7.2,
+    "properties": [
+      {
+        "id": "kameoka_1",
+        "name": "保津川下り舟運",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.09
+      },
+      {
+        "id": "kameoka_2",
+        "name": "嵯峨野トロッコ列車",
+        "category": "鉄道",
+        "price": 18000,
+        "rate": 0.07,
+        "isRailway": true
+      },
+      {
+        "id": "kameoka_3",
+        "name": "湯の花温泉旅館",
+        "category": "観光",
+        "price": 9000,
+        "rate": 0.11
+      },
+      {
+        "id": "kameoka_4",
+        "name": "丹波黒豆農園",
+        "category": "農林",
+        "price": 4000,
+        "rate": 0.2
+      }
+    ]
+  },
+  {
+    "id": "sonobe",
+    "name": "園部",
+    "type": "blue",
+    "region": "kansai",
+    "gx": -28,
+    "gz": 0,
+    "x": -100.8,
+    "z": 0
+  },
+  {
+    "id": "ayabe",
+    "name": "綾部",
+    "type": "red",
+    "region": "kansai",
+    "gx": -28,
+    "gz": -2,
+    "x": -100.8,
+    "z": -7.2
+  },
+  {
+    "id": "miyazu",
+    "name": "宮津",
+    "type": "blue",
+    "region": "kansai",
+    "gx": -24,
+    "gz": -4,
+    "x": -86.4,
+    "z": -14.4
+  },
+  {
+    "id": "obama_w",
+    "name": "若狭高浜",
+    "type": "card",
+    "region": "kansai",
+    "gx": -24,
+    "gz": -2,
+    "x": -86.4,
+    "z": -7.2
+  },
+  {
+    "id": "omihachiman",
+    "name": "近江八幡",
+    "type": "property",
+    "region": "kansai",
+    "gx": -20,
+    "gz": 2,
+    "x": -72,
+    "z": 7.2,
+    "properties": [
+      {
+        "id": "omihachiman_1",
+        "name": "八幡堀水郷めぐり",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.12
+      },
+      {
+        "id": "omihachiman_2",
+        "name": "近江牛すき焼き店",
+        "category": "食品",
+        "price": 12000,
+        "rate": 0.09
+      },
+      {
+        "id": "omihachiman_3",
+        "name": "ラコリーナ菓子工房",
+        "category": "食品",
+        "price": 16000,
+        "rate": 0.08
+      },
+      {
+        "id": "omihachiman_4",
+        "name": "赤こんにゃく本舗",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.3
+      }
+    ]
+  },
+  {
+    "id": "yokaichi_shiga",
+    "name": "宍粟",
+    "type": "blue",
+    "region": "kansai",
+    "gx": -36,
+    "gz": 0,
+    "x": -129.6,
+    "z": 0
+  },
+  {
+    "id": "hikone_city",
+    "name": "彦根",
+    "type": "property",
+    "region": "kansai",
+    "gx": -22,
+    "gz": 2,
+    "x": -79.2,
+    "z": 7.2,
+    "properties": [
+      {
+        "id": "hikone_1",
+        "name": "彦根城観光",
+        "category": "観光",
+        "price": 16000,
+        "rate": 0.08
+      },
+      {
+        "id": "hikone_2",
+        "name": "琵琶湖彦根港遊覧",
+        "category": "観光",
+        "price": 9000,
+        "rate": 0.11
+      },
+      {
+        "id": "hikone_3",
+        "name": "ひこにゃんグッズ店",
+        "category": "商業",
+        "price": 12000,
+        "rate": 0.1
+      },
+      {
+        "id": "hikone_4",
+        "name": "近江ちゃんぽん屋",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.55
+      }
+    ]
+  },
+  {
+    "id": "tenri",
+    "name": "天理",
+    "type": "blue",
+    "region": "kansai",
+    "gx": -20,
+    "gz": 12,
+    "x": -72,
+    "z": 43.2
+  },
+  {
+    "id": "kashihara",
+    "name": "橿原",
+    "type": "property",
+    "region": "kansai",
+    "gx": -22,
+    "gz": 12,
+    "x": -79.2,
+    "z": 43.2,
+    "properties": [
+      {
+        "id": "kashihara_1",
+        "name": "橿原神宮門前町",
+        "category": "観光",
+        "price": 10000,
+        "rate": 0.1
+      },
+      {
+        "id": "kashihara_2",
+        "name": "飛鳥歴史公園",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.12
+      },
+      {
+        "id": "kashihara_3",
+        "name": "柿の葉すし本舗",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.32
+      },
+      {
+        "id": "kashihara_4",
+        "name": "大和三山ホテル",
+        "category": "観光",
+        "price": 14000,
+        "rate": 0.08
+      }
+    ]
+  },
+  {
+    "id": "yamatokoriyama",
+    "name": "加古川",
+    "type": "card",
+    "region": "kansai",
+    "gx": -32,
+    "gz": 4,
+    "x": -115.2,
+    "z": 14.4
+  },
+  {
+    "id": "nabari",
+    "name": "佐用",
+    "type": "red",
+    "region": "kansai",
+    "gx": -36,
+    "gz": -2,
+    "x": -129.6,
+    "z": -7.2
+  },
+  {
+    "id": "toda_kishiwada",
+    "name": "岸和田",
+    "type": "property",
+    "region": "kansai",
+    "gx": -22,
+    "gz": 24,
+    "x": -79.2,
+    "z": 86.4,
+    "properties": [
+      {
+        "id": "kishiwada_1",
+        "name": "岸和田だんじり会館",
+        "category": "観光",
+        "price": 10000,
+        "rate": 0.1
+      },
+      {
+        "id": "kishiwada_2",
+        "name": "泉州水なす農園",
+        "category": "農林",
+        "price": 3000,
+        "rate": 0.24
+      },
+      {
+        "id": "kishiwada_3",
+        "name": "岸和田カンカンベイ",
+        "category": "商業",
+        "price": 14000,
+        "rate": 0.08
+      },
+      {
+        "id": "kishiwada_4",
+        "name": "泉佐野漁協直売所",
+        "category": "水産",
+        "price": 5000,
+        "rate": 0.15
+      }
+    ]
+  },
+  {
+    "id": "izumisano",
+    "name": "高島",
+    "type": "blue",
+    "region": "kansai",
+    "gx": -22,
+    "gz": -2,
+    "x": -79.2,
+    "z": -7.2
+  },
+  {
+    "id": "koyasan",
+    "name": "高野山",
+    "type": "property",
+    "region": "kansai",
+    "gx": -24,
+    "gz": 18,
+    "x": -86.4,
+    "z": 64.8,
+    "properties": [
+      {
+        "id": "koyasan_1",
+        "name": "高野山金剛峯寺",
+        "category": "観光",
+        "price": 18000,
+        "rate": 0.07
+      },
+      {
+        "id": "koyasan_2",
+        "name": "高野山ケーブルカー",
+        "category": "鉄道",
+        "price": 15000,
+        "rate": 0.08,
+        "isRailway": true
+      },
+      {
+        "id": "koyasan_3",
+        "name": "胡麻豆腐老舗",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.32
+      },
+      {
+        "id": "koyasan_4",
+        "name": "奥之院宿坊体験",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.09
+      }
+    ]
+  },
+  {
+    "id": "gojo",
+    "name": "五條",
+    "type": "blue",
+    "region": "kansai",
+    "gx": -22,
+    "gz": 18,
+    "x": -79.2,
+    "z": 64.8
+  },
+  {
+    "id": "totsukawa",
+    "name": "三木",
+    "type": "card",
+    "region": "kansai",
+    "gx": -32,
+    "gz": 6,
+    "x": -115.2,
+    "z": 21.6
+  },
+  {
+    "id": "toba",
+    "name": "鳥羽",
+    "type": "property",
+    "region": "kansai",
+    "gx": -18,
+    "gz": 24,
+    "x": -64.8,
+    "z": 86.4,
+    "properties": [
+      {
+        "id": "toba_1",
+        "name": "鳥羽水族館",
+        "category": "観光",
+        "price": 18000,
+        "rate": 0.07
+      },
+      {
+        "id": "toba_2",
+        "name": "ミキモト真珠島",
+        "category": "商業",
+        "price": 26000,
+        "rate": 0.06
+      },
+      {
+        "id": "toba_3",
+        "name": "伊勢えび漁協",
+        "category": "水産",
+        "price": 9000,
+        "rate": 0.12
+      },
+      {
+        "id": "toba_4",
+        "name": "海女小屋体験食堂",
+        "category": "食品",
+        "price": 4000,
+        "rate": 0.18
+      }
+    ]
+  },
+  {
+    "id": "shima",
+    "name": "田辺南",
+    "type": "nice_card",
+    "region": "kansai",
+    "gx": -24,
+    "gz": 24,
+    "x": -86.4,
+    "z": 86.4
+  },
+  {
+    "id": "kumano_city",
+    "name": "熊野市",
+    "type": "blue",
+    "region": "kansai",
+    "gx": -20,
+    "gz": 24,
+    "x": -72,
+    "z": 86.4
+  },
+  {
+    "id": "shingu_s",
+    "name": "小浜東",
+    "type": "red",
+    "region": "kansai",
+    "gx": -22,
+    "gz": -4,
+    "x": -79.2,
+    "z": -14.4
+  },
+  {
+    "id": "yasugi",
+    "name": "安来",
+    "type": "blue",
+    "region": "chugoku",
+    "gx": -48,
+    "gz": -2,
+    "x": -172.8,
+    "z": -7.2
+  },
+  {
+    "id": "unnan",
+    "name": "雲南",
+    "type": "card",
+    "region": "chugoku",
+    "gx": -50,
+    "gz": -2,
+    "x": -180,
+    "z": -7.2
+  },
+  {
+    "id": "oda_e",
+    "name": "三瓶山",
+    "type": "blue",
+    "region": "chugoku",
+    "gx": -52,
+    "gz": -2,
+    "x": -187.2,
+    "z": -7.2
+  },
+  {
+    "id": "maniwa",
+    "name": "真庭",
+    "type": "property",
+    "region": "chugoku",
+    "gx": -42,
+    "gz": -2,
+    "x": -151.2,
+    "z": -7.2,
+    "properties": [
+      {
+        "id": "maniwa_1",
+        "name": "蒜山高原ジャージー牧場",
+        "category": "農林",
+        "price": 7000,
+        "rate": 0.14
+      },
+      {
+        "id": "maniwa_2",
+        "name": "湯原温泉砂湯",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.12
+      },
+      {
+        "id": "maniwa_3",
+        "name": "ひるぜん焼そば店",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.6
+      },
+      {
+        "id": "maniwa_4",
+        "name": "真庭バイオマス発電",
+        "category": "工業",
+        "price": 22000,
+        "rate": 0.06
+      }
+    ]
+  },
+  {
+    "id": "kagamino",
+    "name": "鏡野",
+    "type": "red",
+    "region": "chugoku",
+    "gx": -40,
+    "gz": -2,
+    "x": -144,
+    "z": -7.2
+  },
+  {
+    "id": "soja",
+    "name": "総社",
+    "type": "blue",
+    "region": "chugoku",
+    "gx": -40,
+    "gz": 2,
+    "x": -144,
+    "z": 7.2
+  },
+  {
+    "id": "ibara",
+    "name": "井原",
+    "type": "card",
+    "region": "chugoku",
+    "gx": -44,
+    "gz": 2,
+    "x": -158.4,
+    "z": 7.2
+  },
+  {
+    "id": "shobara",
+    "name": "庄原",
+    "type": "property",
+    "region": "chugoku",
+    "gx": -46,
+    "gz": -2,
+    "x": -165.6,
+    "z": -7.2,
+    "properties": [
+      {
+        "id": "shobara_1",
+        "name": "国営備北丘陵公園",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.12
+      },
+      {
+        "id": "shobara_2",
+        "name": "比婆牛牧場",
+        "category": "農林",
+        "price": 10000,
+        "rate": 0.1
+      },
+      {
+        "id": "shobara_3",
+        "name": "帝釈峡遊覧船",
+        "category": "観光",
+        "price": 7000,
+        "rate": 0.13
+      },
+      {
+        "id": "shobara_4",
+        "name": "庄原米酒蔵",
+        "category": "食品",
+        "price": 4000,
+        "rate": 0.18
+      }
+    ]
+  },
+  {
+    "id": "sera",
+    "name": "世羅",
+    "type": "blue",
+    "region": "chugoku",
+    "gx": -48,
+    "gz": 0,
+    "x": -172.8,
+    "z": 0
+  },
+  {
+    "id": "fuchu_h",
+    "name": "府中(広島)",
+    "type": "red",
+    "region": "chugoku",
+    "gx": -48,
+    "gz": 2,
+    "x": -172.8,
+    "z": 7.2
+  },
+  {
+    "id": "akitakata",
+    "name": "安芸高田",
+    "type": "blue",
+    "region": "chugoku",
+    "gx": -50,
+    "gz": 0,
+    "x": -180,
+    "z": 0
+  },
+  {
+    "id": "higashihiroshima",
+    "name": "東広島",
+    "type": "property",
+    "region": "chugoku",
+    "gx": -48,
+    "gz": 4,
+    "x": -172.8,
+    "z": 14.4,
+    "properties": [
+      {
+        "id": "higashihiroshima_1",
+        "name": "西条酒蔵通り",
+        "category": "食品",
+        "price": 12000,
+        "rate": 0.09
+      },
+      {
+        "id": "higashihiroshima_2",
+        "name": "東広島ハイテク団地",
+        "category": "工業",
+        "price": 32000,
+        "rate": 0.06
+      },
+      {
+        "id": "higashihiroshima_3",
+        "name": "美酒鍋料理店",
+        "category": "食品",
+        "price": 3000,
+        "rate": 0.24
+      },
+      {
+        "id": "higashihiroshima_4",
+        "name": "賀茂台地米農園",
+        "category": "農林",
+        "price": 5000,
+        "rate": 0.15
+      }
+    ]
+  },
+  {
+    "id": "takehara",
+    "name": "竹原",
+    "type": "nice_card",
+    "region": "chugoku",
+    "gx": -48,
+    "gz": 10,
+    "x": -172.8,
+    "z": 36
+  },
+  {
+    "id": "kaita",
+    "name": "可部",
+    "type": "blue",
+    "region": "chugoku",
+    "gx": -52,
+    "gz": 6,
+    "x": -187.2,
+    "z": 21.6
+  },
+  {
+    "id": "ohtake",
+    "name": "大竹",
+    "type": "red",
+    "region": "chugoku",
+    "gx": -54,
+    "gz": 10,
+    "x": -194.4,
+    "z": 36
+  },
+  {
+    "id": "yanai",
+    "name": "柳井",
+    "type": "property",
+    "region": "chugoku",
+    "gx": -56,
+    "gz": 10,
+    "x": -201.6,
+    "z": 36,
+    "properties": [
+      {
+        "id": "yanai_1",
+        "name": "白壁の町並み観光",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.14
+      },
+      {
+        "id": "yanai_2",
+        "name": "金魚ちょうちん工房",
+        "category": "商業",
+        "price": 3000,
+        "rate": 0.22
+      },
+      {
+        "id": "yanai_3",
+        "name": "甘露醤油醸造蔵",
+        "category": "食品",
+        "price": 5000,
+        "rate": 0.16
+      },
+      {
+        "id": "yanai_4",
+        "name": "周防大島みかん農園",
+        "category": "農林",
+        "price": 4000,
+        "rate": 0.18
+      }
+    ]
+  },
+  {
+    "id": "hofu",
+    "name": "防府",
+    "type": "property",
+    "region": "chugoku",
+    "gx": -56,
+    "gz": 6,
+    "x": -201.6,
+    "z": 21.6,
+    "properties": [
+      {
+        "id": "hofu_1",
+        "name": "防府天満宮参道",
+        "category": "観光",
+        "price": 9000,
+        "rate": 0.11
+      },
+      {
+        "id": "hofu_2",
+        "name": "防府自動車工場",
+        "category": "工業",
+        "price": 42000,
+        "rate": 0.05
+      },
+      {
+        "id": "hofu_3",
+        "name": "天神鱧料理店",
+        "category": "食品",
+        "price": 4000,
+        "rate": 0.18
+      },
+      {
+        "id": "hofu_4",
+        "name": "三田尻塩田記念館",
+        "category": "観光",
+        "price": 5000,
+        "rate": 0.14
+      }
+    ]
+  },
+  {
+    "id": "akiyoshidai",
+    "name": "美祢",
+    "type": "card_shop",
+    "region": "chugoku",
+    "gx": -56,
+    "gz": 2,
+    "x": -201.6,
+    "z": 7.2
+  },
+  {
+    "id": "nagato",
+    "name": "長門",
+    "type": "property",
+    "region": "chugoku",
+    "gx": -60,
+    "gz": 8,
+    "x": -216,
+    "z": 28.8,
+    "properties": [
+      {
+        "id": "nagato_1",
+        "name": "元乃隅神社鳥居",
+        "category": "観光",
+        "price": 10000,
+        "rate": 0.1
+      },
+      {
+        "id": "nagato_2",
+        "name": "長門湯本温泉街",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.09
+      },
+      {
+        "id": "nagato_3",
+        "name": "仙崎イカ水産市場",
+        "category": "水産",
+        "price": 6000,
+        "rate": 0.14
+      },
+      {
+        "id": "nagato_4",
+        "name": "長門やきとり横丁",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.32
+      }
+    ]
+  },
+  {
+    "id": "toyora",
+    "name": "川棚温泉",
+    "type": "blue",
+    "region": "chugoku",
+    "gx": -60,
+    "gz": 10,
+    "x": -216,
+    "z": 36
+  },
+  {
+    "id": "niihama",
+    "name": "新居浜",
+    "type": "property",
+    "region": "shikoku",
+    "gx": -44,
+    "gz": 16,
+    "x": -158.4,
+    "z": 57.6,
+    "properties": [
+      {
+        "id": "niihama_1",
+        "name": "マイントピア別子",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.12
+      },
+      {
+        "id": "niihama_2",
+        "name": "新居浜化学工場群",
+        "category": "工業",
+        "price": 38000,
+        "rate": 0.05
+      },
+      {
+        "id": "niihama_3",
+        "name": "新居浜太鼓祭り会館",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.14
+      },
+      {
+        "id": "niihama_4",
+        "name": "愛媛銅山記念館",
+        "category": "観光",
+        "price": 7000,
+        "rate": 0.12
+      }
+    ]
+  },
+  {
+    "id": "saijo_ehime",
+    "name": "伊予西条",
+    "type": "blue",
+    "region": "shikoku",
+    "gx": -44,
+    "gz": 14,
+    "x": -158.4,
+    "z": 50.4
+  },
+  {
+    "id": "shikokuchuo",
+    "name": "四国中央",
+    "type": "property",
+    "region": "shikoku",
+    "gx": -44,
+    "gz": 18,
+    "x": -158.4,
+    "z": 64.8,
+    "properties": [
+      {
+        "id": "shikokuchuo_1",
+        "name": "巨大製紙工場",
+        "category": "工業",
+        "price": 40000,
+        "rate": 0.05
+      },
+      {
+        "id": "shikokuchuo_2",
+        "name": "水引工芸館",
+        "category": "商業",
+        "price": 4000,
+        "rate": 0.18
+      },
+      {
+        "id": "shikokuchuo_3",
+        "name": "霧の森大福茶屋",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.35
+      },
+      {
+        "id": "shikokuchuo_4",
+        "name": "三島港物流基地",
+        "category": "商業",
+        "price": 14000,
+        "rate": 0.08
+      }
+    ]
+  },
+  {
+    "id": "mima",
+    "name": "美馬",
+    "type": "red",
+    "region": "shikoku",
+    "gx": -40,
+    "gz": 16,
+    "x": -144,
+    "z": 57.6
+  },
+  {
+    "id": "yoshinogawa",
+    "name": "阿波吉野川",
+    "type": "blue",
+    "region": "shikoku",
+    "gx": -40,
+    "gz": 18,
+    "x": -144,
+    "z": 64.8
+  },
+  {
+    "id": "anan",
+    "name": "阿南",
+    "type": "property",
+    "region": "shikoku",
+    "gx": -32,
+    "gz": 18,
+    "x": -115.2,
+    "z": 64.8,
+    "properties": [
+      {
+        "id": "anan_1",
+        "name": "阿南LED発光工場",
+        "category": "工業",
+        "price": 28000,
+        "rate": 0.06
+      },
+      {
+        "id": "anan_2",
+        "name": "阿波竹ちくわ本舗",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.32
+      },
+      {
+        "id": "anan_3",
+        "name": "蒲生田岬展望台",
+        "category": "観光",
+        "price": 5000,
+        "rate": 0.14
+      },
+      {
+        "id": "anan_4",
+        "name": "阿南たけのこ農園",
+        "category": "農林",
+        "price": 3000,
+        "rate": 0.22
+      }
+    ]
+  },
+  {
+    "id": "kaifu",
+    "name": "海陽",
+    "type": "blue",
+    "region": "shikoku",
+    "gx": -32,
+    "gz": 20,
+    "x": -115.2,
+    "z": 72
+  },
+  {
+    "id": "aki_kochi",
+    "name": "安芸",
+    "type": "card",
+    "region": "shikoku",
+    "gx": -34,
+    "gz": 22,
+    "x": -122.4,
+    "z": 79.2
+  },
+  {
+    "id": "nankoku",
+    "name": "南国",
+    "type": "blue",
+    "region": "shikoku",
+    "gx": -38,
+    "gz": 22,
+    "x": -136.8,
+    "z": 79.2
+  },
+  {
+    "id": "susaki",
+    "name": "須崎",
+    "type": "property",
+    "region": "shikoku",
+    "gx": -40,
+    "gz": 22,
+    "x": -144,
+    "z": 79.2,
+    "properties": [
+      {
+        "id": "susaki_1",
+        "name": "須崎鍋焼きラーメン",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.6
+      },
+      {
+        "id": "susaki_2",
+        "name": "浦ノ内湾真鯛養殖",
+        "category": "水産",
+        "price": 6000,
+        "rate": 0.14
+      },
+      {
+        "id": "susaki_3",
+        "name": "四国カルスト展望",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.11
+      },
+      {
+        "id": "susaki_4",
+        "name": "土佐文旦農園",
+        "category": "農林",
+        "price": 3000,
+        "rate": 0.22
+      }
+    ]
+  },
+  {
+    "id": "tosashimizu_n",
+    "name": "黒潮",
+    "type": "nice_card",
+    "region": "shikoku",
+    "gx": -42,
+    "gz": 22,
+    "x": -151.2,
+    "z": 79.2
+  },
+  {
+    "id": "aino_ehime",
+    "name": "愛南",
+    "type": "blue",
+    "region": "shikoku",
+    "gx": -48,
+    "gz": 22,
+    "x": -172.8,
+    "z": 79.2
+  },
+  {
+    "id": "iizuka",
+    "name": "飯塚",
+    "type": "property",
+    "region": "kyushu",
+    "gx": -62,
+    "gz": 18,
+    "x": -223.2,
+    "z": 64.8,
+    "properties": [
+      {
+        "id": "iizuka_1",
+        "name": "嘉穂劇場観光",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.14
+      },
+      {
+        "id": "iizuka_2",
+        "name": "ひよ子本舗工場",
+        "category": "食品",
+        "price": 9000,
+        "rate": 0.11
+      },
+      {
+        "id": "iizuka_3",
+        "name": "筑豊IT開発センター",
+        "category": "工業",
+        "price": 18000,
+        "rate": 0.07
+      },
+      {
+        "id": "iizuka_4",
+        "name": "飯塚ホルモン鍋屋",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.3
+      }
+    ]
+  },
+  {
+    "id": "tosu",
+    "name": "鳥栖",
+    "type": "blue",
+    "region": "kyushu",
+    "gx": -66,
+    "gz": 18,
+    "x": -237.6,
+    "z": 64.8
+  },
+  {
+    "id": "takeo",
+    "name": "武雄温泉",
+    "type": "property",
+    "region": "kyushu",
+    "gx": -70,
+    "gz": 16,
+    "x": -252,
+    "z": 57.6,
+    "properties": [
+      {
+        "id": "takeo_1",
+        "name": "武雄温泉楼門旅館",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.09
+      },
+      {
+        "id": "takeo_2",
+        "name": "武雄市図書館カフェ",
+        "category": "商業",
+        "price": 8000,
+        "rate": 0.12
+      },
+      {
+        "id": "takeo_3",
+        "name": "佐賀牛すき焼き店",
+        "category": "食品",
+        "price": 5000,
+        "rate": 0.16
+      },
+      {
+        "id": "takeo_4",
+        "name": "御船山楽園庭園",
+        "category": "観光",
+        "price": 9000,
+        "rate": 0.11
+      }
+    ]
+  },
+  {
+    "id": "ureshinonsen",
+    "name": "嬉野温泉",
+    "type": "card",
+    "region": "kyushu",
+    "gx": -70,
+    "gz": 20,
+    "x": -252,
+    "z": 72
+  },
+  {
+    "id": "isahaya",
+    "name": "諫早",
+    "type": "blue",
+    "region": "kyushu",
+    "gx": -70,
+    "gz": 24,
+    "x": -252,
+    "z": 86.4
+  },
+  {
+    "id": "shimabara",
+    "name": "島原",
+    "type": "property",
+    "region": "kyushu",
+    "gx": -68,
+    "gz": 22,
+    "x": -244.8,
+    "z": 79.2,
+    "properties": [
+      {
+        "id": "shimabara_1",
+        "name": "島原城観光",
+        "category": "観光",
+        "price": 9000,
+        "rate": 0.11
+      },
+      {
+        "id": "shimabara_2",
+        "name": "雲仙普賢岳ジオパーク",
+        "category": "観光",
+        "price": 10000,
+        "rate": 0.1
+      },
+      {
+        "id": "shimabara_3",
+        "name": "島原手延そうめん",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.3
+      },
+      {
+        "id": "shimabara_4",
+        "name": "具雑煮茶屋",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.55
+      }
+    ]
+  },
+  {
+    "id": "omuta",
+    "name": "大牟田",
+    "type": "red",
+    "region": "kyushu",
+    "gx": -66,
+    "gz": 22,
+    "x": -237.6,
+    "z": 79.2
+  },
+  {
+    "id": "tamana",
+    "name": "玉名",
+    "type": "blue",
+    "region": "kyushu",
+    "gx": -64,
+    "gz": 22,
+    "x": -230.4,
+    "z": 79.2
+  },
+  {
+    "id": "kikuchi",
+    "name": "五木",
+    "type": "card",
+    "region": "kyushu",
+    "gx": -62,
+    "gz": 28,
+    "x": -223.2,
+    "z": 100.8
+  },
+  {
+    "id": "takachiho",
+    "name": "高千穂",
+    "type": "property",
+    "region": "kyushu",
+    "gx": -58,
+    "gz": 28,
+    "x": -208.8,
+    "z": 100.8,
+    "properties": [
+      {
+        "id": "takachiho_1",
+        "name": "高千穂峡貸しボート",
+        "category": "観光",
+        "price": 10000,
+        "rate": 0.1
+      },
+      {
+        "id": "takachiho_2",
+        "name": "天岩戸神社観光",
+        "category": "観光",
+        "price": 8000,
+        "rate": 0.12
+      },
+      {
+        "id": "takachiho_3",
+        "name": "高千穂夜神楽公演",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.14
+      },
+      {
+        "id": "takachiho_4",
+        "name": "高千穂牛ステーキ店",
+        "category": "食品",
+        "price": 5000,
+        "rate": 0.16
+      }
+    ]
+  },
+  {
+    "id": "hyuga",
+    "name": "日向",
+    "type": "blue",
+    "region": "kyushu",
+    "gx": -52,
+    "gz": 28,
+    "x": -187.2,
+    "z": 100.8
+  },
+  {
+    "id": "saito_miyazaki",
+    "name": "西都",
+    "type": "red",
+    "region": "kyushu",
+    "gx": -52,
+    "gz": 30,
+    "x": -187.2,
+    "z": 108
+  },
+  {
+    "id": "takanabe",
+    "name": "高鍋",
+    "type": "blue",
+    "region": "kyushu",
+    "gx": -52,
+    "gz": 26,
+    "x": -187.2,
+    "z": 93.6
+  },
+  {
+    "id": "kobayashi",
+    "name": "小林",
+    "type": "card",
+    "region": "kyushu",
+    "gx": -56,
+    "gz": 30,
+    "x": -201.6,
+    "z": 108
+  },
+  {
+    "id": "kushikino",
+    "name": "いちき串木野",
+    "type": "blue",
+    "region": "kyushu",
+    "gx": -62,
+    "gz": 30,
+    "x": -223.2,
+    "z": 108
+  },
+  {
+    "id": "kanoya",
+    "name": "鹿屋",
+    "type": "property",
+    "region": "kyushu",
+    "gx": -56,
+    "gz": 34,
+    "x": -201.6,
+    "z": 122.4,
+    "properties": [
+      {
+        "id": "kanoya_1",
+        "name": "かのやばら園",
+        "category": "観光",
+        "price": 6000,
+        "rate": 0.14
+      },
+      {
+        "id": "kanoya_2",
+        "name": "黒豚とんかつ店",
+        "category": "食品",
+        "price": 3000,
+        "rate": 0.24
+      },
+      {
+        "id": "kanoya_3",
+        "name": "大隅さつまいも焼酎蔵",
+        "category": "食品",
+        "price": 8000,
+        "rate": 0.12
+      },
+      {
+        "id": "kanoya_4",
+        "name": "カンパチ養殖漁協",
+        "category": "水産",
+        "price": 7000,
+        "rate": 0.13
+      }
+    ]
+  },
+  {
+    "id": "shibushi",
+    "name": "志布志",
+    "type": "property",
+    "region": "kyushu",
+    "gx": -54,
+    "gz": 34,
+    "x": -194.4,
+    "z": 122.4,
+    "properties": [
+      {
+        "id": "shibushi_1",
+        "name": "志布志港フェリー埠頭",
+        "category": "商業",
+        "price": 14000,
+        "rate": 0.08
+      },
+      {
+        "id": "shibushi_2",
+        "name": "大隅うなぎ養殖場",
+        "category": "水産",
+        "price": 9000,
+        "rate": 0.12
+      },
+      {
+        "id": "shibushi_3",
+        "name": "志布志お釈迦まつり",
+        "category": "観光",
+        "price": 4000,
+        "rate": 0.16
+      },
+      {
+        "id": "shibushi_4",
+        "name": "焼酎ちりめん工房",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.3
+      }
+    ]
+  },
+  {
+    "id": "tarumizu",
+    "name": "南さつま",
+    "type": "nice_card",
+    "region": "kyushu",
+    "gx": -62,
+    "gz": 34,
+    "x": -223.2,
+    "z": 122.4
+  },
+  {
+    "id": "motobu",
+    "name": "美ら海本部",
+    "type": "property",
+    "region": "okinawa",
+    "gx": -66,
+    "gz": 46,
+    "x": -237.6,
+    "z": 165.6,
+    "properties": [
+      {
+        "id": "motobu_1",
+        "name": "沖縄美ら海水族館",
+        "category": "観光",
+        "price": 32000,
+        "rate": 0.06
+      },
+      {
+        "id": "motobu_2",
+        "name": "古宇利大橋ビーチ",
+        "category": "観光",
+        "price": 12000,
+        "rate": 0.09
+      },
+      {
+        "id": "motobu_3",
+        "name": "本部そば街道店",
+        "category": "食品",
+        "price": 2000,
+        "rate": 0.3
+      },
+      {
+        "id": "motobu_4",
+        "name": "備瀬フクギ並木観光",
+        "category": "観光",
+        "price": 5000,
+        "rate": 0.15
+      }
+    ]
+  },
+  {
+    "id": "chatan",
+    "name": "北谷",
+    "type": "property",
+    "region": "okinawa",
+    "gx": -66,
+    "gz": 50,
+    "x": -237.6,
+    "z": 180,
+    "properties": [
+      {
+        "id": "chatan_1",
+        "name": "美浜アメリカンビレッジ",
+        "category": "商業",
+        "price": 22000,
+        "rate": 0.07
+      },
+      {
+        "id": "chatan_2",
+        "name": "サンセットビーチリゾート",
+        "category": "観光",
+        "price": 18000,
+        "rate": 0.08
+      },
+      {
+        "id": "chatan_3",
+        "name": "タコライス専門店",
+        "category": "食品",
+        "price": 1000,
+        "rate": 0.55
+      },
+      {
+        "id": "chatan_4",
+        "name": "北谷シーサイドホテル",
+        "category": "観光",
+        "price": 15000,
+        "rate": 0.08
+      }
+    ]
   }
 ];
 
@@ -17764,21 +23110,6 @@
     "kind": "sea"
   },
   {
-    "a": "sea_akita_w",
-    "b": "sea_tsugaru_w",
-    "kind": "sea"
-  },
-  {
-    "a": "sea_tsugaru_w",
-    "b": "sea_okushiri_w",
-    "kind": "sea"
-  },
-  {
-    "a": "sea_okushiri_w",
-    "b": "okushiri_port",
-    "kind": "sea"
-  },
-  {
     "a": "okushiri_port",
     "b": "shakotan",
     "kind": "sea"
@@ -17794,11 +23125,6 @@
     "kind": "sea"
   },
   {
-    "a": "sea_soya_w",
-    "b": "rishiri_port",
-    "kind": "sea"
-  },
-  {
     "a": "rishiri_port",
     "b": "wakkanai",
     "kind": "sea"
@@ -17809,21 +23135,6 @@
     "kind": "sea"
   },
   {
-    "a": "sea_noto_n",
-    "b": "sea_wakasa_n",
-    "kind": "sea"
-  },
-  {
-    "a": "sea_wakasa_n",
-    "b": "sea_sanin_w",
-    "kind": "sea"
-  },
-  {
-    "a": "sea_sanin_w",
-    "b": "oki_port",
-    "kind": "sea"
-  },
-  {
     "a": "oki_port",
     "b": "sea_izumo_n",
     "kind": "sea"
@@ -17831,31 +23142,6 @@
   {
     "a": "sea_izumo_n",
     "b": "izumo",
-    "kind": "sea"
-  },
-  {
-    "a": "oki_port",
-    "b": "sea_tottori_n",
-    "kind": "sea"
-  },
-  {
-    "a": "sea_tottori_n",
-    "b": "sea_toyooka_n",
-    "kind": "sea"
-  },
-  {
-    "a": "sea_toyooka_n",
-    "b": "toyooka",
-    "kind": "sea"
-  },
-  {
-    "a": "oki_port",
-    "b": "sea_genkai_n",
-    "kind": "sea"
-  },
-  {
-    "a": "sea_genkai_n",
-    "b": "tsushima_port",
     "kind": "sea"
   },
   {
@@ -18106,6 +23392,2836 @@
   {
     "a": "bombiras_c4",
     "b": "bombiras_door_2",
+    "kind": "rail"
+  },
+  {
+    "a": "sea_akita_w",
+    "b": "sea_aomori_w",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_aomori_w",
+    "b": "sea_tsugaru_w",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_tsugaru_w",
+    "b": "sea_matsumae_w",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_matsumae_w",
+    "b": "sea_esashi_w",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_esashi_w",
+    "b": "sea_okushiri_w",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_okushiri_w",
+    "b": "sea_hokkaido_sw1",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_hokkaido_sw1",
+    "b": "sea_hokkaido_sw2",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_hokkaido_sw2",
+    "b": "sea_hokkaido_sw3",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_hokkaido_sw3",
+    "b": "okushiri_port",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_soya_w",
+    "b": "sea_rebun_w",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_rebun_w",
+    "b": "rishiri_port",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_noto_n",
+    "b": "sea_echizen_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_echizen_n",
+    "b": "sea_tsuruga_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_tsuruga_n",
+    "b": "sea_maizuru_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_maizuru_n",
+    "b": "sea_wakasa_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_wakasa_n",
+    "b": "sea_tango_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_tango_n",
+    "b": "sea_inaba_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_inaba_n",
+    "b": "sea_oki_nw",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_oki_nw",
+    "b": "sea_sanin_w",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_sanin_w",
+    "b": "sea_oki_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_oki_n",
+    "b": "sea_oki_mid",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_oki_mid",
+    "b": "oki_port",
+    "kind": "sea"
+  },
+  {
+    "a": "oki_port",
+    "b": "sea_shimane_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_shimane_n",
+    "b": "sea_yonago_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_yonago_n",
+    "b": "sea_tottori_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_tottori_n",
+    "b": "sea_tajima_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_tajima_n",
+    "b": "sea_toyooka_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_toyooka_n",
+    "b": "sea_kasumi_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_kasumi_n",
+    "b": "toyooka",
+    "kind": "sea"
+  },
+  {
+    "a": "oki_port",
+    "b": "sea_hagi_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_hagi_n",
+    "b": "sea_shimonoseki_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_shimonoseki_n",
+    "b": "sea_genkai_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_genkai_n",
+    "b": "sea_tsushima_nw",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_tsushima_nw",
+    "b": "sea_tsushima_n",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_tsushima_n",
+    "b": "sea_tsushima_c",
+    "kind": "sea"
+  },
+  {
+    "a": "sea_tsushima_c",
+    "b": "tsushima_port",
+    "kind": "sea"
+  },
+  {
+    "a": "numata_h",
+    "b": "rail_fill_141",
+    "kind": "rail"
+  },
+  {
+    "a": "numata_h",
+    "b": "takara_h_mid",
+    "kind": "rail"
+  },
+  {
+    "a": "horokanai",
+    "b": "kenbuchi",
+    "kind": "rail"
+  },
+  {
+    "a": "horokanai",
+    "b": "rail_fill_141",
+    "kind": "rail"
+  },
+  {
+    "a": "horokanai",
+    "b": "rail_fill_155",
+    "kind": "rail"
+  },
+  {
+    "a": "kenbuchi",
+    "b": "shibetsu_h",
+    "kind": "rail"
+  },
+  {
+    "a": "kenbuchi",
+    "b": "takara_hokkaido_n",
+    "kind": "rail"
+  },
+  {
+    "a": "shibetsu_h",
+    "b": "furen",
+    "kind": "rail"
+  },
+  {
+    "a": "furen",
+    "b": "shimokawa",
+    "kind": "rail"
+  },
+  {
+    "a": "furen",
+    "b": "nayoro",
+    "kind": "rail"
+  },
+  {
+    "a": "shimokawa",
+    "b": "rail_fill_62",
+    "kind": "rail"
+  },
+  {
+    "a": "okoppe",
+    "b": "takara_dohoku",
+    "kind": "rail"
+  },
+  {
+    "a": "okoppe",
+    "b": "yubetsu",
+    "kind": "rail"
+  },
+  {
+    "a": "takara_dohoku",
+    "b": "yubetsu_n",
+    "kind": "rail"
+  },
+  {
+    "a": "takara_dohoku",
+    "b": "rail_fill_142",
+    "kind": "rail"
+  },
+  {
+    "a": "yubetsu_n",
+    "b": "saroma",
+    "kind": "rail"
+  },
+  {
+    "a": "takara_h_mid",
+    "b": "haboro",
+    "kind": "rail"
+  },
+  {
+    "a": "yoichi",
+    "b": "shakotan",
+    "kind": "rail"
+  },
+  {
+    "a": "yoichi",
+    "b": "rail_fill_54",
+    "kind": "rail"
+  },
+  {
+    "a": "kyogoku",
+    "b": "kimobetsu",
+    "kind": "rail"
+  },
+  {
+    "a": "kyogoku",
+    "b": "rail_fill_53",
+    "kind": "rail"
+  },
+  {
+    "a": "kyogoku",
+    "b": "rail_fill_51",
+    "kind": "rail"
+  },
+  {
+    "a": "kyogoku",
+    "b": "rail_fill_54",
+    "kind": "rail"
+  },
+  {
+    "a": "kimobetsu",
+    "b": "jozankei",
+    "kind": "rail"
+  },
+  {
+    "a": "kimobetsu",
+    "b": "mori_hokkaido",
+    "kind": "rail"
+  },
+  {
+    "a": "kimobetsu",
+    "b": "otaru",
+    "kind": "rail"
+  },
+  {
+    "a": "jozankei",
+    "b": "toyako",
+    "kind": "rail"
+  },
+  {
+    "a": "jozankei",
+    "b": "teine",
+    "kind": "rail"
+  },
+  {
+    "a": "enniva",
+    "b": "shiraoi",
+    "kind": "rail"
+  },
+  {
+    "a": "chitose_city",
+    "b": "rail_fill_52",
+    "kind": "rail"
+  },
+  {
+    "a": "bibai",
+    "b": "sunagawa",
+    "kind": "rail"
+  },
+  {
+    "a": "bibai",
+    "b": "rumoi",
+    "kind": "rail"
+  },
+  {
+    "a": "sunagawa",
+    "b": "susukino",
+    "kind": "rail"
+  },
+  {
+    "a": "sunagawa",
+    "b": "rail_fill_59",
+    "kind": "rail"
+  },
+  {
+    "a": "ashibetsu",
+    "b": "akabira",
+    "kind": "rail"
+  },
+  {
+    "a": "ashibetsu",
+    "b": "rail_fill_139",
+    "kind": "rail"
+  },
+  {
+    "a": "ashibetsu",
+    "b": "rail_fill_140",
+    "kind": "rail"
+  },
+  {
+    "a": "akabira",
+    "b": "takara_hokkaido",
+    "kind": "rail"
+  },
+  {
+    "a": "akabira",
+    "b": "kamui",
+    "kind": "rail"
+  },
+  {
+    "a": "biei_s",
+    "b": "kamishihoro",
+    "kind": "rail"
+  },
+  {
+    "a": "biei_s",
+    "b": "rail_fill_61",
+    "kind": "rail"
+  },
+  {
+    "a": "biei_s",
+    "b": "minami_furano",
+    "kind": "rail"
+  },
+  {
+    "a": "minami_furano",
+    "b": "shihoro",
+    "kind": "rail"
+  },
+  {
+    "a": "minami_furano",
+    "b": "furano",
+    "kind": "rail"
+  },
+  {
+    "a": "shihoro",
+    "b": "makubetsu",
+    "kind": "rail"
+  },
+  {
+    "a": "shihoro",
+    "b": "obihiro",
+    "kind": "rail"
+  },
+  {
+    "a": "shihoro",
+    "b": "kamishihoro",
+    "kind": "rail"
+  },
+  {
+    "a": "kamishihoro",
+    "b": "ashoro",
+    "kind": "rail"
+  },
+  {
+    "a": "kamishihoro",
+    "b": "oketo",
+    "kind": "rail"
+  },
+  {
+    "a": "oketo",
+    "b": "kunneppu",
+    "kind": "rail"
+  },
+  {
+    "a": "oketo",
+    "b": "rail_fill_142",
+    "kind": "rail"
+  },
+  {
+    "a": "kunneppu",
+    "b": "kitami",
+    "kind": "rail"
+  },
+  {
+    "a": "kunneppu",
+    "b": "ashoro",
+    "kind": "rail"
+  },
+  {
+    "a": "kunneppu",
+    "b": "saroma",
+    "kind": "rail"
+  },
+  {
+    "a": "makubetsu",
+    "b": "akanko",
+    "kind": "rail"
+  },
+  {
+    "a": "makubetsu",
+    "b": "otofuke",
+    "kind": "rail"
+  },
+  {
+    "a": "makubetsu",
+    "b": "ashoro",
+    "kind": "rail"
+  },
+  {
+    "a": "ashoro",
+    "b": "rikubetsu",
+    "kind": "rail"
+  },
+  {
+    "a": "rikubetsu",
+    "b": "tsubetsu",
+    "kind": "rail"
+  },
+  {
+    "a": "rikubetsu",
+    "b": "akanko",
+    "kind": "rail"
+  },
+  {
+    "a": "rikubetsu",
+    "b": "kitami",
+    "kind": "rail"
+  },
+  {
+    "a": "hiroo",
+    "b": "erimo",
+    "kind": "rail"
+  },
+  {
+    "a": "hiroo",
+    "b": "taiki_h",
+    "kind": "rail"
+  },
+  {
+    "a": "taiki_h",
+    "b": "rail_fill_57",
+    "kind": "rail"
+  },
+  {
+    "a": "taiki_h",
+    "b": "otofuke",
+    "kind": "rail"
+  },
+  {
+    "a": "urakawa",
+    "b": "rail_fill_57",
+    "kind": "rail"
+  },
+  {
+    "a": "urakawa",
+    "b": "rail_fill_56",
+    "kind": "rail"
+  },
+  {
+    "a": "urakawa",
+    "b": "shizunai",
+    "kind": "rail"
+  },
+  {
+    "a": "shiranuka",
+    "b": "kushiro",
+    "kind": "rail"
+  },
+  {
+    "a": "shiranuka",
+    "b": "ikeda",
+    "kind": "rail"
+  },
+  {
+    "a": "shiranuka",
+    "b": "rail_fill_154",
+    "kind": "rail"
+  },
+  {
+    "a": "teshikaga",
+    "b": "koshimizu",
+    "kind": "rail"
+  },
+  {
+    "a": "teshikaga",
+    "b": "tsubetsu",
+    "kind": "rail"
+  },
+  {
+    "a": "teshikaga",
+    "b": "mashu",
+    "kind": "rail"
+  },
+  {
+    "a": "teshikaga",
+    "b": "abashiri",
+    "kind": "rail"
+  },
+  {
+    "a": "tsubetsu",
+    "b": "rail_fill_154",
+    "kind": "rail"
+  },
+  {
+    "a": "tsubetsu",
+    "b": "bihoro",
+    "kind": "rail"
+  },
+  {
+    "a": "koshimizu",
+    "b": "shibetsu_e",
+    "kind": "rail"
+  },
+  {
+    "a": "koshimizu",
+    "b": "kushiro_n",
+    "kind": "rail"
+  },
+  {
+    "a": "koshimizu",
+    "b": "kawakami_shari",
+    "kind": "rail"
+  },
+  {
+    "a": "shibetsu_e",
+    "b": "rail_fill_64",
+    "kind": "rail"
+  },
+  {
+    "a": "shibetsu_e",
+    "b": "betsukai",
+    "kind": "rail"
+  },
+  {
+    "a": "shibetsu_e",
+    "b": "utoro",
+    "kind": "rail"
+  },
+  {
+    "a": "betsukai",
+    "b": "nakashibetsu",
+    "kind": "rail"
+  },
+  {
+    "a": "betsukai",
+    "b": "kushiro_n",
+    "kind": "rail"
+  },
+  {
+    "a": "betsukai",
+    "b": "akkeshi",
+    "kind": "rail"
+  },
+  {
+    "a": "kushiro_n",
+    "b": "mashu",
+    "kind": "rail"
+  },
+  {
+    "a": "kushiro_n",
+    "b": "rail_fill_58",
+    "kind": "rail"
+  },
+  {
+    "a": "tsugaru_kanagi",
+    "b": "rail_fill_46",
+    "kind": "rail"
+  },
+  {
+    "a": "tsugaru_kanagi",
+    "b": "rail_fill_39",
+    "kind": "rail"
+  },
+  {
+    "a": "tsugaru_kanagi",
+    "b": "yurihonjo",
+    "kind": "rail"
+  },
+  {
+    "a": "tsugaru_kanagi",
+    "b": "takanosu",
+    "kind": "rail"
+  },
+  {
+    "a": "tappi_s",
+    "b": "morioka_w",
+    "kind": "rail"
+  },
+  {
+    "a": "tappi_s",
+    "b": "rail_fill_46",
+    "kind": "rail"
+  },
+  {
+    "a": "tappi_s",
+    "b": "omagarib",
+    "kind": "rail"
+  },
+  {
+    "a": "tappi_s",
+    "b": "kazuno",
+    "kind": "rail"
+  },
+  {
+    "a": "mutsu_bay",
+    "b": "shichinohe",
+    "kind": "rail"
+  },
+  {
+    "a": "mutsu_bay",
+    "b": "misawa",
+    "kind": "rail"
+  },
+  {
+    "a": "shichinohe",
+    "b": "rail_fill_138",
+    "kind": "rail"
+  },
+  {
+    "a": "shichinohe",
+    "b": "oma",
+    "kind": "rail"
+  },
+  {
+    "a": "kuji",
+    "b": "rail_fill_43",
+    "kind": "rail"
+  },
+  {
+    "a": "kuji",
+    "b": "otsuchi",
+    "kind": "rail"
+  },
+  {
+    "a": "kuji",
+    "b": "takara_tohoku",
+    "kind": "rail"
+  },
+  {
+    "a": "kazuno",
+    "b": "odate",
+    "kind": "rail"
+  },
+  {
+    "a": "kazuno",
+    "b": "tsugaru",
+    "kind": "rail"
+  },
+  {
+    "a": "takanosu",
+    "b": "odate",
+    "kind": "rail"
+  },
+  {
+    "a": "takanosu",
+    "b": "noshiro",
+    "kind": "rail"
+  },
+  {
+    "a": "takanosu",
+    "b": "rail_fill_40",
+    "kind": "rail"
+  },
+  {
+    "a": "hachimantai",
+    "b": "morioka_w",
+    "kind": "rail"
+  },
+  {
+    "a": "hachimantai",
+    "b": "tazawako",
+    "kind": "rail"
+  },
+  {
+    "a": "hachimantai",
+    "b": "towadako",
+    "kind": "rail"
+  },
+  {
+    "a": "morioka_w",
+    "b": "kakunodate",
+    "kind": "rail"
+  },
+  {
+    "a": "kitakami_e",
+    "b": "otsuchi",
+    "kind": "rail"
+  },
+  {
+    "a": "kitakami_e",
+    "b": "kitakami_city",
+    "kind": "rail"
+  },
+  {
+    "a": "kitakami_e",
+    "b": "rikuzentakata",
+    "kind": "rail"
+  },
+  {
+    "a": "otsuchi",
+    "b": "kamaishi",
+    "kind": "rail"
+  },
+  {
+    "a": "otsuchi",
+    "b": "rail_fill_42",
+    "kind": "rail"
+  },
+  {
+    "a": "kitakami_city",
+    "b": "hanamaki",
+    "kind": "rail"
+  },
+  {
+    "a": "kitakami_city",
+    "b": "hiraizumi",
+    "kind": "rail"
+  },
+  {
+    "a": "yurihonjo",
+    "b": "yokote",
+    "kind": "rail"
+  },
+  {
+    "a": "yurihonjo",
+    "b": "akita",
+    "kind": "rail"
+  },
+  {
+    "a": "yurihonjo",
+    "b": "nikaho",
+    "kind": "rail"
+  },
+  {
+    "a": "yuzawa_akita",
+    "b": "kurihara",
+    "kind": "rail"
+  },
+  {
+    "a": "yuzawa_akita",
+    "b": "obanazawa",
+    "kind": "rail"
+  },
+  {
+    "a": "yuzawa_akita",
+    "b": "kakunodate",
+    "kind": "rail"
+  },
+  {
+    "a": "nikaho",
+    "b": "shinjo",
+    "kind": "rail"
+  },
+  {
+    "a": "nikaho",
+    "b": "sakata",
+    "kind": "rail"
+  },
+  {
+    "a": "nikaho",
+    "b": "sagae",
+    "kind": "rail"
+  },
+  {
+    "a": "yonezawa_n",
+    "b": "yamagata",
+    "kind": "rail"
+  },
+  {
+    "a": "yonezawa_n",
+    "b": "tsuruoka",
+    "kind": "rail"
+  },
+  {
+    "a": "yonezawa_n",
+    "b": "sagae",
+    "kind": "rail"
+  },
+  {
+    "a": "sagae",
+    "b": "rail_fill_45",
+    "kind": "rail"
+  },
+  {
+    "a": "sagae",
+    "b": "rail_fill_38",
+    "kind": "rail"
+  },
+  {
+    "a": "murayama",
+    "b": "obanazawa",
+    "kind": "rail"
+  },
+  {
+    "a": "murayama",
+    "b": "rail_fill_45",
+    "kind": "rail"
+  },
+  {
+    "a": "murayama",
+    "b": "zao",
+    "kind": "rail"
+  },
+  {
+    "a": "obanazawa",
+    "b": "naruko",
+    "kind": "rail"
+  },
+  {
+    "a": "obanazawa",
+    "b": "tendo",
+    "kind": "rail"
+  },
+  {
+    "a": "naruko",
+    "b": "rail_fill_44",
+    "kind": "rail"
+  },
+  {
+    "a": "naruko",
+    "b": "kurihara",
+    "kind": "rail"
+  },
+  {
+    "a": "kurihara",
+    "b": "ichinoseki",
+    "kind": "rail"
+  },
+  {
+    "a": "kurihara",
+    "b": "tazawako",
+    "kind": "rail"
+  },
+  {
+    "a": "tome",
+    "b": "matsushima",
+    "kind": "rail"
+  },
+  {
+    "a": "tome",
+    "b": "rikuzentakata",
+    "kind": "rail"
+  },
+  {
+    "a": "natori",
+    "b": "rail_fill_34",
+    "kind": "rail"
+  },
+  {
+    "a": "natori",
+    "b": "watari",
+    "kind": "rail"
+  },
+  {
+    "a": "natori",
+    "b": "shiogama",
+    "kind": "rail"
+  },
+  {
+    "a": "watari",
+    "b": "soma",
+    "kind": "rail"
+  },
+  {
+    "a": "watari",
+    "b": "marumori",
+    "kind": "rail"
+  },
+  {
+    "a": "watari",
+    "b": "tamura",
+    "kind": "rail"
+  },
+  {
+    "a": "marumori",
+    "b": "nihonmatsu",
+    "kind": "rail"
+  },
+  {
+    "a": "marumori",
+    "b": "miharu",
+    "kind": "rail"
+  },
+  {
+    "a": "nihonmatsu",
+    "b": "koriyama",
+    "kind": "rail"
+  },
+  {
+    "a": "miharu",
+    "b": "tamura",
+    "kind": "rail"
+  },
+  {
+    "a": "miharu",
+    "b": "shirakawa_e",
+    "kind": "rail"
+  },
+  {
+    "a": "tamura",
+    "b": "namie",
+    "kind": "rail"
+  },
+  {
+    "a": "tamura",
+    "b": "onahama",
+    "kind": "rail"
+  },
+  {
+    "a": "onahama",
+    "b": "rail_fill_33",
+    "kind": "rail"
+  },
+  {
+    "a": "onahama",
+    "b": "shirakawa_e",
+    "kind": "rail"
+  },
+  {
+    "a": "shirakawa_e",
+    "b": "sukagawa_s",
+    "kind": "rail"
+  },
+  {
+    "a": "minamiaizu",
+    "b": "sukagawa",
+    "kind": "rail"
+  },
+  {
+    "a": "minamiaizu",
+    "b": "uonuma",
+    "kind": "rail"
+  },
+  {
+    "a": "tomioka",
+    "b": "annaka",
+    "kind": "rail"
+  },
+  {
+    "a": "tomioka",
+    "b": "rail_fill_17",
+    "kind": "rail"
+  },
+  {
+    "a": "tomioka",
+    "b": "ikaho",
+    "kind": "rail"
+  },
+  {
+    "a": "annaka",
+    "b": "rail_fill_22",
+    "kind": "rail"
+  },
+  {
+    "a": "annaka",
+    "b": "fujioka_g",
+    "kind": "rail"
+  },
+  {
+    "a": "annaka",
+    "b": "rail_fill_135",
+    "kind": "rail"
+  },
+  {
+    "a": "fujioka_g",
+    "b": "fukaya",
+    "kind": "rail"
+  },
+  {
+    "a": "isesaki",
+    "b": "kiryu",
+    "kind": "rail"
+  },
+  {
+    "a": "isesaki",
+    "b": "ashikaga",
+    "kind": "rail"
+  },
+  {
+    "a": "isesaki",
+    "b": "rail_fill_19",
+    "kind": "rail"
+  },
+  {
+    "a": "kiryu",
+    "b": "rail_fill_22",
+    "kind": "rail"
+  },
+  {
+    "a": "kiryu",
+    "b": "ota_gunma",
+    "kind": "rail"
+  },
+  {
+    "a": "kiryu",
+    "b": "rail_fill_18",
+    "kind": "rail"
+  },
+  {
+    "a": "ota_gunma",
+    "b": "ashikaga",
+    "kind": "rail"
+  },
+  {
+    "a": "ota_gunma",
+    "b": "fukaya",
+    "kind": "rail"
+  },
+  {
+    "a": "ashikaga",
+    "b": "kumagaya",
+    "kind": "rail"
+  },
+  {
+    "a": "sano",
+    "b": "rail_fill_134",
+    "kind": "rail"
+  },
+  {
+    "a": "sano",
+    "b": "kasukabe",
+    "kind": "rail"
+  },
+  {
+    "a": "sano",
+    "b": "takara_kanto",
+    "kind": "rail"
+  },
+  {
+    "a": "tochigi_city",
+    "b": "rail_fill_134",
+    "kind": "rail"
+  },
+  {
+    "a": "tochigi_city",
+    "b": "oyama",
+    "kind": "rail"
+  },
+  {
+    "a": "oyama",
+    "b": "koga",
+    "kind": "rail"
+  },
+  {
+    "a": "oyama",
+    "b": "koga_s",
+    "kind": "rail"
+  },
+  {
+    "a": "moka",
+    "b": "shimodate",
+    "kind": "rail"
+  },
+  {
+    "a": "moka",
+    "b": "utsunomiya",
+    "kind": "rail"
+  },
+  {
+    "a": "shimodate",
+    "b": "shimotsuma",
+    "kind": "rail"
+  },
+  {
+    "a": "koga_s",
+    "b": "rail_fill_12",
+    "kind": "rail"
+  },
+  {
+    "a": "shimotsuma",
+    "b": "ueno",
+    "kind": "rail"
+  },
+  {
+    "a": "ishioka",
+    "b": "mito",
+    "kind": "rail"
+  },
+  {
+    "a": "ishioka",
+    "b": "tsuchiura",
+    "kind": "rail"
+  },
+  {
+    "a": "tsuchiura",
+    "b": "rail_fill_16",
+    "kind": "rail"
+  },
+  {
+    "a": "tsuchiura",
+    "b": "toride",
+    "kind": "rail"
+  },
+  {
+    "a": "hitachinaka",
+    "b": "mito",
+    "kind": "rail"
+  },
+  {
+    "a": "hitachinaka",
+    "b": "oarai",
+    "kind": "rail"
+  },
+  {
+    "a": "oarai",
+    "b": "hokota",
+    "kind": "rail"
+  },
+  {
+    "a": "oarai",
+    "b": "rail_fill_16",
+    "kind": "rail"
+  },
+  {
+    "a": "oarai",
+    "b": "kasama",
+    "kind": "rail"
+  },
+  {
+    "a": "hokota",
+    "b": "kashima",
+    "kind": "rail"
+  },
+  {
+    "a": "tokorozawa",
+    "b": "sayama",
+    "kind": "rail"
+  },
+  {
+    "a": "tokorozawa",
+    "b": "chichibu",
+    "kind": "rail"
+  },
+  {
+    "a": "tokorozawa",
+    "b": "higashimurayama",
+    "kind": "rail"
+  },
+  {
+    "a": "sayama",
+    "b": "kawagoe",
+    "kind": "rail"
+  },
+  {
+    "a": "sayama",
+    "b": "niiza",
+    "kind": "rail"
+  },
+  {
+    "a": "niiza",
+    "b": "higashimurayama",
+    "kind": "rail"
+  },
+  {
+    "a": "niiza",
+    "b": "chofu",
+    "kind": "rail"
+  },
+  {
+    "a": "higashimurayama",
+    "b": "hanno",
+    "kind": "rail"
+  },
+  {
+    "a": "higashimurayama",
+    "b": "kokubunji",
+    "kind": "rail"
+  },
+  {
+    "a": "kokubunji",
+    "b": "chofu",
+    "kind": "rail"
+  },
+  {
+    "a": "kokubunji",
+    "b": "ome",
+    "kind": "rail"
+  },
+  {
+    "a": "kokubunji",
+    "b": "fuchu_t",
+    "kind": "rail"
+  },
+  {
+    "a": "kichijoji",
+    "b": "rail_fill_4",
+    "kind": "rail"
+  },
+  {
+    "a": "kichijoji",
+    "b": "fuchu_t",
+    "kind": "rail"
+  },
+  {
+    "a": "kichijoji",
+    "b": "rail_fill_132",
+    "kind": "rail"
+  },
+  {
+    "a": "kichijoji",
+    "b": "chofu",
+    "kind": "rail"
+  },
+  {
+    "a": "fuchu_t",
+    "b": "rail_fill_133",
+    "kind": "rail"
+  },
+  {
+    "a": "fuchu_t",
+    "b": "tachikawa",
+    "kind": "rail"
+  },
+  {
+    "a": "chofu",
+    "b": "okubo",
+    "kind": "rail"
+  },
+  {
+    "a": "matsudo",
+    "b": "inzai",
+    "kind": "rail"
+  },
+  {
+    "a": "matsudo",
+    "b": "kashiwa",
+    "kind": "rail"
+  },
+  {
+    "a": "matsudo",
+    "b": "ichikawa",
+    "kind": "rail"
+  },
+  {
+    "a": "matsudo",
+    "b": "abiko",
+    "kind": "rail"
+  },
+  {
+    "a": "abiko",
+    "b": "rail_fill_8",
+    "kind": "rail"
+  },
+  {
+    "a": "abiko",
+    "b": "toride",
+    "kind": "rail"
+  },
+  {
+    "a": "toride",
+    "b": "tsukuba",
+    "kind": "rail"
+  },
+  {
+    "a": "toride",
+    "b": "asakusa",
+    "kind": "rail"
+  },
+  {
+    "a": "ichikawa",
+    "b": "rail_fill_9",
+    "kind": "rail"
+  },
+  {
+    "a": "inzai",
+    "b": "narita_n",
+    "kind": "rail"
+  },
+  {
+    "a": "narita_n",
+    "b": "sawara",
+    "kind": "rail"
+  },
+  {
+    "a": "yachimata",
+    "b": "togane",
+    "kind": "rail"
+  },
+  {
+    "a": "yachimata",
+    "b": "rail_fill_29",
+    "kind": "rail"
+  },
+  {
+    "a": "yachimata",
+    "b": "chonan",
+    "kind": "rail"
+  },
+  {
+    "a": "yachimata",
+    "b": "sakura_chiba",
+    "kind": "rail"
+  },
+  {
+    "a": "togane",
+    "b": "narita",
+    "kind": "rail"
+  },
+  {
+    "a": "chonan",
+    "b": "mobara",
+    "kind": "rail"
+  },
+  {
+    "a": "fujisawa",
+    "b": "hiratsuka",
+    "kind": "rail"
+  },
+  {
+    "a": "fujisawa",
+    "b": "atsugi",
+    "kind": "rail"
+  },
+  {
+    "a": "hiratsuka",
+    "b": "rail_fill_136",
+    "kind": "rail"
+  },
+  {
+    "a": "gosen",
+    "b": "aizu",
+    "kind": "rail"
+  },
+  {
+    "a": "gosen",
+    "b": "niigata",
+    "kind": "rail"
+  },
+  {
+    "a": "gosen",
+    "b": "kamo",
+    "kind": "rail"
+  },
+  {
+    "a": "ojiya",
+    "b": "muikamachi",
+    "kind": "rail"
+  },
+  {
+    "a": "ojiya",
+    "b": "kashiwazaki_s",
+    "kind": "rail"
+  },
+  {
+    "a": "ojiya",
+    "b": "yuzawa",
+    "kind": "rail"
+  },
+  {
+    "a": "ojiya",
+    "b": "nagaoka",
+    "kind": "rail"
+  },
+  {
+    "a": "kashiwazaki_s",
+    "b": "tokamachi",
+    "kind": "rail"
+  },
+  {
+    "a": "kashiwazaki_s",
+    "b": "izumozaki",
+    "kind": "rail"
+  },
+  {
+    "a": "muikamachi",
+    "b": "minamiuonuma",
+    "kind": "rail"
+  },
+  {
+    "a": "muikamachi",
+    "b": "doai",
+    "kind": "rail"
+  },
+  {
+    "a": "muikamachi",
+    "b": "tsubame",
+    "kind": "rail"
+  },
+  {
+    "a": "minamiuonuma",
+    "b": "minakami",
+    "kind": "rail"
+  },
+  {
+    "a": "minamiuonuma",
+    "b": "kamo",
+    "kind": "rail"
+  },
+  {
+    "a": "iiyama_e",
+    "b": "myoko",
+    "kind": "rail"
+  },
+  {
+    "a": "iiyama_e",
+    "b": "naoetsu",
+    "kind": "rail"
+  },
+  {
+    "a": "saku",
+    "b": "tateshina",
+    "kind": "rail"
+  },
+  {
+    "a": "saku",
+    "b": "karuizawa",
+    "kind": "rail"
+  },
+  {
+    "a": "tateshina",
+    "b": "azumino",
+    "kind": "rail"
+  },
+  {
+    "a": "tateshina",
+    "b": "komoro",
+    "kind": "rail"
+  },
+  {
+    "a": "kiyosato",
+    "b": "kobuchizawa",
+    "kind": "rail"
+  },
+  {
+    "a": "nirasaki",
+    "b": "rail_fill_3",
+    "kind": "rail"
+  },
+  {
+    "a": "nirasaki",
+    "b": "chino",
+    "kind": "rail"
+  },
+  {
+    "a": "enkyo",
+    "b": "tomei_gotemba",
+    "kind": "rail"
+  },
+  {
+    "a": "enkyo",
+    "b": "rail_fill_3",
+    "kind": "rail"
+  },
+  {
+    "a": "enkyo",
+    "b": "otsuki",
+    "kind": "rail"
+  },
+  {
+    "a": "tomei_gotemba",
+    "b": "rail_fill_133",
+    "kind": "rail"
+  },
+  {
+    "a": "tomei_gotemba",
+    "b": "rail_fill_131",
+    "kind": "rail"
+  },
+  {
+    "a": "fujinomiya",
+    "b": "fuji_city",
+    "kind": "rail"
+  },
+  {
+    "a": "fujinomiya",
+    "b": "minobu",
+    "kind": "rail"
+  },
+  {
+    "a": "fujinomiya",
+    "b": "shizuoka",
+    "kind": "rail"
+  },
+  {
+    "a": "fujinomiya",
+    "b": "rail_fill_24",
+    "kind": "rail"
+  },
+  {
+    "a": "fuji_city",
+    "b": "odawara",
+    "kind": "rail"
+  },
+  {
+    "a": "fuji_city",
+    "b": "rail_fill_25",
+    "kind": "rail"
+  },
+  {
+    "a": "mishima",
+    "b": "atami",
+    "kind": "rail"
+  },
+  {
+    "a": "mishima",
+    "b": "numazu",
+    "kind": "rail"
+  },
+  {
+    "a": "mishima",
+    "b": "rail_fill_156",
+    "kind": "rail"
+  },
+  {
+    "a": "kakegawa_s",
+    "b": "yaizu",
+    "kind": "rail"
+  },
+  {
+    "a": "kakegawa_s",
+    "b": "iwata_s",
+    "kind": "rail"
+  },
+  {
+    "a": "kakegawa_s",
+    "b": "iwata",
+    "kind": "rail"
+  },
+  {
+    "a": "iwata_s",
+    "b": "hamamatsu",
+    "kind": "rail"
+  },
+  {
+    "a": "handa",
+    "b": "tenryu",
+    "kind": "rail"
+  },
+  {
+    "a": "handa",
+    "b": "kariya",
+    "kind": "rail"
+  },
+  {
+    "a": "handa",
+    "b": "hamanako",
+    "kind": "rail"
+  },
+  {
+    "a": "kariya",
+    "b": "kanayama",
+    "kind": "rail"
+  },
+  {
+    "a": "kariya",
+    "b": "toyohashi",
+    "kind": "rail"
+  },
+  {
+    "a": "kariya",
+    "b": "okazaki",
+    "kind": "rail"
+  },
+  {
+    "a": "seto_aichi",
+    "b": "komagane",
+    "kind": "rail"
+  },
+  {
+    "a": "seto_aichi",
+    "b": "toyota",
+    "kind": "rail"
+  },
+  {
+    "a": "ena",
+    "b": "chino",
+    "kind": "rail"
+  },
+  {
+    "a": "ena",
+    "b": "nakatsugawa",
+    "kind": "rail"
+  },
+  {
+    "a": "ena",
+    "b": "narai",
+    "kind": "rail"
+  },
+  {
+    "a": "kakamigahara",
+    "b": "nakatsugawa",
+    "kind": "rail"
+  },
+  {
+    "a": "kakamigahara",
+    "b": "mino",
+    "kind": "rail"
+  },
+  {
+    "a": "kakamigahara",
+    "b": "inuyama",
+    "kind": "rail"
+  },
+  {
+    "a": "gujo_s",
+    "b": "seki",
+    "kind": "rail"
+  },
+  {
+    "a": "gujo_s",
+    "b": "rail_fill_69",
+    "kind": "rail"
+  },
+  {
+    "a": "gero_n",
+    "b": "takayama",
+    "kind": "rail"
+  },
+  {
+    "a": "gero_n",
+    "b": "rail_fill_69",
+    "kind": "rail"
+  },
+  {
+    "a": "gero_n",
+    "b": "johana",
+    "kind": "rail"
+  },
+  {
+    "a": "johana",
+    "b": "takara_chubu",
+    "kind": "rail"
+  },
+  {
+    "a": "johana",
+    "b": "rail_fill_67",
+    "kind": "rail"
+  },
+  {
+    "a": "tonami",
+    "b": "takaoka",
+    "kind": "rail"
+  },
+  {
+    "a": "tonami",
+    "b": "hakui",
+    "kind": "rail"
+  },
+  {
+    "a": "tonami",
+    "b": "hida_furukawa",
+    "kind": "rail"
+  },
+  {
+    "a": "tonami",
+    "b": "himi",
+    "kind": "rail"
+  },
+  {
+    "a": "takaoka",
+    "b": "namerikawa",
+    "kind": "rail"
+  },
+  {
+    "a": "takaoka",
+    "b": "tateyama_mt",
+    "kind": "rail"
+  },
+  {
+    "a": "takaoka",
+    "b": "toyama",
+    "kind": "rail"
+  },
+  {
+    "a": "namerikawa",
+    "b": "hakuba",
+    "kind": "rail"
+  },
+  {
+    "a": "namerikawa",
+    "b": "uozu",
+    "kind": "rail"
+  },
+  {
+    "a": "hakusan",
+    "b": "chayagai",
+    "kind": "rail"
+  },
+  {
+    "a": "hakusan",
+    "b": "kaga_onsen",
+    "kind": "rail"
+  },
+  {
+    "a": "ono_fukui",
+    "b": "katsuyama",
+    "kind": "rail"
+  },
+  {
+    "a": "ono_fukui",
+    "b": "fukui_shop",
+    "kind": "rail"
+  },
+  {
+    "a": "katsuyama",
+    "b": "gujo",
+    "kind": "rail"
+  },
+  {
+    "a": "katsuyama",
+    "b": "echizen",
+    "kind": "rail"
+  },
+  {
+    "a": "katsuyama",
+    "b": "takefu",
+    "kind": "rail"
+  },
+  {
+    "a": "takefu",
+    "b": "seki",
+    "kind": "rail"
+  },
+  {
+    "a": "takefu",
+    "b": "rail_fill_68",
+    "kind": "rail"
+  },
+  {
+    "a": "takefu",
+    "b": "imajo",
+    "kind": "rail"
+  },
+  {
+    "a": "imajo",
+    "b": "rail_fill_146",
+    "kind": "rail"
+  },
+  {
+    "a": "imajo",
+    "b": "tsuruga",
+    "kind": "rail"
+  },
+  {
+    "a": "imajo",
+    "b": "sekigahara",
+    "kind": "rail"
+  },
+  {
+    "a": "sekigahara",
+    "b": "mino",
+    "kind": "rail"
+  },
+  {
+    "a": "sekigahara",
+    "b": "nagahama",
+    "kind": "rail"
+  },
+  {
+    "a": "sekigahara",
+    "b": "ogaki",
+    "kind": "rail"
+  },
+  {
+    "a": "yokkaichi",
+    "b": "ichinomiya",
+    "kind": "rail"
+  },
+  {
+    "a": "yokkaichi",
+    "b": "azuchi",
+    "kind": "rail"
+  },
+  {
+    "a": "yokkaichi",
+    "b": "suzuka",
+    "kind": "rail"
+  },
+  {
+    "a": "yokkaichi",
+    "b": "ogaki",
+    "kind": "rail"
+  },
+  {
+    "a": "suzuka",
+    "b": "nagoya",
+    "kind": "rail"
+  },
+  {
+    "a": "suzuka",
+    "b": "hikone",
+    "kind": "rail"
+  },
+  {
+    "a": "suzuka",
+    "b": "koka_shop",
+    "kind": "rail"
+  },
+  {
+    "a": "tsu_mie",
+    "b": "tenri",
+    "kind": "rail"
+  },
+  {
+    "a": "tsu_mie",
+    "b": "kameyama",
+    "kind": "rail"
+  },
+  {
+    "a": "tsu_mie",
+    "b": "iga",
+    "kind": "rail"
+  },
+  {
+    "a": "matsusaka_n",
+    "b": "minobu",
+    "kind": "rail"
+  },
+  {
+    "a": "matsusaka_n",
+    "b": "tenryu",
+    "kind": "rail"
+  },
+  {
+    "a": "matsusaka_n",
+    "b": "iwata",
+    "kind": "rail"
+  },
+  {
+    "a": "ako",
+    "b": "tatsuno",
+    "kind": "rail"
+  },
+  {
+    "a": "ako",
+    "b": "rail_fill_158",
+    "kind": "rail"
+  },
+  {
+    "a": "ako",
+    "b": "bizen",
+    "kind": "rail"
+  },
+  {
+    "a": "ako",
+    "b": "yokaichi_shiga",
+    "kind": "rail"
+  },
+  {
+    "a": "tatsuno",
+    "b": "himeji",
+    "kind": "rail"
+  },
+  {
+    "a": "tatsuno",
+    "b": "nishiwaki",
+    "kind": "rail"
+  },
+  {
+    "a": "wadayama",
+    "b": "rail_fill_147",
+    "kind": "rail"
+  },
+  {
+    "a": "wadayama",
+    "b": "nishiwaki",
+    "kind": "rail"
+  },
+  {
+    "a": "wadayama",
+    "b": "takeda_castle",
+    "kind": "rail"
+  },
+  {
+    "a": "takeda_castle",
+    "b": "sasayama",
+    "kind": "rail"
+  },
+  {
+    "a": "takeda_castle",
+    "b": "rail_fill_85",
+    "kind": "rail"
+  },
+  {
+    "a": "nishiwaki",
+    "b": "yokaichi_shiga",
+    "kind": "rail"
+  },
+  {
+    "a": "kameoka",
+    "b": "rail_fill_82",
+    "kind": "rail"
+  },
+  {
+    "a": "kameoka",
+    "b": "sandacity",
+    "kind": "rail"
+  },
+  {
+    "a": "kameoka",
+    "b": "arashiyama",
+    "kind": "rail"
+  },
+  {
+    "a": "kameoka",
+    "b": "sonobe",
+    "kind": "rail"
+  },
+  {
+    "a": "sonobe",
+    "b": "fukuchiyama",
+    "kind": "rail"
+  },
+  {
+    "a": "sonobe",
+    "b": "rail_fill_147",
+    "kind": "rail"
+  },
+  {
+    "a": "sonobe",
+    "b": "ayabe",
+    "kind": "rail"
+  },
+  {
+    "a": "ayabe",
+    "b": "rail_fill_83",
+    "kind": "rail"
+  },
+  {
+    "a": "ayabe",
+    "b": "sasayama",
+    "kind": "rail"
+  },
+  {
+    "a": "ayabe",
+    "b": "rail_fill_84",
+    "kind": "rail"
+  },
+  {
+    "a": "miyazu",
+    "b": "shingu_s",
+    "kind": "rail"
+  },
+  {
+    "a": "miyazu",
+    "b": "amanohashidate",
+    "kind": "rail"
+  },
+  {
+    "a": "miyazu",
+    "b": "obama_w",
+    "kind": "rail"
+  },
+  {
+    "a": "obama_w",
+    "b": "izumisano",
+    "kind": "rail"
+  },
+  {
+    "a": "obama_w",
+    "b": "rail_fill_83",
+    "kind": "rail"
+  },
+  {
+    "a": "obama_w",
+    "b": "rail_fill_74",
+    "kind": "rail"
+  },
+  {
+    "a": "omihachiman",
+    "b": "nagahama",
+    "kind": "rail"
+  },
+  {
+    "a": "omihachiman",
+    "b": "hikone_city",
+    "kind": "rail"
+  },
+  {
+    "a": "omihachiman",
+    "b": "kusatsu_shiga",
+    "kind": "rail"
+  },
+  {
+    "a": "omihachiman",
+    "b": "obama",
+    "kind": "rail"
+  },
+  {
+    "a": "yokaichi_shiga",
+    "b": "tsuyama",
+    "kind": "rail"
+  },
+  {
+    "a": "yokaichi_shiga",
+    "b": "nabari",
+    "kind": "rail"
+  },
+  {
+    "a": "hikone_city",
+    "b": "otsu",
+    "kind": "rail"
+  },
+  {
+    "a": "hikone_city",
+    "b": "maizuru",
+    "kind": "rail"
+  },
+  {
+    "a": "tenri",
+    "b": "kashihara",
+    "kind": "rail"
+  },
+  {
+    "a": "tenri",
+    "b": "rail_fill_75",
+    "kind": "rail"
+  },
+  {
+    "a": "tenri",
+    "b": "takara_kansai",
+    "kind": "rail"
+  },
+  {
+    "a": "kashihara",
+    "b": "sakurai",
+    "kind": "rail"
+  },
+  {
+    "a": "kashihara",
+    "b": "nara",
+    "kind": "rail"
+  },
+  {
+    "a": "yamatokoriyama",
+    "b": "takarazuka",
+    "kind": "rail"
+  },
+  {
+    "a": "yamatokoriyama",
+    "b": "himeji",
+    "kind": "rail"
+  },
+  {
+    "a": "yamatokoriyama",
+    "b": "totsukawa",
+    "kind": "rail"
+  },
+  {
+    "a": "nabari",
+    "b": "rail_fill_159",
+    "kind": "rail"
+  },
+  {
+    "a": "nabari",
+    "b": "rail_fill_88",
+    "kind": "rail"
+  },
+  {
+    "a": "toda_kishiwada",
+    "b": "kumano_city",
+    "kind": "rail"
+  },
+  {
+    "a": "toda_kishiwada",
+    "b": "shima",
+    "kind": "rail"
+  },
+  {
+    "a": "toda_kishiwada",
+    "b": "shingu",
+    "kind": "rail"
+  },
+  {
+    "a": "izumisano",
+    "b": "rail_fill_152",
+    "kind": "rail"
+  },
+  {
+    "a": "izumisano",
+    "b": "maizuru",
+    "kind": "rail"
+  },
+  {
+    "a": "izumisano",
+    "b": "shingu_s",
+    "kind": "rail"
+  },
+  {
+    "a": "koyasan",
+    "b": "gojo",
+    "kind": "rail"
+  },
+  {
+    "a": "koyasan",
+    "b": "rail_fill_71",
+    "kind": "rail"
+  },
+  {
+    "a": "koyasan",
+    "b": "rail_fill_79",
+    "kind": "rail"
+  },
+  {
+    "a": "koyasan",
+    "b": "rail_fill_78",
+    "kind": "rail"
+  },
+  {
+    "a": "gojo",
+    "b": "yoshino",
+    "kind": "rail"
+  },
+  {
+    "a": "gojo",
+    "b": "hashimoto",
+    "kind": "rail"
+  },
+  {
+    "a": "totsukawa",
+    "b": "arima",
+    "kind": "rail"
+  },
+  {
+    "a": "totsukawa",
+    "b": "rail_fill_87",
+    "kind": "rail"
+  },
+  {
+    "a": "totsukawa",
+    "b": "rail_fill_86",
+    "kind": "rail"
+  },
+  {
+    "a": "toba",
+    "b": "kumano_city",
+    "kind": "rail"
+  },
+  {
+    "a": "toba",
+    "b": "owase",
+    "kind": "rail"
+  },
+  {
+    "a": "shima",
+    "b": "kumano",
+    "kind": "rail"
+  },
+  {
+    "a": "kumano_city",
+    "b": "rail_fill_70",
+    "kind": "rail"
+  },
+  {
+    "a": "shingu_s",
+    "b": "sabae",
+    "kind": "rail"
+  },
+  {
+    "a": "yasugi",
+    "b": "shobara",
+    "kind": "rail"
+  },
+  {
+    "a": "yasugi",
+    "b": "unnan",
+    "kind": "rail"
+  },
+  {
+    "a": "yasugi",
+    "b": "sera",
+    "kind": "rail"
+  },
+  {
+    "a": "yasugi",
+    "b": "rail_fill_91",
+    "kind": "rail"
+  },
+  {
+    "a": "unnan",
+    "b": "oda_e",
+    "kind": "rail"
+  },
+  {
+    "a": "unnan",
+    "b": "akitakata",
+    "kind": "rail"
+  },
+  {
+    "a": "unnan",
+    "b": "matsue",
+    "kind": "rail"
+  },
+  {
+    "a": "oda_e",
+    "b": "iwami_ginzan",
+    "kind": "rail"
+  },
+  {
+    "a": "oda_e",
+    "b": "rail_fill_92",
+    "kind": "rail"
+  },
+  {
+    "a": "maniwa",
+    "b": "kagamino",
+    "kind": "rail"
+  },
+  {
+    "a": "maniwa",
+    "b": "niimi",
+    "kind": "rail"
+  },
+  {
+    "a": "maniwa",
+    "b": "kurayoshi",
+    "kind": "rail"
+  },
+  {
+    "a": "kagamino",
+    "b": "rail_fill_159",
+    "kind": "rail"
+  },
+  {
+    "a": "kagamino",
+    "b": "rail_fill_157",
+    "kind": "rail"
+  },
+  {
+    "a": "kagamino",
+    "b": "rail_fill_89",
+    "kind": "rail"
+  },
+  {
+    "a": "soja",
+    "b": "rail_fill_158",
+    "kind": "rail"
+  },
+  {
+    "a": "soja",
+    "b": "rail_fill_97",
+    "kind": "rail"
+  },
+  {
+    "a": "soja",
+    "b": "rail_fill_95",
+    "kind": "rail"
+  },
+  {
+    "a": "soja",
+    "b": "rail_fill_157",
+    "kind": "rail"
+  },
+  {
+    "a": "ibara",
+    "b": "rail_fill_97",
+    "kind": "rail"
+  },
+  {
+    "a": "ibara",
+    "b": "rail_fill_98",
+    "kind": "rail"
+  },
+  {
+    "a": "ibara",
+    "b": "rail_fill_96",
+    "kind": "rail"
+  },
+  {
+    "a": "ibara",
+    "b": "takahashi_ch",
+    "kind": "rail"
+  },
+  {
+    "a": "shobara",
+    "b": "miyoshi",
+    "kind": "rail"
+  },
+  {
+    "a": "shobara",
+    "b": "yonago",
+    "kind": "rail"
+  },
+  {
+    "a": "sera",
+    "b": "miyoshi",
+    "kind": "rail"
+  },
+  {
+    "a": "sera",
+    "b": "akitakata",
+    "kind": "rail"
+  },
+  {
+    "a": "sera",
+    "b": "fuchu_h",
+    "kind": "rail"
+  },
+  {
+    "a": "fuchu_h",
+    "b": "rail_fill_98",
+    "kind": "rail"
+  },
+  {
+    "a": "fuchu_h",
+    "b": "higashihiroshima",
+    "kind": "rail"
+  },
+  {
+    "a": "higashihiroshima",
+    "b": "fukuyama",
+    "kind": "rail"
+  },
+  {
+    "a": "higashihiroshima",
+    "b": "saijo",
+    "kind": "rail"
+  },
+  {
+    "a": "higashihiroshima",
+    "b": "hondori",
+    "kind": "rail"
+  },
+  {
+    "a": "takehara",
+    "b": "rail_fill_100",
+    "kind": "rail"
+  },
+  {
+    "a": "takehara",
+    "b": "rail_fill_99",
+    "kind": "rail"
+  },
+  {
+    "a": "kaita",
+    "b": "takara_chugoku",
+    "kind": "rail"
+  },
+  {
+    "a": "kaita",
+    "b": "rail_fill_102",
+    "kind": "rail"
+  },
+  {
+    "a": "kaita",
+    "b": "rail_fill_101",
+    "kind": "rail"
+  },
+  {
+    "a": "ohtake",
+    "b": "yanai",
+    "kind": "rail"
+  },
+  {
+    "a": "ohtake",
+    "b": "iwakuni",
+    "kind": "rail"
+  },
+  {
+    "a": "ohtake",
+    "b": "tsuwano",
+    "kind": "rail"
+  },
+  {
+    "a": "yanai",
+    "b": "rail_fill_104",
+    "kind": "rail"
+  },
+  {
+    "a": "yanai",
+    "b": "shunan",
+    "kind": "rail"
+  },
+  {
+    "a": "yanai",
+    "b": "rail_fill_103",
+    "kind": "rail"
+  },
+  {
+    "a": "hofu",
+    "b": "rail_fill_105",
+    "kind": "rail"
+  },
+  {
+    "a": "hofu",
+    "b": "rail_fill_103",
+    "kind": "rail"
+  },
+  {
+    "a": "hofu",
+    "b": "rail_fill_94",
+    "kind": "rail"
+  },
+  {
+    "a": "akiyoshidai",
+    "b": "rail_fill_93",
+    "kind": "rail"
+  },
+  {
+    "a": "akiyoshidai",
+    "b": "rail_fill_94",
+    "kind": "rail"
+  },
+  {
+    "a": "nagato",
+    "b": "yamaguchi",
+    "kind": "rail"
+  },
+  {
+    "a": "nagato",
+    "b": "toyora",
+    "kind": "rail"
+  },
+  {
+    "a": "toyora",
+    "b": "rail_fill_104",
+    "kind": "rail"
+  },
+  {
+    "a": "toyora",
+    "b": "shimonoseki",
+    "kind": "rail"
+  },
+  {
+    "a": "niihama",
+    "b": "oboke",
+    "kind": "rail"
+  },
+  {
+    "a": "niihama",
+    "b": "imabari",
+    "kind": "rail"
+  },
+  {
+    "a": "niihama",
+    "b": "shikokuchuo",
+    "kind": "rail"
+  },
+  {
+    "a": "niihama",
+    "b": "saijo_ehime",
+    "kind": "rail"
+  },
+  {
+    "a": "saijo_ehime",
+    "b": "kotohira",
+    "kind": "rail"
+  },
+  {
+    "a": "shikokuchuo",
+    "b": "takara_shikoku",
+    "kind": "rail"
+  },
+  {
+    "a": "shikokuchuo",
+    "b": "ashizuri",
+    "kind": "rail"
+  },
+  {
+    "a": "mima",
+    "b": "awa_ikeda",
+    "kind": "rail"
+  },
+  {
+    "a": "mima",
+    "b": "oboke",
+    "kind": "rail"
+  },
+  {
+    "a": "mima",
+    "b": "yoshinogawa",
+    "kind": "rail"
+  },
+  {
+    "a": "mima",
+    "b": "marugame",
+    "kind": "rail"
+  },
+  {
+    "a": "yoshinogawa",
+    "b": "rail_fill_111",
+    "kind": "rail"
+  },
+  {
+    "a": "yoshinogawa",
+    "b": "takara_shikoku",
+    "kind": "rail"
+  },
+  {
+    "a": "yoshinogawa",
+    "b": "rail_fill_113",
+    "kind": "rail"
+  },
+  {
+    "a": "anan",
+    "b": "rail_fill_109",
+    "kind": "rail"
+  },
+  {
+    "a": "anan",
+    "b": "kaifu",
+    "kind": "rail"
+  },
+  {
+    "a": "kaifu",
+    "b": "muroto",
+    "kind": "rail"
+  },
+  {
+    "a": "aki_kochi",
+    "b": "muroto",
+    "kind": "rail"
+  },
+  {
+    "a": "nankoku",
+    "b": "susaki",
+    "kind": "rail"
+  },
+  {
+    "a": "nankoku",
+    "b": "kochi",
+    "kind": "rail"
+  },
+  {
+    "a": "susaki",
+    "b": "tosashimizu_n",
+    "kind": "rail"
+  },
+  {
+    "a": "susaki",
+    "b": "rail_fill_113",
+    "kind": "rail"
+  },
+  {
+    "a": "tosashimizu_n",
+    "b": "shimanto",
+    "kind": "rail"
+  },
+  {
+    "a": "aino_ehime",
+    "b": "rail_fill_149",
+    "kind": "rail"
+  },
+  {
+    "a": "iizuka",
+    "b": "nogata",
+    "kind": "rail"
+  },
+  {
+    "a": "iizuka",
+    "b": "dazaifu",
+    "kind": "rail"
+  },
+  {
+    "a": "iizuka",
+    "b": "rail_fill_117",
+    "kind": "rail"
+  },
+  {
+    "a": "iizuka",
+    "b": "hakata_nakasu",
+    "kind": "rail"
+  },
+  {
+    "a": "tosu",
+    "b": "dazaifu",
+    "kind": "rail"
+  },
+  {
+    "a": "tosu",
+    "b": "saga",
+    "kind": "rail"
+  },
+  {
+    "a": "tosu",
+    "b": "yanagawa",
+    "kind": "rail"
+  },
+  {
+    "a": "takeo",
+    "b": "rail_fill_118",
+    "kind": "rail"
+  },
+  {
+    "a": "takeo",
+    "b": "rail_fill_161",
+    "kind": "rail"
+  },
+  {
+    "a": "takeo",
+    "b": "rail_fill_119",
+    "kind": "rail"
+  },
+  {
+    "a": "takeo",
+    "b": "rail_fill_160",
+    "kind": "rail"
+  },
+  {
+    "a": "ureshinonsen",
+    "b": "sasebo",
+    "kind": "rail"
+  },
+  {
+    "a": "ureshinonsen",
+    "b": "rail_fill_119",
+    "kind": "rail"
+  },
+  {
+    "a": "isahaya",
+    "b": "amakusa",
+    "kind": "rail"
+  },
+  {
+    "a": "isahaya",
+    "b": "nagasaki",
+    "kind": "rail"
+  },
+  {
+    "a": "shimabara",
+    "b": "omuta",
+    "kind": "rail"
+  },
+  {
+    "a": "shimabara",
+    "b": "amakusa",
+    "kind": "rail"
+  },
+  {
+    "a": "omuta",
+    "b": "tamana",
+    "kind": "rail"
+  },
+  {
+    "a": "omuta",
+    "b": "misumi",
+    "kind": "rail"
+  },
+  {
+    "a": "omuta",
+    "b": "yanagawa",
+    "kind": "rail"
+  },
+  {
+    "a": "tamana",
+    "b": "kumamoto",
+    "kind": "rail"
+  },
+  {
+    "a": "tamana",
+    "b": "kurume",
+    "kind": "rail"
+  },
+  {
+    "a": "kikuchi",
+    "b": "rail_fill_126",
+    "kind": "rail"
+  },
+  {
+    "a": "kikuchi",
+    "b": "rail_fill_125",
+    "kind": "rail"
+  },
+  {
+    "a": "kikuchi",
+    "b": "kushikino",
+    "kind": "rail"
+  },
+  {
+    "a": "kikuchi",
+    "b": "takara_kyushu",
+    "kind": "rail"
+  },
+  {
+    "a": "takachiho",
+    "b": "rail_fill_126",
+    "kind": "rail"
+  },
+  {
+    "a": "takachiho",
+    "b": "rail_fill_124",
+    "kind": "rail"
+  },
+  {
+    "a": "hyuga",
+    "b": "rail_fill_123",
+    "kind": "rail"
+  },
+  {
+    "a": "hyuga",
+    "b": "saito_miyazaki",
+    "kind": "rail"
+  },
+  {
+    "a": "hyuga",
+    "b": "takanabe",
+    "kind": "rail"
+  },
+  {
+    "a": "saito_miyazaki",
+    "b": "nobeoka",
+    "kind": "rail"
+  },
+  {
+    "a": "saito_miyazaki",
+    "b": "nichinan",
+    "kind": "rail"
+  },
+  {
+    "a": "takanabe",
+    "b": "saiki",
+    "kind": "rail"
+  },
+  {
+    "a": "takanabe",
+    "b": "usuki",
+    "kind": "rail"
+  },
+  {
+    "a": "kobayashi",
+    "b": "nobeoka",
+    "kind": "rail"
+  },
+  {
+    "a": "kobayashi",
+    "b": "miyakonojo",
+    "kind": "rail"
+  },
+  {
+    "a": "kushikino",
+    "b": "kirishima",
+    "kind": "rail"
+  },
+  {
+    "a": "kushikino",
+    "b": "sendai_kago",
+    "kind": "rail"
+  },
+  {
+    "a": "kushikino",
+    "b": "chiran",
+    "kind": "rail"
+  },
+  {
+    "a": "kanoya",
+    "b": "shibushi",
+    "kind": "rail"
+  },
+  {
+    "a": "kanoya",
+    "b": "miyakonojo",
+    "kind": "rail"
+  },
+  {
+    "a": "shibushi",
+    "b": "miyazaki",
+    "kind": "rail"
+  },
+  {
+    "a": "tarumizu",
+    "b": "chiran",
+    "kind": "rail"
+  },
+  {
+    "a": "motobu",
+    "b": "nago",
+    "kind": "rail"
+  },
+  {
+    "a": "motobu",
+    "b": "rail_fill_128",
+    "kind": "rail"
+  },
+  {
+    "a": "chatan",
+    "b": "rail_fill_129",
+    "kind": "rail"
+  },
+  {
+    "a": "chatan",
+    "b": "rail_fill_128",
     "kind": "rail"
   }
 ];

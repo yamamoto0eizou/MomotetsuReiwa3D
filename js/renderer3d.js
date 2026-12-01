@@ -1647,6 +1647,7 @@
     this._arrowOutlinesMesh = null;
     this._arrowItems = [];
     this._arrowNeighborMap = {};
+    this._adjById = {};
     this._onPickArrow = null;
     this._arrowOrigin = null;
     this._arrowViewport = null;
@@ -2080,12 +2081,19 @@
 
     var edges = Array.isArray(mapData.edges) ? mapData.edges : [];
     this._edgeKindMap = {};
+    this._adjById = {};
     for (var ek = 0; ek < edges.length; ek++) {
       var ed = edges[ek];
-      if (!ed) continue;
+      if (!ed || !this.byId[ed.a] || !this.byId[ed.b]) continue;
       var kd = ed.kind || 'rail';
       this._edgeKindMap[ed.a + '|' + ed.b] = kd;
       this._edgeKindMap[ed.b + '|' + ed.a] = kd;
+      if (!this._adjById[ed.a]) this._adjById[ed.a] = {};
+      if (!this._adjById[ed.b]) this._adjById[ed.b] = {};
+      this._adjById[ed.a][ed.b] = true;
+      if (!ed.oneWay) {
+        this._adjById[ed.b][ed.a] = true;
+      }
     }
     var landmarks = scaledMap.landmarks;
 
@@ -2171,6 +2179,7 @@
     this._airDiscMesh = null;
     this._airDiscNodes = [];
     this._arrowNeighborMap = {};
+    this._adjById = {};
     this._autumnTex = null;
     this._snowTex = null;
     this._foliageMesh = null;
@@ -2888,6 +2897,25 @@
       };
     }
 
+    var MAJOR_BUILDING_HUBS = {
+      tokyo: true, shinjuku: true, yokohama: true, osaka: true, kyoto: true,
+      kobe: true, nagoya: true, sapporo: true, sendai: true, fukuoka: true,
+      hiroshima: true, naha: true, kanazawa: true, niigata: true, takamatsu: true,
+      kagoshima: true, kumamoto: true, hakodate: true, asahikawa: true,
+      okayama: true, matsuyama: true, shizuoka: true, utsunomiya: true, chiba: true
+    };
+    function shouldPlaceStationBuilding(node) {
+      if (!node || node.type !== 'property') return false;
+      if (MAJOR_BUILDING_HUBS[node.id]) return true;
+      var s = String(node.id || '');
+      var h = 2166136261;
+      for (var hi = 0; hi < s.length; hi++) {
+        h ^= s.charCodeAt(hi);
+        h = (h * 16777619) >>> 0;
+      }
+      return (h % 100) < 22;
+    }
+
     for (var i = 0; i < count; i++) {
       var node = nodes[i];
       var t = node.type || 'blue';
@@ -2924,7 +2952,7 @@
 
         var apron = computeSafeApron(node, baseY);
         this._stationApronById[node.id] = apron;
-        if (t === 'property') {
+        if (shouldPlaceStationBuilding(node)) {
           var hScale = ts * 0.50;
           var hMat = makeMatrix(apron.x, baseY - 0.02, apron.z, 0, apron.yaw, 0, hScale, hScale, hScale);
           this._houseSlotByNodeId[node.id] = stationHouseMatrices.length;
@@ -3348,6 +3376,7 @@
     var apronPositions = [];
     for (var ai = 0; ai < propNodes.length; ai++) {
       var aid = propNodes[ai].id;
+      if (this._houseSlotByNodeId && this._houseSlotByNodeId[aid] == null) continue;
       var aap = this._stationApronById && this._stationApronById[aid];
       if (aap) apronPositions.push({ id: aid, x: aap.x, z: aap.z });
     }
@@ -6265,6 +6294,7 @@
     }
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     mesh.count = 0;
+    mesh.visible = false;
     mesh.frustumCulled = false;
     mesh.renderOrder = 1001;
     this.scene.add(mesh);
@@ -6284,6 +6314,7 @@
     }
     if (outlineMesh.instanceColor) outlineMesh.instanceColor.needsUpdate = true;
     outlineMesh.count = 0;
+    outlineMesh.visible = false;
     outlineMesh.frustumCulled = false;
     outlineMesh.renderOrder = 1000;
     this.scene.add(outlineMesh);
@@ -7797,6 +7828,18 @@
       this._camDesiredDist = Math.max(this._camDesiredDist, this._baseCamDist / 1.08);
     }
 
+    var adjForOrigin = (this._adjById && this._adjById[fromNodeId]) ? this._adjById[fromNodeId] : null;
+    if (!adjForOrigin && global.Momo && global.Momo.MapData && Array.isArray(global.Momo.MapData.edges)) {
+      adjForOrigin = {};
+      var fallbackEdges = global.Momo.MapData.edges;
+      for (var fe = 0; fe < fallbackEdges.length; fe++) {
+        var fed = fallbackEdges[fe];
+        if (!fed) continue;
+        if (fed.a === fromNodeId) adjForOrigin[fed.b] = true;
+        else if (!fed.oneWay && fed.b === fromNodeId) adjForOrigin[fed.a] = true;
+      }
+    }
+
     var choiceById = {};
     if (opts && Array.isArray(opts.choices)) {
       for (var c = 0; c < opts.choices.length; c++) {
@@ -7817,14 +7860,16 @@
       if (!nbId || seenNb[nbId]) continue;
       var nb = this.byId[nbId];
       if (!nb || nb === fromNode) continue;
+      // Strict edge verification: never render an arrow toward a ghost or non-adjacent node (including backtrack)
+      if (!adjForOrigin || !adjForOrigin[nbId]) continue;
       seenNb[nbId] = true;
 
       var dx = nb.x - fromNode.x;
       var dz = nb.z - fromNode.z;
       var dist = Math.hypot(dx, dz);
-      var ux = dist > 0.001 ? (dx / dist) : 0;
-      var uz = dist > 0.001 ? (dz / dist) : 1;
-      if (dist <= 0.001) dist = 1;
+      if (dist <= 0.001) continue;
+      var ux = dx / dist;
+      var uz = dz / dist;
       var yaw = Math.atan2(ux, uz);
 
       var chRec = choiceById[nbId];
@@ -7848,10 +7893,12 @@
       }
 
       // Leave room on short links, even with the larger arrow outlines.
-      aScale = Math.min(aScale, dist * 0.45);
+      var maxScale = dist * 0.45;
+      aScale = Math.min(aScale, maxScale);
       var nbH = getNodeSurfaceY(nb);
-      var ay = Math.max(fromH, nbH) + 0.76 * aScale;
-      var placeDist = Math.min(dist * 0.54, this._tileSize * 1.15, Math.max(this._tileSize * 0.84, dist * 0.36));
+      var ayBase = Math.max(fromH, nbH);
+      var ay = ayBase + 0.76 * aScale;
+      var placeDist = Math.min(dist * 0.50, this._tileSize * 1.15, Math.max(this._tileSize * 0.84, dist * 0.36));
       var bx = fromNode.x + ux * placeDist;
       var bz = fromNode.z + uz * placeDist;
 
@@ -7869,6 +7916,8 @@
         baseX: bx,
         baseZ: bz,
         ay: ay,
+        ayBase: ayBase,
+        maxScale: maxScale,
         scale: aScale,
         kind: kind,
         ux: ux,
@@ -7879,82 +7928,32 @@
       idx++;
     }
     this._arrowsMesh.count = idx;
+    this._arrowsMesh.visible = idx > 0;
     this._arrowsMesh.instanceMatrix.needsUpdate = true;
     if (this._arrowsMesh.instanceColor) {
       this._arrowsMesh.instanceColor.needsUpdate = true;
     }
     if (this._arrowOutlinesMesh) {
       this._arrowOutlinesMesh.count = idx;
+      this._arrowOutlinesMesh.visible = idx > 0;
       this._arrowOutlinesMesh.instanceMatrix.needsUpdate = true;
       if (this._arrowOutlinesMesh.instanceColor) {
         this._arrowOutlinesMesh.instanceColor.needsUpdate = true;
       }
     }
+    if (idx === 0) {
+      this.clearDirectionArrows();
+      return;
+    }
+    this._arrowHudRefreshAt = 0;
     this._updateDirectionArrowTransforms(0, performance.now());
   };
-
-  function keepArrowClear(point, radius, width, height, obstacles, originX, originY, dirX, dirY, arrowGap) {
-    var minX = Math.min(radius + 4, width / 2);
-    var minY = Math.min(radius + 4, height / 2);
-    var maxX = width - minX;
-    var maxY = height - minY;
-    var x = Math.max(minX, Math.min(maxX, point.x));
-    var y = Math.max(minY, Math.min(maxY, point.y));
-    point.set(x, y, point.z);
-    function overlaps(px, py) {
-      return obstacles.some(function (box) {
-        var margin = radius + (box.arrow ? arrowGap : 0);
-        return px + margin > box.left && px - margin < box.right &&
-          py + margin > box.top && py - margin < box.bottom;
-      });
-    }
-    if (!overlaps(x, y)) return true;
-
-    // An available rectangle starts at a viewport edge or just outside an obstacle.
-    var xs = [x, minX, maxX];
-    var ys = [y, minY, maxY];
-    obstacles.forEach(function (box) {
-      var margin = radius + (box.arrow ? arrowGap : 0) + 1;
-      xs.push(box.left - margin, box.right + margin);
-      ys.push(box.top - margin, box.bottom + margin);
-    });
-    var best = Infinity;
-    for (var i = 0; i < xs.length; i++) {
-      var px = xs[i];
-      if (px < minX || px > maxX) continue;
-      for (var j = 0; j < ys.length; j++) {
-        var py = ys[j];
-        if (py < minY || py > maxY || overlaps(px, py)) continue;
-        var opposite = Math.max(0, -((px - originX) * dirX + (py - originY) * dirY));
-        var cost = (px - x) * (px - x) + (py - y) * (py - y) + opposite * opposite * 6;
-        if (cost >= best) continue;
-        best = cost;
-        point.set(px, py, point.z);
-      }
-    }
-    return best !== Infinity;
-  }
 
   Renderer3D.prototype._getArrowViewport = function (now) {
     if (this._arrowViewport && now < this._arrowHudRefreshAt) return this._arrowViewport;
     var canvas = this.renderer.domElement.getBoundingClientRect();
-    var boxes = [];
-    var chatOpen = false;
-    var ids = ['hud-steps-pill', 'move-controls-panel', 'hud-dice-banner',
-      'chat-toggle-btn', 'chat-drawer', 'hud-guides-moving'];
-    ids.forEach(function (id) {
-      var panel = document.getElementById(id);
-      if (!panel || !panel.getClientRects().length || global.getComputedStyle(panel).visibility === 'hidden') return;
-      var rect = panel.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      if (id === 'chat-drawer') chatOpen = true;
-      boxes.push({
-        left: rect.left - canvas.left - 5, right: rect.right - canvas.left + 5,
-        top: rect.top - canvas.top - 5, bottom: rect.bottom - canvas.top + 5
-      });
-    });
     this._arrowHudRefreshAt = now + 100;
-    this._arrowViewport = { width: canvas.width, height: canvas.height, boxes: boxes, chatOpen: chatOpen };
+    this._arrowViewport = { width: canvas.width, height: canvas.height, boxes: [], chatOpen: false };
     return this._arrowViewport;
   };
 
@@ -7969,16 +7968,8 @@
     camera.updateMatrixWorld();
     var depthMatrix = camera.matrixWorldInverse.elements;
     var projection = camera.projectionMatrix.elements;
-    var obstacles = viewport.boxes.slice();
-    var compactChat = viewport.chatOpen && width >= 480 && width <= 760 && height <= 450;
-    var arrowGap = compactChat ? 20 : 0;
     var point = this._tmpVec3;
     var dimensions = this._tmpVec3b;
-    var origin = this._arrowOrigin;
-    point.set(origin.x, getNodeSurfaceY(origin), origin.z).project(camera);
-    var originX = (point.x + 1) * width / 2;
-    var originY = (1 - point.y) * height / 2;
-    var pitch = this._overviewMode ? Math.sin(68 * Math.PI / 180) : Math.sin(this._camPitchRad);
     var bob = Math.sin(elapsedSec * 5.2) * 0.12;
     var backBob = -Math.sin(elapsedSec * 4.6) * 0.14;
     var backLift = Math.sin(elapsedSec * 4.6) * 0.05;
@@ -7990,48 +7981,32 @@
       var pulse = shortest ? (1 + 0.08 * Math.sin(elapsedSec * 7)) : 1;
       var slide = (backtrack ? backBob : bob) * arrow.scale;
       var x = arrow.baseX + arrow.ux * slide;
-      var y = arrow.ay + (backtrack ? backLift : 0);
       var z = arrow.baseZ + arrow.uz * slide;
       var scale = arrow.scale * pulse;
+      var yBase = arrow.ayBase != null ? arrow.ayBase : (arrow.ay - 0.76 * arrow.scale);
+      var y = yBase + 0.76 * scale + (backtrack ? backLift : 0);
       var depth = -(depthMatrix[2] * x + depthMatrix[6] * y + depthMatrix[10] * z + depthMatrix[14]);
-      point.set(x, y, z);
       if (depth > camera.near) {
-        // Stabilize the perceived size in CSS pixels across perspective zoom and DPI.
+        // Stabilize the perceived size in CSS pixels across zoom levels while keeping the arrow strictly on-edge.
         var pixelsPerUnit = height * projection[5] / (2 * depth);
-        var minSize = shortest ? 56 : 48;
-        var maxSize = shortest ? 78 : 66;
-        if (compactChat || (viewport.chatOpen && width <= 480)) maxSize = minSize;
-        var screenSize = Math.max(minSize, Math.min(maxSize, scale * pixelsPerUnit));
-        scale = screenSize / pixelsPerUnit;
-        var radius = screenSize * 0.62 + 3;
-        point.project(camera);
-        point.set((point.x + 1) * width / 2, (1 - point.y) * height / 2, point.z);
-        var dirLen = Math.hypot(arrow.ux, arrow.uz * pitch) || 1;
-        var dx = arrow.ux / dirLen;
-        var dy = arrow.uz * pitch / dirLen;
-        var along = (point.x - originX) * dx + (point.y - originY) * dy;
-        var minOffset = radius + 14;
-        var maxOffset = Math.max(minOffset, Math.min(width, height) * 0.24);
-        var shift = Math.max(minOffset, Math.min(maxOffset, along)) - along;
-        point.x += dx * shift;
-        point.y += dy * shift;
-        if (!keepArrowClear(point, radius, width, height, obstacles, originX, originY, dx, dy, arrowGap) && arrowGap) {
-          // Keep choices clear of the HUD when a full gap will not fit.
-          keepArrowClear(point, radius, width, height, obstacles, originX, originY, dx, dy, 0);
+        if (pixelsPerUnit > 0.001) {
+          var minSize = shortest ? 52 : 44;
+          var maxSize = shortest ? 74 : 62;
+          var screenSize = Math.max(minSize, Math.min(maxSize, scale * pixelsPerUnit));
+          scale = Math.min(arrow.maxScale || (arrow.scale * 1.4), screenSize / pixelsPerUnit);
+          y = yBase + 0.76 * scale + (backtrack ? backLift : 0);
         }
-        obstacles.push({ left: point.x - radius, right: point.x + radius, top: point.y - radius, bottom: point.y + radius, arrow: true });
-        point.set(2 * point.x / width - 1, 1 - 2 * point.y / height, point.z).unproject(camera);
       }
 
+      point.set(x, y + 0.04 * scale, z);
       this._tmpQuat.setFromAxisAngle(this._yAxis, arrow.yaw);
       dimensions.set(scale, scale, scale);
-      point.y += 0.04 * scale;
       this._tmpMat4.compose(point, this._tmpQuat, dimensions);
       this._arrowsMesh.setMatrixAt(i, this._tmpMat4);
 
       if (this._arrowOutlinesMesh) {
         dimensions.set(scale * 1.22, scale * 0.92, scale * 1.22);
-        point.y -= 0.07 * scale;
+        point.y = y - 0.03 * scale;
         this._tmpMat4.compose(point, this._tmpQuat, dimensions);
         this._arrowOutlinesMesh.setMatrixAt(i, this._tmpMat4);
       }
@@ -8047,16 +8022,20 @@
   Renderer3D.prototype.clearDirectionArrows = function () {
     if (this._arrowsMesh) {
       this._arrowsMesh.count = 0;
+      this._arrowsMesh.visible = false;
       this._arrowsMesh.instanceMatrix.needsUpdate = true;
     }
     if (this._arrowOutlinesMesh) {
       this._arrowOutlinesMesh.count = 0;
+      this._arrowOutlinesMesh.visible = false;
       this._arrowOutlinesMesh.instanceMatrix.needsUpdate = true;
     }
     this._arrowItems = [];
     this._arrowNeighborMap = {};
     this._onPickArrow = null;
     this._arrowOrigin = null;
+    this._arrowViewport = null;
+    this._arrowHudRefreshAt = 0;
   };
 
   Renderer3D.prototype._setReachableDim = function (enabled, nodeIds) {
@@ -9028,7 +9007,7 @@
     this._raycaster.setFromCamera({ x: ndcX, y: ndcY }, this.camera);
 
     // 1. Direction Arrows (and dark outline rims) have highest priority when active
-    if (this._arrowsMesh && this._arrowItems.length > 0 && this._onPickArrow) {
+    if (this._arrowsMesh && this._arrowsMesh.visible && this._arrowItems.length > 0 && this._onPickArrow) {
       var arrowTargets = this._arrowOutlinesMesh ? [this._arrowsMesh, this._arrowOutlinesMesh] : [this._arrowsMesh];
       var arrowHits = this._raycaster.intersectObjects(arrowTargets, false);
       if (arrowHits.length > 0 && typeof arrowHits[0].instanceId === 'number') {

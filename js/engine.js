@@ -970,12 +970,26 @@
     return typeof dists[fromNodeId] === 'number' ? dists[fromNodeId] : Infinity;
   };
 
+  function filterValidAdjacentIds(lookup, originId, list) {
+    if (!Array.isArray(list) || !lookup || !lookup.byId) return [];
+    var out = [];
+    var seen = {};
+    for (var i = 0; i < list.length; i++) {
+      var id = list[i];
+      if (!id || id === originId || seen[id] || !lookup.byId[id]) continue;
+      seen[id] = true;
+      out.push(id);
+    }
+    return out;
+  }
+
   Engine.prototype._computeValidNeighbors = function (nodeId, prevNodeId) {
     var lookup = getMapLookup();
+    if (!nodeId || !lookup.byId[nodeId]) return [];
     var unchis = (this.state && this.state.unchis) || {};
-    var rawAdj = (lookup.adj && lookup.adj[nodeId]) || [];
+    var rawAdj = filterValidAdjacentIds(lookup, nodeId, (lookup.adj && lookup.adj[nodeId]) || []);
     if (!rawAdj.length && lookup.revAdj && lookup.revAdj[nodeId]) {
-      rawAdj = lookup.revAdj[nodeId];
+      rawAdj = filterValidAdjacentIds(lookup, nodeId, lookup.revAdj[nodeId]);
     }
     var open = rawAdj.filter(function (id) { return !(unchis[id] > 0); });
     var forward = open.filter(function (id) { return id !== prevNodeId; });
@@ -1175,7 +1189,11 @@
     var p = this.state.players[idx];
     if (!p || !p.nodeId) return [];
     var lookup = getMapLookup();
-    var adjHere = lookup.adj[p.nodeId] || [];
+    if (!lookup.byId[p.nodeId]) return [];
+    var adjHere = filterValidAdjacentIds(lookup, p.nodeId, lookup.adj[p.nodeId] || []);
+    if (!adjHere.length && lookup.revAdj && lookup.revAdj[p.nodeId]) {
+      adjHere = filterValidAdjacentIds(lookup, p.nodeId, lookup.revAdj[p.nodeId]);
+    }
     if (
       idx === this.state.currentPlayerIdx &&
       p._reverseMustFirstStepId &&
@@ -1197,10 +1215,17 @@
       ? this.state.stepHistory[this.state.stepHistory.length - 1].fromNodeId
       : null;
     var list = this._computeValidNeighbors(p.nodeId, canBacktrack ? backId : p.prevNodeId);
-    if (canBacktrack && backId && !(this.state.unchis[backId] > 0) && list.indexOf(backId) === -1) {
+    if (
+      canBacktrack &&
+      backId &&
+      lookup.byId[backId] &&
+      adjHere.indexOf(backId) !== -1 &&
+      !(this.state.unchis[backId] > 0) &&
+      list.indexOf(backId) === -1
+    ) {
       list.push(backId);
     }
-    return list;
+    return filterValidAdjacentIds(lookup, p.nodeId, list);
   };
 
   Engine.prototype.getShortestPathToGoal = function (fromNodeId, targetNodeIdOpt) {
@@ -1274,7 +1299,7 @@
     ) {
       var lastStepChoice = this.state.stepHistory[this.state.stepHistory.length - 1];
       var lastFrom = lastStepChoice && lastStepChoice.fromNodeId;
-      if (lastFrom && (neighbors.indexOf(lastFrom) !== -1 || this.canUndoStep())) {
+      if (lastFrom && neighbors.indexOf(lastFrom) !== -1) {
         backtrackNodeId = lastFrom;
       }
     }
@@ -1793,6 +1818,7 @@
       ok: true,
       undone: false,
       fromNodeId: fromNodeId,
+      prevNodeId: historyEntry.prevNodeId,
       toNodeId: targetNeighborId,
       remainingSteps: this.state.pendingSteps,
       canUndo: this.state.stepHistory.length > 0,
@@ -1859,6 +1885,7 @@
       ok: true,
       undone: true,
       fromNodeId: currentPos,
+      prevNodeId: p.prevNodeId,
       toNodeId: p.nodeId,
       remainingSteps: this.state.pendingSteps,
       canUndo: this.state.stepHistory.length > 0,
@@ -7189,12 +7216,17 @@
         if (curP._zekkochoElapsed >= cfgMaxZ) {
           remainZ = 0;
         }
+      } else if (curP._zekkochoCooldown > 0) {
+        curP._zekkochoCooldown -= 1;
       }
       curP.zekkochoTurns = remainZ;
       curP.buffs.zekkochoTurns = remainZ;
       if (remainZ <= 0) {
         curP.buffs.chouZekkochoTurns = 0;
         curP._zekkochoElapsed = 0;
+        if (wasZekThisTurn) {
+          curP._zekkochoCooldown = 4;
+        }
       } else if (curP.buffs.chouZekkochoTurns > remainZ) {
         curP.buffs.chouZekkochoTurns = remainZ;
       }
@@ -7205,7 +7237,7 @@
     if (nextP && !res.gameOver && !res.needSettlement && nextP.zone !== 'bombiras') {
       var nextZek = !!(nextP.zekkochoTurns > 0 || (nextP.buffs && (nextP.buffs.zekkochoTurns > 0 || nextP.buffs.chouZekkochoTurns > 0)));
       // Natural per-turn Zekkocho rates from Config: 4.5% normal + 1.5% chou = 6% (< 8%)
-      if (!nextZek) {
+      if (!nextZek && !(nextP._zekkochoCooldown > 0)) {
         var cfgZ = getConfig();
         var zRate = typeof cfgZ.ZEKKOCHO_RATE === 'number' ? cfgZ.ZEKKOCHO_RATE : 0.045;
         var cRate = typeof cfgZ.CHOU_ZEKKOCHO_RATE === 'number' ? cfgZ.CHOU_ZEKKOCHO_RATE : 0.015;

@@ -181,6 +181,8 @@
     this._moveSpeedKey = null;
     this._onlineContinueInfo = { available: false, summary: '', onClick: null };
     this._onlineRejoinInfo = null;
+    this._onlineBoundCallbacks = {};
+    this._rejoinPopupCallbacks = null;
     this._settlementConfirm = null;
     this._gameoverConfirm = null;
     this._setupState = null;
@@ -189,7 +191,7 @@
       playerName: 'ももたろ',
       mode: 'battle3',
       years: 3,
-      startMoney: 1000,
+      startMoney: 10000,
       playerCount: 4,
       isPublic: true,
       recentRooms: [],
@@ -198,6 +200,13 @@
       statusText: '合言葉を入力してルームを作成または参加してください。',
       isHost: false,
       connected: false,
+      connecting: false,
+      continueMode: false,
+      continueSlots: [],
+      continueSaveMeta: null,
+      continueCanStart: false,
+      myClaimedSlotIdx: -1,
+      myPeerId: '',
       callbacks: null
     };
     this._chatState = {
@@ -635,6 +644,68 @@
     if (banner) banner.classList.remove('hidden');
   };
 
+  UIManager.prototype.showOnlineRejoinPopup = function (rejoinInfo, onAccept, onDecline) {
+    var dlg = $('online-rejoin-popup');
+    if (!dlg || !rejoinInfo || !rejoinInfo.passphrase) return;
+    var self = this;
+    var roomEl = $('online-rejoin-popup-room');
+    var acceptBtn = $('btn-rejoin-popup-accept');
+    var declineBtn = $('btn-rejoin-popup-decline');
+    if (roomEl) {
+      var parts = ['合言葉「' + rejoinInfo.passphrase + '」'];
+      if (rejoinInfo.playerName) parts.push('社長: ' + rejoinInfo.playerName);
+      if (rejoinInfo.isHost) parts.push('（ホスト）');
+      roomEl.textContent = parts.join(' ／ ');
+    }
+    this._rejoinPopupCallbacks = {
+      onAccept: typeof onAccept === 'function' ? onAccept : null,
+      onDecline: typeof onDecline === 'function' ? onDecline : null,
+      info: rejoinInfo
+    };
+    if (acceptBtn) {
+      acceptBtn.onclick = function () {
+        var cbs = self._rejoinPopupCallbacks;
+        self.hideOnlineRejoinPopup();
+        if (cbs && typeof cbs.onAccept === 'function') cbs.onAccept(cbs.info);
+      };
+    }
+    if (declineBtn) {
+      declineBtn.onclick = function () {
+        var cbs = self._rejoinPopupCallbacks;
+        self.hideOnlineRejoinPopup();
+        if (cbs && typeof cbs.onDecline === 'function') cbs.onDecline(cbs.info);
+      };
+    }
+    dlg.oncancel = function (e) {
+      e.preventDefault();
+      var cbs = self._rejoinPopupCallbacks;
+      self.hideOnlineRejoinPopup();
+      if (cbs && typeof cbs.onDecline === 'function') cbs.onDecline(cbs.info);
+    };
+    dlg.classList.remove('hidden');
+    if (typeof dlg.showModal === 'function') {
+      if (!dlg.open) {
+        try { dlg.showModal(); } catch (err) { dlg.setAttribute('open', ''); }
+      }
+    } else {
+      dlg.setAttribute('open', '');
+    }
+    if (acceptBtn && typeof acceptBtn.focus === 'function') {
+      try { acceptBtn.focus(); } catch (err) { /* ignore */ }
+    }
+  };
+
+  UIManager.prototype.hideOnlineRejoinPopup = function () {
+    var dlg = $('online-rejoin-popup');
+    if (!dlg) return;
+    if (typeof dlg.close === 'function' && dlg.open) {
+      try { dlg.close(); } catch (err) { dlg.removeAttribute('open'); }
+    } else {
+      dlg.removeAttribute('open');
+    }
+    dlg.classList.add('hidden');
+  };
+
   UIManager.prototype.openHowToPlayModal = function () {
     return this._openModalPromise(function (box, finish) {
       box.innerHTML =
@@ -919,14 +990,30 @@
   /* ---------------------------------------------------------
      3. Online Passphrase Room Modal
      --------------------------------------------------------- */
+  UIManager.prototype.bindOnlineModal = function (callbacks) {
+    this._onlineBoundCallbacks = Object.assign({}, this._onlineBoundCallbacks || {}, callbacks || {});
+    if (this._onlineState) {
+      this._onlineState.callbacks = Object.assign({}, this._onlineState.callbacks || {}, callbacks || {});
+    }
+    var modal = $('online-modal');
+    if (modal && !modal.classList.contains('hidden')) {
+      this._renderOnlineBody();
+    }
+  };
+
   UIManager.prototype.showOnlineModal = function (callbacks) {
     var self = this;
     this.activeScreen = 'online';
-    this._onlineState.callbacks = callbacks || {};
+    this._onlineState.callbacks = Object.assign({}, this._onlineBoundCallbacks || {}, callbacks || {});
     this._onlineState.connected = false;
     this._onlineState.connecting = false;
     this._onlineState.isHost = false;
     this._onlineState.members = [];
+    this._onlineState.continueMode = false;
+    this._onlineState.continueSlots = [];
+    this._onlineState.continueSaveMeta = null;
+    this._onlineState.continueCanStart = false;
+    this._onlineState.myClaimedSlotIdx = -1;
     if (typeof this._onlineState.isPublic !== 'boolean') this._onlineState.isPublic = true;
     if (!Array.isArray(this._onlineState.recentRooms)) this._onlineState.recentRooms = [];
     this._onlineState.recentRoomsLoading = false;
@@ -1047,7 +1134,7 @@
   };
 
   UIManager.prototype.updateOnlineLobby = function (patch) {
-    if (!this._onlineState) return;
+    if (!this._onlineState || !patch) return;
     if (patch.statusText !== undefined) this._onlineState.statusText = patch.statusText;
     if (patch.members !== undefined) this._onlineState.members = patch.members;
     if (patch.connecting !== undefined) this._onlineState.connecting = !!patch.connecting;
@@ -1057,6 +1144,14 @@
     if (patch.years !== undefined) this._onlineState.years = patch.years;
     if (patch.startMoney !== undefined) this._onlineState.startMoney = patch.startMoney;
     if (patch.playerCount !== undefined) this._onlineState.playerCount = patch.playerCount;
+    if (patch.passphrase !== undefined) this._onlineState.passphrase = String(patch.passphrase || '');
+    if (patch.playerName !== undefined) this._onlineState.playerName = String(patch.playerName || '');
+    if (patch.continueMode !== undefined) this._onlineState.continueMode = !!patch.continueMode;
+    if (patch.continueSlots !== undefined) this._onlineState.continueSlots = Array.isArray(patch.continueSlots) ? patch.continueSlots : [];
+    if (patch.continueSaveMeta !== undefined) this._onlineState.continueSaveMeta = patch.continueSaveMeta || null;
+    if (patch.continueCanStart !== undefined) this._onlineState.continueCanStart = !!patch.continueCanStart;
+    if (patch.myClaimedSlotIdx !== undefined) this._onlineState.myClaimedSlotIdx = (typeof patch.myClaimedSlotIdx === 'number' ? patch.myClaimedSlotIdx : -1);
+    if (patch.myPeerId !== undefined) this._onlineState.myPeerId = String(patch.myPeerId || '');
     if (this._onlineState.connected) {
       this._recentFetchSeq = (this._recentFetchSeq || 0) + 1;
       this._stopRecentRoomsPolling();
@@ -1094,10 +1189,11 @@
       for (var i = 0; i < rooms.length; i++) {
         var r = rooms[i];
         var ruleText = (r.mode === 'classic') ? ((r.years || 10) + '年') : '3年決戦！';
-        var maxP = Math.max(2, Math.min(4, parseInt(r.maxPlayers, 10) || 4));
+        var maxCap = (Momo.Config && Momo.Config.MAX_PLAYERS) || 8;
+        var maxP = Math.max(2, Math.min(maxCap, parseInt(r.maxPlayers, 10) || 4));
         var memC = Math.max(1, parseInt(r.memberCount, 10) || 1);
         var isFull = memC >= maxP;
-        var isDisabled = !!(r.started || isFull);
+        var isDisabled = !!(r.started || isFull || st.connecting);
         var stateBadge = r.started
           ? '<span class="recent-room-state-tag">対局中</span>'
           : (isFull ? '<span class="recent-room-state-tag">満員</span>' : '');
@@ -1216,6 +1312,165 @@
     }
   };
 
+  UIManager.prototype._renderOnlineContinueHtml = function () {
+    var st = this._onlineState;
+    var meta = st.continueSaveMeta || null;
+    var metaName = meta && meta.name ? meta.name : '未選択';
+    var metaSummary = meta && meta.summary ? meta.summary : '下のセーブ一覧からセーブデータを選んでください';
+    var selectedBy = meta && meta.selectedByName ? (' ／ 選択者: ' + meta.selectedByName) : '';
+
+    var slots = Array.isArray(st.continueSlots) ? st.continueSlots : [];
+    var slotsHtml = '';
+    if (!slots.length) {
+      slotsHtml = '<div class="recent-rooms-empty">セーブデータを読み込むと参加社長一覧が表示されます。</div>';
+    } else {
+      slotsHtml = '<div class="cont-slots-list">';
+      for (var i = 0; i < slots.length; i++) {
+        var s = slots[i] || {};
+        var slotIdx = (typeof s.idx === 'number') ? s.idx : i;
+        var colObj = Momo.Config.PLAYER_COLORS[slotIdx] || Momo.Config.PLAYER_COLORS[0];
+        var dotColor = s.colorHex || colObj.hex;
+        var claimType = s.claimType || 'none';
+        var isSelfClaimed = (claimType === 'human') && (
+          (st.myPeerId && s.claimedByPeerId === st.myPeerId) ||
+          (typeof st.myClaimedSlotIdx === 'number' && st.myClaimedSlotIdx >= 0 && slotIdx === st.myClaimedSlotIdx)
+        );
+        var claimedByOther = (claimType === 'human' && !isSelfClaimed);
+        var isCpu = (claimType === 'cpu');
+        var assignLabel = claimType === 'human'
+          ? ('人間: ' + (s.claimedByName || '参加済み'))
+          : (isCpu ? 'CPU担当' : '未決定');
+        var assignClass = claimType === 'human' ? 'is-human' : (isCpu ? 'is-cpu' : 'is-none');
+        var moneyHtml = (typeof s.money === 'number')
+          ? '<span class="cont-slot-money">' + escapeHtml(formatMoney(s.money)) + '</span>'
+          : '';
+        var actionsHtml = isSelfClaimed
+          ? '<button type="button" class="btn-action-secondary cont-slot-btn" data-cont-unclaim="' + slotIdx + '">参加を取り消す</button>'
+          : '<button type="button" class="btn-action-primary cont-slot-btn" data-cont-claim="' + slotIdx + '"' + (claimedByOther ? ' disabled' : '') + '>参加する</button>' +
+            '<button type="button" class="btn-action-secondary cont-slot-btn" data-cont-cpu="' + slotIdx + '"' + (isCpu ? ' disabled' : '') + '>CPUにする</button>';
+
+        slotsHtml +=
+          '<div class="cont-slot-row' + (isSelfClaimed ? ' is-self-slot' : '') + '">' +
+            '<div class="cont-slot-left">' +
+              '<span class="mini-dot" style="display:inline-block;background:' + escapeHtml(dotColor) + ';flex-shrink:0;"></span>' +
+              '<span class="cont-slot-name">' + escapeHtml(s.name || ('プレイヤー' + (slotIdx + 1))) + '社長</span>' +
+              moneyHtml +
+            '</div>' +
+            '<div class="cont-slot-right">' +
+              '<span class="cont-assign-pill ' + assignClass + '">' + escapeHtml(assignLabel) + '</span>' +
+              actionsHtml +
+            '</div>' +
+          '</div>';
+      }
+      slotsHtml += '</div>';
+    }
+
+    var rawSaves = (Momo.Network && typeof Momo.Network.listOnlineSaves === 'function')
+      ? Momo.Network.listOnlineSaves()
+      : [];
+    var savesHtml = '<div class="cont-saves-list">';
+    for (var svIdx = 0; svIdx < 5; svIdx++) {
+      var sv = rawSaves[svIdx] || { slotIdx: svIdx, empty: true, name: 'スロット' + (svIdx + 1) };
+      var isEmpty = !!(sv.empty || (!sv.data && !sv.summary && !sv.currentYear));
+      var svName = sv.name || ('スロット' + (svIdx + 1));
+      var svSummary = isEmpty
+        ? '空スロット'
+        : (sv.summary || ((sv.currentYear || 1) + '年目' + (sv.currentMonth || 4) + '月・' + (sv.playerCount || '?') + '人'));
+      var isPicked = !!(meta && meta.slotIdx === svIdx && (!meta.ownerPeerId || !st.myPeerId || meta.ownerPeerId === st.myPeerId));
+      savesHtml +=
+        '<div class="cont-save-row' + (isEmpty ? ' is-empty' : '') + (isPicked ? ' is-selected' : '') + '">' +
+          '<span class="cont-save-idx">#' + (svIdx + 1) + '</span>' +
+          '<input type="text" id="cont-save-name-' + svIdx + '" class="text-input cont-save-name-input" maxlength="24" data-save-name-idx="' + svIdx + '" value="' + escapeHtml(svName) + '" aria-label="スロット' + (svIdx + 1) + 'の名前">' +
+          '<button type="button" class="btn-action-secondary cont-save-btn" data-save-rename-idx="' + svIdx + '">名前保存</button>' +
+          '<span class="cont-save-summary">' + escapeHtml(svSummary) + '</span>' +
+          '<button type="button" class="btn-action-primary cont-save-btn" data-save-pick-idx="' + svIdx + '"' + (isEmpty ? ' disabled' : '') + '>このセーブを選ぶ</button>' +
+        '</div>';
+    }
+    savesHtml += '</div>';
+
+    return (
+      '<div class="online-continue-banner">' +
+        '<div class="online-continue-banner-title">オンラインつづきから ロビー</div>' +
+        '<div class="online-continue-banner-meta">' +
+          '<span>選択中のセーブ: <strong>' + escapeHtml(metaName) + '</strong></span>' +
+          '<span>' + escapeHtml(metaSummary + selectedBy) + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<div class="online-continue-section-title">参加社長の割り当て（全員が人間またはCPUでスタート可能）</div>' +
+      slotsHtml +
+      '<div class="online-continue-section-title">セーブデータを選択（このPCに5個保存・名前変更可）</div>' +
+      savesHtml
+    );
+  };
+
+  UIManager.prototype._bindOnlineContinueEvents = function (body) {
+    var self = this;
+    var st = this._onlineState;
+    if (!body) return;
+    body.querySelectorAll('[data-cont-claim]').forEach(function (btn) {
+      btn.onclick = function () {
+        if (btn.disabled) return;
+        var idx = parseInt(btn.getAttribute('data-cont-claim'), 10);
+        if (st.callbacks && typeof st.callbacks.onContinueClaimSlot === 'function') {
+          st.callbacks.onContinueClaimSlot(idx);
+        }
+      };
+    });
+    body.querySelectorAll('[data-cont-unclaim]').forEach(function (btn) {
+      btn.onclick = function () {
+        var idx = parseInt(btn.getAttribute('data-cont-unclaim'), 10);
+        if (st.callbacks && typeof st.callbacks.onContinueUnclaimSlot === 'function') {
+          st.callbacks.onContinueUnclaimSlot(idx);
+        }
+      };
+    });
+    body.querySelectorAll('[data-cont-cpu]').forEach(function (btn) {
+      btn.onclick = function () {
+        if (btn.disabled) return;
+        var idx = parseInt(btn.getAttribute('data-cont-cpu'), 10);
+        if (st.callbacks && typeof st.callbacks.onContinueSetSlotCpu === 'function') {
+          st.callbacks.onContinueSetSlotCpu(idx);
+        }
+      };
+    });
+    body.querySelectorAll('[data-save-pick-idx]').forEach(function (btn) {
+      btn.onclick = function () {
+        if (btn.disabled) return;
+        var sIdx = parseInt(btn.getAttribute('data-save-pick-idx'), 10);
+        if (st.callbacks && typeof st.callbacks.onContinueSelectLocalSave === 'function') {
+          st.callbacks.onContinueSelectLocalSave(sIdx);
+        }
+      };
+    });
+    body.querySelectorAll('[data-save-rename-idx]').forEach(function (btn) {
+      btn.onclick = function () {
+        var sIdx = parseInt(btn.getAttribute('data-save-rename-idx'), 10);
+        var nameInput = body.querySelector('[data-save-name-idx="' + sIdx + '"]');
+        var newName = nameInput ? String(nameInput.value || '').trim() : '';
+        if (!newName) {
+          self.showToast('セーブ名を入力してください');
+          return;
+        }
+        if (st.callbacks && typeof st.callbacks.onContinueRenameLocalSave === 'function') {
+          st.callbacks.onContinueRenameLocalSave(sIdx, newName);
+        } else if (Momo.Network && typeof Momo.Network.renameOnlineSlot === 'function') {
+          Momo.Network.renameOnlineSlot(sIdx, newName);
+          self.showToast('セーブ名「' + newName + '」を保存しました');
+          self._renderOnlineBody();
+        }
+      };
+    });
+    var startContBtn = $('btn-online-continue-start');
+    if (startContBtn) {
+      startContBtn.onclick = function () {
+        if (startContBtn.disabled || !st.continueCanStart) return;
+        if (st.callbacks && typeof st.callbacks.onContinueStart === 'function') {
+          st.callbacks.onContinueStart();
+        }
+      };
+    }
+  };
+
   UIManager.prototype._renderOnlineBody = function () {
     var self = this;
     var st = this._onlineState;
@@ -1257,16 +1512,11 @@
     for (var pc = 2; pc <= maxP; pc++) {
       countOptionsHtml += '<option value="' + pc + '"' + ((st.playerCount || 4) === pc ? ' selected' : '') + '>' + pc + '人</option>';
     }
-    var startMoneyOpts = [
-      { v: 1000, label: '1000万円（標準）' },
-      { v: 10000, label: '1億円' },
-      { v: 50000, label: '5億円' },
-      { v: 100000, label: '10億円' }
-    ];
-    var startMoneyHtml = '';
-    for (var sm = 0; sm < startMoneyOpts.length; sm++) {
-      startMoneyHtml += '<option value="' + startMoneyOpts[sm].v + '"' + ((st.startMoney || 1000) === startMoneyOpts[sm].v ? ' selected' : '') + '>' + startMoneyOpts[sm].label + '</option>';
+    var startMoneyOku = Math.max(1, Math.min(100000, Math.round((st.startMoney || 10000) / 10000)));
+    if (st.mode === 'classic' && (!st.startMoney || st.startMoney < 10000)) {
+      st.startMoney = startMoneyOku * 10000;
     }
+    var startMoneyPreview = formatMoney(startMoneyOku * 10000);
     var rejoinModalHtml = (!st.connected && this._onlineRejoinInfo && this._onlineRejoinInfo.passphrase)
       ? '<div id="online-rejoin-banner-modal" class="online-rejoin-banner">' +
           '<span class="online-rejoin-text">前回の部屋「' + escapeHtml(this._onlineRejoinInfo.passphrase) + '」へ復帰できます</span>' +
@@ -1274,8 +1524,61 @@
         '</div>'
       : '';
     var continueModalHtml = (!st.connected && this._onlineContinueInfo && this._onlineContinueInfo.available)
-      ? '<button type="button" id="btn-online-continue-modal" class="btn-action-primary" style="background:linear-gradient(180deg,#38bdf8,#0284c7);">オンラインつづきから（ホスト再開）</button>'
+      ? '<button type="button" id="btn-online-continue-modal" class="btn-action-primary" style="background:linear-gradient(180deg,#38bdf8,#0284c7);border-color:#075985;box-shadow:0 3px 0 #075985;">オンラインつづきから（ホスト再開）</button>'
       : '';
+
+    var connectedMiddleHtml = '';
+    if (!st.connected) {
+      connectedMiddleHtml =
+        '<label class="online-public-toggle" for="online-public-checkbox">' +
+          '<input type="checkbox" id="online-public-checkbox"' + (st.isPublic !== false ? ' checked' : '') + '>' +
+          '<span>最近できた部屋一覧に公開する</span>' +
+        '</label>' +
+        '<div class="online-action-grid">' +
+          '<button type="button" id="btn-online-host" class="btn-action-primary"' + (st.connecting ? ' disabled' : '') + '>ルームをつくる（ホスト）</button>' +
+          '<button type="button" id="btn-online-join" class="btn-action-secondary"' + (st.connecting ? ' disabled' : '') + '>ルームにはいる（ゲスト）</button>' +
+          continueModalHtml +
+        '</div>' +
+        '<div id="online-recent-rooms">' + self._renderRecentRoomsInnerHtml() + '</div>';
+    } else if (st.continueMode) {
+      connectedMiddleHtml = self._renderOnlineContinueHtml();
+    } else {
+      connectedMiddleHtml =
+        '<div class="online-form-grid online-rule-grid">' +
+          '<div class="field-group"><label for="online-mode-select">対戦ルール（ホスト設定）</label>' +
+            '<select id="online-mode-select" class="slot-cpu-select"' + (!st.isHost ? ' disabled' : '') + '>' +
+              '<option value="battle3"' + (st.mode === 'battle3' ? ' selected' : '') + '>3年決戦！ (初期1億円・収益2倍)</option>' +
+              '<option value="classic"' + (st.mode === 'classic' ? ' selected' : '') + '>いつもの桃鉄 (年数・開始金額選択)</option>' +
+            '</select>' +
+          '</div>' +
+          '<div class="field-group"><label for="online-years-input">年数</label>' +
+            '<input id="online-years-input" type="number" min="1" max="100" class="text-input" value="' + st.years + '"' + ((!st.isHost || st.mode === 'battle3') ? ' disabled' : '') + '>' +
+          '</div>' +
+          (st.mode === 'classic'
+            ? '<div class="field-group"><label for="online-start-money-oku">開始金額</label>' +
+                '<div class="online-money-input-wrap">' +
+                  '<input id="online-start-money-oku" type="number" min="1" max="100000" step="1" class="text-input online-money-input" value="' + startMoneyOku + '"' + (!st.isHost ? ' disabled' : '') + '>' +
+                  '<span class="online-money-unit">億円</span>' +
+                '</div>' +
+                '<div id="online-start-money-preview" class="online-money-preview">（' + escapeHtml(startMoneyPreview) + '）</div>' +
+              '</div>'
+            : '') +
+          '<div class="field-group"><label for="online-count-select">対戦人数</label>' +
+            '<select id="online-count-select" class="slot-cpu-select"' + (!st.isHost ? ' disabled' : '') + '>' +
+              countOptionsHtml +
+            '</select>' +
+          '</div>' +
+        '</div>';
+    }
+
+    var startButtonHtml = '';
+    if (st.connected && st.isHost) {
+      if (st.continueMode) {
+        startButtonHtml = '<button type="button" id="btn-online-continue-start" class="btn-start-cta" style="font-size:16px;padding:10px 22px;"' + (st.continueCanStart ? '' : ' disabled') + '>スタート</button>';
+      } else {
+        startButtonHtml = '<button type="button" id="btn-online-start" class="btn-start-cta" style="font-size:16px;padding:10px 22px;">このメンバーで出発進行！</button>';
+      }
+    }
 
     body.innerHTML =
       '<div class="online-info-note">' +
@@ -1293,49 +1596,13 @@
           '<input id="online-pass-input" class="text-input" maxlength="24" value="' + escapeHtml(st.passphrase) + '" placeholder="例: ももてつ2026" ' + (st.connected ? 'disabled' : '') + '>' +
         '</div>' +
       '</div>' +
-      (!st.connected
-        ? '<label class="online-public-toggle" for="online-public-checkbox">' +
-            '<input type="checkbox" id="online-public-checkbox"' + (st.isPublic !== false ? ' checked' : '') + '>' +
-            '<span>最近できた部屋一覧に公開する</span>' +
-          '</label>' +
-          '<div class="online-action-grid">' +
-            '<button type="button" id="btn-online-host" class="btn-action-primary"' + (st.connecting ? ' disabled' : '') + '>ルームをつくる（ホスト）</button>' +
-            '<button type="button" id="btn-online-join" class="btn-action-secondary"' + (st.connecting ? ' disabled' : '') + '>ルームにはいる（ゲスト）</button>' +
-            continueModalHtml +
-          '</div>' +
-          '<div id="online-recent-rooms">' + self._renderRecentRoomsInnerHtml() + '</div>'
-        : '<div class="online-form-grid online-rule-grid">' +
-            '<div class="field-group"><label for="online-mode-select">対戦ルール（ホスト設定）</label>' +
-              '<select id="online-mode-select" class="slot-cpu-select"' + (!st.isHost ? ' disabled' : '') + '>' +
-                '<option value="battle3"' + (st.mode === 'battle3' ? ' selected' : '') + '>3年決戦！ (初期1億円・収益2倍)</option>' +
-                '<option value="classic"' + (st.mode === 'classic' ? ' selected' : '') + '>いつもの桃鉄 (年数・開始金額選択)</option>' +
-              '</select>' +
-            '</div>' +
-            '<div class="field-group"><label for="online-years-input">年数</label>' +
-              '<input id="online-years-input" type="number" min="1" max="100" class="text-input" value="' + st.years + '"' + ((!st.isHost || st.mode === 'battle3') ? ' disabled' : '') + '>' +
-            '</div>' +
-            (st.mode === 'classic'
-              ? '<div class="field-group"><label for="online-start-money-select">開始金額</label>' +
-                  '<select id="online-start-money-select" class="slot-cpu-select"' + (!st.isHost ? ' disabled' : '') + '>' +
-                    startMoneyHtml +
-                  '</select>' +
-                '</div>'
-              : '') +
-            '<div class="field-group"><label for="online-count-select">対戦人数</label>' +
-              '<select id="online-count-select" class="slot-cpu-select"' + (!st.isHost ? ' disabled' : '') + '>' +
-                countOptionsHtml +
-              '</select>' +
-            '</div>' +
-          '</div>'
-      ) +
+      connectedMiddleHtml +
       '<div class="online-status-box" role="status" aria-live="polite">' + escapeHtml(st.statusText) + '</div>' +
       '<div><strong>参加メンバー（最大' + maxP + '人）</strong></div>' +
       membersHtml +
       '<div class="online-action-row" style="justify-content:space-between;margin-top:6px;">' +
         '<button type="button" id="btn-online-cancel" class="btn-action-secondary">もどる</button>' +
-        (st.connected && st.isHost
-          ? '<button type="button" id="btn-online-start" class="btn-start-cta" style="font-size:16px;padding:10px 22px;">このメンバーで出発進行！</button>'
-          : '') +
+        startButtonHtml +
       '</div>';
 
     this._restoreBodyFocus(body, prevFocusId, $('online-modal'));
@@ -1363,6 +1630,9 @@
     if (pubCb) pubCb.onchange = function (e) { st.isPublic = !!e.target.checked; };
 
     this._bindRecentRoomsEvents();
+    if (st.connected && st.continueMode) {
+      this._bindOnlineContinueEvents(body);
+    }
     body.querySelectorAll('[data-kick-slot]').forEach(function (button) {
       button.onclick = function () {
         if (st.isHost && st.callbacks.onKick) st.callbacks.onKick(Number(button.dataset.kickSlot));
@@ -1408,7 +1678,7 @@
         st.callbacks.onLobbyConfigChange({
           mode: st.mode,
           years: st.mode === 'battle3' ? 3 : st.years,
-          startMoney: st.mode === 'classic' ? (st.startMoney || 1000) : 10000,
+          startMoney: st.mode === 'classic' ? Math.max(10000, st.startMoney || 10000) : 10000,
           playerCount: Math.max(2, Math.min(maxPlayers, st.playerCount || 4))
         });
       }
@@ -1418,8 +1688,12 @@
     if (modeSel) {
       modeSel.onchange = function (e) {
         st.mode = e.target.value;
-        if (st.mode === 'battle3') st.years = 3;
-        else if (st.years === 3) st.years = 10;
+        if (st.mode === 'battle3') {
+          st.years = 3;
+        } else {
+          if (st.years === 3) st.years = 10;
+          if (!st.startMoney || st.startMoney < 10000) st.startMoney = 10000;
+        }
         self._renderOnlineBody();
         notifyLobbyConfig();
       };
@@ -1433,12 +1707,20 @@
       };
     }
 
-    var startMoneySel = $('online-start-money-select');
-    if (startMoneySel) {
-      startMoneySel.onchange = function (e) {
-        st.startMoney = Math.max(1000, parseInt(e.target.value, 10) || 1000);
+    var startMoneyIn = $('online-start-money-oku');
+    if (startMoneyIn) {
+      var applyStartMoneyOku = function (clampInput) {
+        var raw = parseInt(startMoneyIn.value, 10);
+        if (!isFinite(raw) || raw < 1) raw = 1;
+        if (raw > 100000) raw = 100000;
+        if (clampInput) startMoneyIn.value = String(raw);
+        st.startMoney = raw * 10000;
+        var prevEl = $('online-start-money-preview');
+        if (prevEl) prevEl.textContent = '（' + formatMoney(st.startMoney) + '）';
         notifyLobbyConfig();
       };
+      startMoneyIn.oninput = function () { applyStartMoneyOku(false); };
+      startMoneyIn.onchange = function () { applyStartMoneyOku(true); };
     }
 
     var countSel = $('online-count-select');
@@ -1458,7 +1740,7 @@
           st.callbacks.onStartOnline({
             mode: st.mode,
             totalYears: st.mode === 'battle3' ? 3 : st.years,
-            startMoney: st.mode === 'classic' ? (st.startMoney || 1000) : 10000,
+            startMoney: st.mode === 'classic' ? Math.max(10000, st.startMoney || 10000) : 10000,
             playerCount: Math.max(2, Math.min(maxPlayers, st.playerCount || 4))
           });
         }
@@ -3500,12 +3782,14 @@
   UIManager.prototype.openCardShopModal = function (player, shopCards, engine, mirrorOpts) {
     var self = this;
     this.setTurnColor(player.idx);
+    var isSpectator = !!(mirrorOpts && mirrorOpts.spectatorMode);
 
     return this._openModalPromise(function (box, finish) {
       function render() {
         var curPlayer = engine.getState().players[player.idx];
         var maxCards = Momo.Config.MAX_CARDS || 8;
         var isFull = curPlayer.cards.length >= maxCards;
+        var canSellCards = !isSpectator && curPlayer.cards && curPlayer.cards.length > 0;
         var rowsHtml = '';
 
         for (var i = 0; i < shopCards.length; i++) {
@@ -3534,7 +3818,10 @@
           '</div>' +
           '<div class="modal-footer">' +
             '<span style="font-size:12px;font-weight:800;color:#5b4938;">カード袋: ' + curPlayer.cards.length + '/' + maxCards + '枚</span>' +
-            '<button type="button" id="btn-shop-done" class="teal-pill-btn">お店を出る [ESC]</button>' +
+            '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
+              (canSellCards ? '<button type="button" id="btn-shop-sell-cards" class="teal-pill-btn">手持ちカードを売る</button>' : '') +
+              '<button type="button" id="btn-shop-done" class="teal-pill-btn">お店を出る [ESC]</button>' +
+            '</div>' +
           '</div>';
 
         var sBtns = box.querySelectorAll('[data-shop-card-id]');
@@ -3553,6 +3840,12 @@
             } else if (res && res.reason) {
               self.showToast(res.reason);
             }
+          };
+        }
+        var sellBtn = $('btn-shop-sell-cards');
+        if (sellBtn) {
+          sellBtn.onclick = function () {
+            finish({ openSell: true });
           };
         }
         $('btn-shop-done').onclick = function () {
@@ -7450,7 +7743,7 @@
         }
         box.innerHTML =
           '<div class="modal-header">' +
-            '<span class="modal-header-title">カード駅 — カードを売る</span>' +
+            '<span class="modal-header-title">カード売場 — カードを売る</span>' +
             '<span class="modal-header-money">持ち金: ' + escapeHtml(formatMoney(curP.money)) + '</span>' +
           '</div>' +
           '<div class="modal-body">' +

@@ -5,6 +5,10 @@
 
   var REJOIN_STORAGE_KEY = 'momo.online.rejoin.v1';
   var CLIENT_ID_STORAGE_KEY = 'momo.peer.client';
+  var TAB_ID_STORAGE_KEY = 'momo.peer.tab';
+  var ONLINE_SAVES_KEY = 'momo.online.saves.v2';
+  var LEGACY_ONLINE_SAVE_KEY = 'momo.online.save.v1';
+  var ONLINE_SAVE_SLOT_COUNT = 5;
   var REJOIN_TTL_MS = 24 * 60 * 60 * 1000;
 
   function getMaxPlayers() {
@@ -12,39 +16,95 @@
     return Math.max(2, Math.min(8, mp));
   }
 
+  function randomHex32() {
+    if (typeof global.crypto !== 'undefined' && global.crypto && typeof global.crypto.getRandomValues === 'function') {
+      var bytes = new Uint32Array(4);
+      global.crypto.getRandomValues(bytes);
+      return Array.from(bytes, function (n) { return n.toString(16).padStart(8, '0'); }).join('');
+    }
+    var out = '';
+    for (var i = 0; i < 32; i++) {
+      out += Math.floor(Math.random() * 16).toString(16);
+    }
+    return out;
+  }
+
+  function getTabClientId() {
+    var cid = '';
+    try {
+      if (typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
+        cid = global.sessionStorage.getItem(CLIENT_ID_STORAGE_KEY) || '';
+        if (!/^[a-f0-9]{32}$/.test(cid)) {
+          cid = randomHex32();
+          global.sessionStorage.setItem(CLIENT_ID_STORAGE_KEY, cid);
+        }
+        return cid;
+      }
+    } catch (e) {}
+    return randomHex32();
+  }
+
+  function getTabInstanceId() {
+    try {
+      if (typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
+        var tid = global.sessionStorage.getItem(TAB_ID_STORAGE_KEY) || '';
+        if (!tid) {
+          tid = randomHex32().slice(0, 16);
+          global.sessionStorage.setItem(TAB_ID_STORAGE_KEY, tid);
+        }
+        return tid;
+      }
+    } catch (e) {}
+    return '';
+  }
+
   function saveRejoinInfo(info) {
     if (!info || !info.passphrase) return;
+    var existing = null;
+    try {
+      if (typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
+        var sRaw = global.sessionStorage.getItem(REJOIN_STORAGE_KEY);
+        if (sRaw) existing = JSON.parse(sRaw);
+      }
+    } catch (e) {}
     var rec = {
       passphrase: String(info.passphrase || '').trim(),
       roomPeerId: String(info.roomPeerId || computeRoomId(info.passphrase)),
       playerName: String(info.playerName || '').trim(),
       slotIdx: typeof info.slotIdx === 'number' ? info.slotIdx : 0,
       isHost: !!info.isHost,
-      resumeTicket: String(info.resumeTicket || ''),
-      clientId: String(info.clientId || ''),
+      resumeTicket: String(info.resumeTicket !== undefined ? info.resumeTicket : (existing && existing.resumeTicket) || ''),
+      clientId: String(info.clientId !== undefined ? info.clientId : (existing && existing.clientId) || ''),
+      tabId: String(info.tabId || getTabInstanceId() || ''),
+      inGame: info.inGame !== undefined ? !!info.inGame : !!(existing && existing.inGame),
+      interrupted: info.interrupted !== undefined ? !!info.interrupted : false,
+      interruptedAt: info.interruptedAt || 0,
       savedAt: Date.now()
     };
+    try {
+      if (typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
+        global.sessionStorage.setItem(REJOIN_STORAGE_KEY, JSON.stringify(rec));
+        if (rec.roomPeerId && rec.resumeTicket) {
+          global.sessionStorage.setItem('momo.room.' + rec.roomPeerId, rec.resumeTicket);
+        }
+      }
+    } catch (e) {}
     try {
       if (typeof global.localStorage !== 'undefined' && global.localStorage) {
         global.localStorage.setItem(REJOIN_STORAGE_KEY, JSON.stringify(rec));
       }
     } catch (e) {}
-    try {
-      if (typeof global.sessionStorage !== 'undefined' && global.sessionStorage && rec.roomPeerId && rec.resumeTicket) {
-        global.sessionStorage.setItem('momo.room.' + rec.roomPeerId, rec.resumeTicket);
-      }
-    } catch (e) {}
   }
 
-  function getSavedRejoinInfo() {
+  function readRejoinFromStorage(storage) {
     try {
-      if (typeof global.localStorage === 'undefined' || !global.localStorage) return null;
-      var raw = global.localStorage.getItem(REJOIN_STORAGE_KEY);
+      if (!storage) return null;
+      var raw = storage.getItem(REJOIN_STORAGE_KEY);
       if (!raw) return null;
       var parsed = JSON.parse(raw);
       if (!parsed || !parsed.passphrase) return null;
       if (parsed.savedAt && (Date.now() - parsed.savedAt) > REJOIN_TTL_MS) {
-        global.localStorage.removeItem(REJOIN_STORAGE_KEY);
+        storage.removeItem(REJOIN_STORAGE_KEY);
         return null;
       }
       return parsed;
@@ -53,12 +113,79 @@
     }
   }
 
+  function getSavedRejoinInfo(opts) {
+    var preferTab = !!(opts && opts.tabOnly);
+    var tabRec = null;
+    try {
+      if (typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
+        tabRec = readRejoinFromStorage(global.sessionStorage);
+      }
+    } catch (e) {}
+    if (tabRec) return tabRec;
+    if (preferTab) return null;
+    try {
+      if (typeof global.localStorage !== 'undefined' && global.localStorage) {
+        return readRejoinFromStorage(global.localStorage);
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function markRejoinInterrupted(roomPeerIdOpt) {
+    var curTabId = getTabInstanceId();
+    var updatedFromSession = null;
+    try {
+      if (typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
+        var sRec = readRejoinFromStorage(global.sessionStorage);
+        if (sRec && (!roomPeerIdOpt || sRec.roomPeerId === roomPeerIdOpt)) {
+          sRec.interrupted = true;
+          sRec.interruptedAt = Date.now();
+          global.sessionStorage.setItem(REJOIN_STORAGE_KEY, JSON.stringify(sRec));
+          updatedFromSession = sRec;
+        }
+      }
+    } catch (e) {}
+    try {
+      if (typeof global.localStorage !== 'undefined' && global.localStorage) {
+        if (updatedFromSession) {
+          global.localStorage.setItem(REJOIN_STORAGE_KEY, JSON.stringify(updatedFromSession));
+        } else {
+          var lRec = readRejoinFromStorage(global.localStorage);
+          if (lRec && (!roomPeerIdOpt || lRec.roomPeerId === roomPeerIdOpt) && (!curTabId || !lRec.tabId || lRec.tabId === curTabId)) {
+            lRec.interrupted = true;
+            lRec.interruptedAt = Date.now();
+            global.localStorage.setItem(REJOIN_STORAGE_KEY, JSON.stringify(lRec));
+          }
+        }
+      }
+    } catch (e) {}
+  }
+
   function clearSavedRejoinInfo() {
+    try {
+      if (typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
+        var sRec = readRejoinFromStorage(global.sessionStorage);
+        if (sRec && sRec.roomPeerId) {
+          global.sessionStorage.removeItem('momo.room.' + sRec.roomPeerId);
+        }
+        global.sessionStorage.removeItem(REJOIN_STORAGE_KEY);
+      }
+    } catch (e) {}
     try {
       if (typeof global.localStorage !== 'undefined' && global.localStorage) {
         global.localStorage.removeItem(REJOIN_STORAGE_KEY);
       }
     } catch (e) {}
+  }
+
+  function dedupeMemberName(desiredName, usedNames) {
+    var base = String(desiredName || '').trim() || 'ゲスト社長';
+    if (!usedNames || !usedNames[base]) return base;
+    var suffix = 2;
+    while (usedNames[base + suffix]) {
+      suffix++;
+    }
+    return base + suffix;
   }
 
   function safeClone(val) {
@@ -323,9 +450,10 @@
     this._mySlotIdx = 1;
     this._roomId = passphrase ? computeRoomId(passphrase) : 'local-room';
     this._peerId = 'local-guest';
+    var cleanGuest = dedupeMemberName(playerName || '2P社長', { 'ホスト社長': true });
     this._members = [
       { slotIdx: 0, peerId: 'local-host', name: 'ホスト社長', isHost: true, connected: true },
-      { slotIdx: 1, peerId: this._peerId, name: String(playerName || '2P社長'), isHost: false, connected: true }
+      { slotIdx: 1, peerId: this._peerId, name: cleanGuest, isHost: false, connected: true }
     ];
     var info = this.getLobbyInfo();
     this._resetIdleExpireTimer();
@@ -435,6 +563,9 @@
     if (this._boundBeforeUnload || typeof global.addEventListener !== 'function') return;
     this._boundBeforeUnload = function () {
       try {
+        if (self._connected && self._started) {
+          markRejoinInterrupted(self._roomId);
+        }
         self.disconnect();
       } catch (e) {
         // ignore
@@ -483,10 +614,10 @@
     return safeClone(list);
   };
 
-  PeerJSAdapter.prototype.remapSlots = function (peerIdToSlotMap, hostSlotIdx) {
+  PeerJSAdapter.prototype.remapSlots = function (peerIdToSlotMap, hostSlotIdx, unmappedToMinusOne) {
     if (!this._isHost) return safeClone(this._members || []);
     var maxP = getMaxPlayers();
-    if (typeof hostSlotIdx === 'number' && hostSlotIdx >= 0 && hostSlotIdx < maxP) {
+    if (typeof hostSlotIdx === 'number' && hostSlotIdx >= -1 && hostSlotIdx < maxP) {
       this._mySlotIdx = hostSlotIdx;
     }
     if (peerIdToSlotMap && typeof peerIdToSlotMap === 'object') {
@@ -496,6 +627,8 @@
         var mapped = peerIdToSlotMap[pid];
         if (typeof mapped === 'number' && mapped >= 0 && mapped < maxP) {
           this._guestConns[pid].slotIdx = mapped;
+        } else if (unmappedToMinusOne) {
+          this._guestConns[pid].slotIdx = -1;
         }
       }
     }
@@ -617,7 +750,9 @@
           slotIdx: self._mySlotIdx,
           isHost: true,
           resumeTicket: '',
-          clientId: ''
+          clientId: '',
+          inGame: false,
+          interrupted: false
         });
         var members = self._rebuildHostMembers(hostName);
         self._emit({ type: 'room_created', roomId: roomPeerId, peerId: id, members: members });
@@ -681,11 +816,23 @@
               setTimeout(function () { try { conn.close(); } catch (e) {} }, 120);
               return;
             }
-            var guestName = String(raw.name || ('ゲスト' + (slotIdx + 1))).trim() || ('ゲスト' + (slotIdx + 1));
+            var rawGuestName = String(raw.name || ('ゲスト' + (slotIdx + 1))).trim() || ('ゲスト' + (slotIdx + 1));
+            var usedNames = {};
+            var activeHostName = String(self._roomHostName || hostName || 'ホスト社長').trim() || 'ホスト社長';
+            usedNames[activeHostName] = true;
+            var gKeys = Object.keys(self._guestConns);
+            for (var gk = 0; gk < gKeys.length; gk++) {
+              var gKey = gKeys[gk];
+              if (gKey === remotePeerId || (priorId && gKey === priorId)) continue;
+              var gEntry = self._guestConns[gKey];
+              if (gEntry && gEntry.connected && gEntry.name) {
+                usedNames[String(gEntry.name).trim()] = true;
+              }
+            }
+            var desiredName = (existingEntry && existingEntry.name && priorId) ? String(existingEntry.name).trim() : rawGuestName;
+            var guestName = dedupeMemberName(desiredName, usedNames);
             var guestAppVersion = String(raw.appVersion || '').trim();
-            var bytes = new Uint32Array(4);
-            global.crypto.getRandomValues(bytes);
-            var ticket = Array.from(bytes, function(n){return n.toString(16).padStart(8,'0');}).join('');
+            var ticket = randomHex32();
             self._guestConns[remotePeerId] = {
               ticket: ticket, clientId: clientId, conn: conn,
               slotIdx: slotIdx,
@@ -699,6 +846,7 @@
               type: 'join_accepted', resumeTicket: ticket,
               roomId: self._roomId,
               slotIdx: slotIdx,
+              assignedName: guestName,
               members: members,
               appVersion: hostAppVer
             });
@@ -865,17 +1013,12 @@
     });
   };
 
-  var roomClientId = '';
-  try {
-    roomClientId = (typeof global.localStorage !== 'undefined' && global.localStorage && global.localStorage.getItem(CLIENT_ID_STORAGE_KEY))
-      || (typeof global.sessionStorage !== 'undefined' && global.sessionStorage && global.sessionStorage.getItem(CLIENT_ID_STORAGE_KEY))
-      || '';
-  } catch (e) {}
-
-  PeerJSAdapter.prototype.joinRoom = function (passphrase, playerName, onEvent) {
+  PeerJSAdapter.prototype.joinRoom = function (passphrase, playerName, onEvent, joinOpts) {
     var self = this;
     this.disconnect();
     this._onEvent = typeof onEvent === 'function' ? onEvent : null;
+    var opts = (joinOpts && typeof joinOpts === 'object') ? joinOpts : {};
+    var isExplicitRejoin = !!opts.isRejoin;
 
     var cleanPass = String(passphrase || '').trim();
     if (!cleanPass) {
@@ -956,25 +1099,49 @@
 
         self._hostConn = conn;
 
+        var activeGuestClientId = '';
+
         conn.on('open', function () {
           if (nonce !== self._sessionNonce) return;
           try {
             var ticket = '';
-            try { ticket = sessionStorage.getItem('momo.room.' + roomPeerId) || ''; } catch (e) {}
-            if (!ticket) {
-              var savedRj = getSavedRejoinInfo();
-              if (savedRj && savedRj.roomPeerId === roomPeerId && savedRj.resumeTicket) {
-                ticket = savedRj.resumeTicket;
+            if (isExplicitRejoin) {
+              if (typeof opts.resumeTicket === 'string' && opts.resumeTicket) {
+                ticket = opts.resumeTicket;
               }
+              if (typeof opts.clientId === 'string' && /^[a-f0-9]{32}$/.test(opts.clientId)) {
+                activeGuestClientId = opts.clientId;
+                try {
+                  if (typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
+                    global.sessionStorage.setItem(CLIENT_ID_STORAGE_KEY, activeGuestClientId);
+                  }
+                } catch (e) {}
+              }
+              if (!ticket || !activeGuestClientId) {
+                var savedRj = getSavedRejoinInfo();
+                if (savedRj && savedRj.roomPeerId === roomPeerId) {
+                  if (!ticket && savedRj.resumeTicket) ticket = savedRj.resumeTicket;
+                  if (!activeGuestClientId && savedRj.clientId && /^[a-f0-9]{32}$/.test(savedRj.clientId)) {
+                    activeGuestClientId = savedRj.clientId;
+                    try {
+                      if (typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
+                        global.sessionStorage.setItem(CLIENT_ID_STORAGE_KEY, activeGuestClientId);
+                      }
+                    } catch (e) {}
+                  }
+                }
+              }
+            } else {
+              try {
+                if (typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
+                  ticket = global.sessionStorage.getItem('momo.room.' + roomPeerId) || '';
+                }
+              } catch (e) {}
             }
-            if (!roomClientId) {
-              var bytes = new Uint32Array(4);
-              global.crypto.getRandomValues(bytes);
-              roomClientId = Array.from(bytes, function(n){return n.toString(16).padStart(8,'0');}).join('');
+            if (!activeGuestClientId) {
+              activeGuestClientId = getTabClientId();
             }
-            try { sessionStorage.setItem(CLIENT_ID_STORAGE_KEY, roomClientId); } catch (e) {}
-            try { localStorage.setItem(CLIENT_ID_STORAGE_KEY, roomClientId); } catch (e) {}
-            conn.send({ type: 'join_request', name: guestName, resumeTicket: ticket, clientId: roomClientId, appVersion: getLocalAppVersion() });
+            conn.send({ type: 'join_request', name: guestName, resumeTicket: ticket, clientId: activeGuestClientId, appVersion: getLocalAppVersion() });
           } catch (err) {
             var sMsg = formatPeerError(err);
             self.disconnect();
@@ -990,14 +1157,17 @@
             self._connected = true;
             self._mySlotIdx = typeof raw.slotIdx === 'number' ? raw.slotIdx : 1;
             self._members = safeClone(raw.members || []);
+            var acceptedName = String(raw.assignedName || guestName).trim() || guestName;
             saveRejoinInfo({
               passphrase: cleanPass,
               roomPeerId: roomPeerId,
-              playerName: guestName,
+              playerName: acceptedName,
               slotIdx: self._mySlotIdx,
               isHost: false,
               resumeTicket: raw.resumeTicket || '',
-              clientId: roomClientId
+              clientId: activeGuestClientId,
+              inGame: false,
+              interrupted: false
             });
             var hostVer = String(raw.appVersion || '').trim();
             self._resetIdleExpireTimer();
@@ -1058,9 +1228,11 @@
             if (raw.slotMap && typeof raw.slotMap[self._peerId] === 'number') {
               self._mySlotIdx = raw.slotMap[self._peerId];
             }
-            var curRj = getSavedRejoinInfo();
+            var curRj = getSavedRejoinInfo({ tabOnly: true }) || getSavedRejoinInfo();
             if (curRj && curRj.roomPeerId === roomPeerId) {
               curRj.slotIdx = self._mySlotIdx;
+              curRj.inGame = true;
+              curRj.interrupted = false;
               saveRejoinInfo(curRj);
             }
             self._emit({
@@ -1202,6 +1374,13 @@
     if (!this._connected || !this._isHost) return false;
     this._started = true;
     this.touchHumanActivity();
+    var hostRj = getSavedRejoinInfo({ tabOnly: true });
+    if (hostRj && hostRj.roomPeerId === this._roomId) {
+      hostRj.slotIdx = this._mySlotIdx;
+      hostRj.inGame = true;
+      hostRj.interrupted = false;
+      saveRejoinInfo(hostRj);
+    }
     var msg = {
       type: 'game_start',
       config: payload && payload.config ? safeClone(payload.config) : null,
@@ -1426,8 +1605,12 @@
         ? entry.updatedAt
         : now;
       var maxAllowed = getMaxPlayers();
-      var maxPlayers = parseInt(entry.maxPlayers !== undefined ? entry.maxPlayers : (prev ? prev.maxPlayers : maxAllowed), 10);
-      if (isNaN(maxPlayers) || maxPlayers < 2 || maxPlayers > maxAllowed) maxPlayers = maxAllowed;
+      var rawMax = entry.maxPlayers !== undefined
+        ? entry.maxPlayers
+        : (entry.playerCount !== undefined ? entry.playerCount : (prev ? prev.maxPlayers : maxAllowed));
+      var maxPlayers = parseInt(rawMax, 10);
+      if (isNaN(maxPlayers) || maxPlayers < 2) maxPlayers = maxAllowed;
+      if (maxPlayers > maxAllowed) maxPlayers = maxAllowed;
       var memberCount = parseInt(entry.memberCount !== undefined ? entry.memberCount : (prev ? prev.memberCount : 1), 10);
       if (isNaN(memberCount) || memberCount < 1) memberCount = 1;
       if (memberCount > maxPlayers) memberCount = maxPlayers;
@@ -1987,6 +2170,202 @@
     };
   })();
 
+  /**
+   * 5スロット永続オンラインセーブ管理 (momo.online.saves.v2)
+   */
+  function buildPlayersMeta(players) {
+    if (!Array.isArray(players)) return [];
+    var colors = (Momo.Config && Array.isArray(Momo.Config.PLAYER_COLORS)) ? Momo.Config.PLAYER_COLORS : [
+      { hex: '#1d7ff2' }, { hex: '#ef3b3b' }, { hex: '#f2b705' }, { hex: '#1eb955' },
+      { hex: '#9333ea' }, { hex: '#f97316' }, { hex: '#06b6d4' }, { hex: '#ec4899' }
+    ];
+    var out = [];
+    for (var i = 0; i < players.length; i++) {
+      var p = players[i] || {};
+      var col = colors[i % colors.length] || { hex: '#1d7ff2' };
+      out.push({
+        idx: i,
+        name: String(p.name || ((i + 1) + 'P社長')),
+        money: typeof p.money === 'number' ? p.money : 0,
+        colorHex: col.hex,
+        prevIsHuman: !!(p.isHuman && !p.isCPU),
+        cpuType: p.cpuType || 'akaoni',
+        charId: p.charId || 'momotaro'
+      });
+    }
+    return out;
+  }
+
+  function formatSaveSlotEntry(slotIdx, rawSlot) {
+    var idx = Math.max(0, Math.min(ONLINE_SAVE_SLOT_COUNT - 1, parseInt(slotIdx, 10) || 0));
+    var baseId = 'online_slot_' + idx;
+    var defaultName = 'スロット ' + (idx + 1);
+    if (!rawSlot || typeof rawSlot !== 'object' || !rawSlot.data || !rawSlot.data.state || !Array.isArray(rawSlot.data.state.players)) {
+      var emptyName = (rawSlot && typeof rawSlot.name === 'string' && rawSlot.name.trim()) ? rawSlot.name.trim() : defaultName;
+      return {
+        slotIdx: idx,
+        id: (rawSlot && rawSlot.id) || baseId,
+        name: emptyName,
+        empty: true,
+        savedAt: 0,
+        summary: '空スロット',
+        mode: 'battle3',
+        years: 3,
+        currentYear: 1,
+        currentMonth: 4,
+        playerCount: 0,
+        passphrase: '',
+        playersMeta: [],
+        data: null
+      };
+    }
+    var data = safeClone(rawSlot.data);
+    var st = data.state;
+    var mode = st.mode === 'classic' ? 'classic' : 'battle3';
+    var years = parseInt(st.totalYears, 10) || (mode === 'battle3' ? 3 : 10);
+    var currentYear = parseInt(st.currentYear, 10) || 1;
+    var currentMonth = parseInt(st.currentMonth, 10) || 4;
+    var playerCount = st.players.length;
+    var passphrase = String(data.passphrase || '').trim();
+    var savedAt = (typeof rawSlot.savedAt === 'number' && rawSlot.savedAt > 0)
+      ? rawSlot.savedAt
+      : ((typeof data.savedAt === 'number' && data.savedAt > 0) ? data.savedAt : Date.now());
+    var customName = (typeof rawSlot.name === 'string' && rawSlot.name.trim())
+      ? rawSlot.name.trim()
+      : (passphrase ? ('合言葉「' + passphrase + '」') : ('オンラインセーブ ' + (idx + 1)));
+    var summary = currentYear + '年目' + currentMonth + '月・' + playerCount + '人';
+    return {
+      slotIdx: idx,
+      id: rawSlot.id || baseId,
+      name: customName,
+      empty: false,
+      savedAt: savedAt,
+      summary: summary,
+      mode: mode,
+      years: years,
+      currentYear: currentYear,
+      currentMonth: currentMonth,
+      playerCount: playerCount,
+      passphrase: passphrase,
+      playersMeta: buildPlayersMeta(st.players),
+      data: data
+    };
+  }
+
+  function readRawOnlineSlots() {
+    var arr = new Array(ONLINE_SAVE_SLOT_COUNT);
+    for (var i = 0; i < ONLINE_SAVE_SLOT_COUNT; i++) arr[i] = null;
+    try {
+      if (typeof global.localStorage === 'undefined' || !global.localStorage) return arr;
+      var raw = global.localStorage.getItem(ONLINE_SAVES_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          for (var j = 0; j < ONLINE_SAVE_SLOT_COUNT; j++) {
+            arr[j] = parsed[j] || null;
+          }
+          return arr;
+        }
+      }
+      // Auto-migrate legacy momo.online.save.v1 into slot 0
+      var legacyRaw = global.localStorage.getItem(LEGACY_ONLINE_SAVE_KEY);
+      if (legacyRaw) {
+        var legacyParsed = JSON.parse(legacyRaw);
+        if (legacyParsed && legacyParsed.passphrase && legacyParsed.state && Array.isArray(legacyParsed.state.players)) {
+          arr[0] = {
+            id: 'online_slot_0',
+            name: legacyParsed.slotName || ('合言葉「' + legacyParsed.passphrase + '」'),
+            savedAt: legacyParsed.savedAt || Date.now(),
+            data: legacyParsed
+          };
+          writeRawOnlineSlots(arr);
+        }
+      }
+    } catch (e) {}
+    return arr;
+  }
+
+  function writeRawOnlineSlots(arr) {
+    try {
+      if (typeof global.localStorage === 'undefined' || !global.localStorage) return;
+      var out = new Array(ONLINE_SAVE_SLOT_COUNT);
+      for (var i = 0; i < ONLINE_SAVE_SLOT_COUNT; i++) {
+        out[i] = (Array.isArray(arr) && arr[i]) ? arr[i] : null;
+      }
+      global.localStorage.setItem(ONLINE_SAVES_KEY, JSON.stringify(out));
+    } catch (e) {}
+  }
+
+  function listOnlineSaves() {
+    var raw = readRawOnlineSlots();
+    var out = [];
+    for (var i = 0; i < ONLINE_SAVE_SLOT_COUNT; i++) {
+      out.push(formatSaveSlotEntry(i, raw[i]));
+    }
+    return out;
+  }
+
+  function getOnlineSaveSlot(slotIdx) {
+    var idx = parseInt(slotIdx, 10);
+    if (isNaN(idx) || idx < 0 || idx >= ONLINE_SAVE_SLOT_COUNT) return null;
+    var raw = readRawOnlineSlots();
+    return formatSaveSlotEntry(idx, raw[idx]);
+  }
+
+  function saveOnlineSlot(slotIdx, saveObj, customNameOpt) {
+    var idx = parseInt(slotIdx, 10);
+    if (isNaN(idx) || idx < 0 || idx >= ONLINE_SAVE_SLOT_COUNT) idx = 0;
+    if (!saveObj || !saveObj.state || !Array.isArray(saveObj.state.players)) return null;
+    var raw = readRawOnlineSlots();
+    var prev = raw[idx];
+    var cleanData = safeClone(saveObj);
+    var savedAt = (typeof cleanData.savedAt === 'number' && cleanData.savedAt > 0) ? cleanData.savedAt : Date.now();
+    cleanData.savedAt = savedAt;
+    var prevCustomName = (prev && typeof prev.name === 'string' && prev.name.trim() && !/^スロット\s*\d+$/.test(prev.name.trim()))
+      ? prev.name.trim()
+      : '';
+    var chosenName = (typeof customNameOpt === 'string' && customNameOpt.trim())
+      ? customNameOpt.trim()
+      : (prevCustomName || (cleanData.slotName && String(cleanData.slotName).trim()) || (cleanData.passphrase ? ('合言葉「' + cleanData.passphrase + '」') : ('オンラインセーブ ' + (idx + 1))));
+    raw[idx] = {
+      id: (prev && prev.id) || ('online_slot_' + idx),
+      name: chosenName,
+      savedAt: savedAt,
+      data: cleanData
+    };
+    writeRawOnlineSlots(raw);
+    return formatSaveSlotEntry(idx, raw[idx]);
+  }
+
+  function renameOnlineSlot(slotIdx, newName) {
+    var idx = parseInt(slotIdx, 10);
+    if (isNaN(idx) || idx < 0 || idx >= ONLINE_SAVE_SLOT_COUNT) return null;
+    var raw = readRawOnlineSlots();
+    var cleanName = String(newName || '').trim().slice(0, 24);
+    var cur = raw[idx];
+    if (!cur || typeof cur !== 'object') {
+      raw[idx] = {
+        id: 'online_slot_' + idx,
+        name: cleanName || ('スロット ' + (idx + 1)),
+        savedAt: 0,
+        data: null
+      };
+    } else {
+      cur.name = cleanName || (cur.data && cur.data.passphrase ? ('合言葉「' + cur.data.passphrase + '」') : ('スロット ' + (idx + 1)));
+    }
+    writeRawOnlineSlots(raw);
+    return formatSaveSlotEntry(idx, raw[idx]);
+  }
+
+  function clearOnlineSaveSlot(slotIdx) {
+    var idx = parseInt(slotIdx, 10);
+    if (isNaN(idx) || idx < 0 || idx >= ONLINE_SAVE_SLOT_COUNT) return false;
+    var raw = readRawOnlineSlots();
+    raw[idx] = null;
+    writeRawOnlineSlots(raw);
+    return true;
+  }
+
   Momo.Network = {
     BaseNetworkAdapter: BaseNetworkAdapter,
     LocalAdapter: LocalAdapter,
@@ -1996,7 +2375,13 @@
     computeRoomId: computeRoomId,
     saveRejoinInfo: saveRejoinInfo,
     getSavedRejoinInfo: getSavedRejoinInfo,
+    markRejoinInterrupted: markRejoinInterrupted,
     clearSavedRejoinInfo: clearSavedRejoinInfo,
+    listOnlineSaves: listOnlineSaves,
+    getOnlineSaveSlot: getOnlineSaveSlot,
+    saveOnlineSlot: saveOnlineSlot,
+    renameOnlineSlot: renameOnlineSlot,
+    clearOnlineSaveSlot: clearOnlineSaveSlot,
     createAdapter: function (mode, options) {
       var m = String(mode || 'local').toLowerCase();
       if (m === 'peerjs' || m === 'p2p') {
