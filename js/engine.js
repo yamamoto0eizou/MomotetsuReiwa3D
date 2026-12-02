@@ -143,9 +143,32 @@
     this.state = null;
     this._rouletteSpecSeq = 0;
     this._appliedRoulettes = {};
+    this._activeSaveSlotIdx = 0;
     if (initialConfig && typeof initialConfig === 'object') {
       this.initNewGame(initialConfig);
     }
+  }
+
+  function normalizeSaveSlotIdx(slotIdx, fallback) {
+    var parsed = parseInt(slotIdx, 10);
+    var count = Engine.LOCAL_SAVE_SLOT_COUNT || 5;
+    if (isNaN(parsed) || parsed < 0 || parsed >= count) {
+      return typeof fallback === 'number' ? fallback : -1;
+    }
+    return parsed;
+  }
+
+  function isValidPlayerIndex(state, idx) {
+    return !!(
+      state &&
+      Array.isArray(state.players) &&
+      typeof idx === 'number' &&
+      isFinite(idx) &&
+      Math.floor(idx) === idx &&
+      idx >= 0 &&
+      idx < state.players.length &&
+      state.players[idx]
+    );
   }
 
   function monthNumber(s) {
@@ -383,6 +406,8 @@
         cards: startCards,
         properties: [],
         zekkochoTurns: 0,
+        _zekkochoElapsed: 0,
+        _zekkochoCooldown: 0,
         sleepTurns: 0,
         gyuhoTurns: 0,
         shuyuBanTurns: 0,
@@ -401,7 +426,9 @@
           tora: false,
           extraTurn: false,
           chikaBoost: 0,
-          goalCount: 0
+          goalCount: 0,
+          zekkochoTurns: 0,
+          chouZekkochoTurns: 0
         }
       };
       if (ip.peerId !== undefined && ip.peerId !== null) pObj.peerId = ip.peerId;
@@ -411,11 +438,14 @@
 
     var validSpeeds = { normal: true, fast: true, very_fast: true };
     var initMoveSpeed = (typeof opts.moveSpeed === 'string' && validSpeeds[opts.moveSpeed]) ? opts.moveSpeed : 'normal';
+    var initSlotIdx = normalizeSaveSlotIdx(opts.saveSlotIdx, this.getActiveSaveSlot());
+    this._activeSaveSlotIdx = initSlotIdx;
     this._appliedRoulettes = {};
 
     this.state = {
       mode: mode,
       isOnline: !!opts.isOnline,
+      _activeSaveSlotIdx: initSlotIdx,
       moveSpeed: initMoveSpeed,
       turnOrderShuffled: shouldShuffleOrder,
       totalYears: totalYears,
@@ -1536,7 +1566,7 @@
   };
 
   Engine.prototype._removeCardByUid = function (player, cardUid) {
-    if (!player || !Array.isArray(player.cards)) return null;
+    if (!player || !Array.isArray(player.cards) || typeof cardUid !== 'string' || !cardUid) return null;
     for (var i = 0; i < player.cards.length; i++) {
       if (player.cards[i] && player.cards[i].uid === cardUid) {
         var removed = player.cards.splice(i, 1)[0];
@@ -1548,13 +1578,15 @@
   };
 
   Engine.prototype._giveCard = function (player, cardId, allowReplaceIfDevil) {
+    var def = getCardDef(cardId);
     var inst = createCardInstance(cardId);
-    if (!inst || !player) return { ok: false, overflow: false, card: null };
+    if (!inst || !def || !player) return { ok: false, overflow: false, card: null, def: def || null };
+    if (!Array.isArray(player.cards)) player.cards = [];
     var maxCards = this._getMaxCards();
     if (player.cards.length < maxCards) {
       player.cards.push(inst);
       this._syncPlayerFlags(player);
-      return { ok: true, overflow: false, card: inst, def: getCardDef(cardId) };
+      return { ok: true, overflow: false, card: inst, cardId: def.id, def: def };
     }
     if (allowReplaceIfDevil) {
       for (var i = 0; i < player.cards.length; i++) {
@@ -1562,11 +1594,76 @@
         if (!d || !d.isDevil) {
           player.cards.splice(i, 1, inst);
           this._syncPlayerFlags(player);
-          return { ok: true, overflow: true, replaced: true, card: inst, def: getCardDef(cardId) };
+          return { ok: true, overflow: true, replaced: true, card: inst, cardId: def.id, def: def };
         }
       }
     }
-    return { ok: false, overflow: true, card: inst, def: getCardDef(cardId) };
+    return {
+      ok: false,
+      overflow: true,
+      card: null,
+      cardId: def.id,
+      def: def,
+      pendingCardDef: def
+    };
+  };
+
+  Engine.prototype.resolvePendingCardDraw = function (playerIdx, cardId, replaceUidOrNull, forcedUidOpt) {
+    if (!this.state) return { ok: false, reason: 'ゲームが開始されていません', error: 'ゲームが開始されていません' };
+    if (!isValidPlayerIndex(this.state, playerIdx)) {
+      return { ok: false, reason: 'プレイヤーが見つかりません', error: 'プレイヤーが見つかりません' };
+    }
+    var p = this.state.players[playerIdx];
+    var def = getCardDef(cardId);
+    if (!def) {
+      return { ok: false, reason: 'カードが見つかりません', error: 'カードが見つかりません' };
+    }
+    if (!Array.isArray(p.cards)) p.cards = [];
+
+    if (!replaceUidOrNull) {
+      return {
+        ok: true,
+        discardedNew: true,
+        cardId: def.id,
+        cardName: def.name,
+        def: def
+      };
+    }
+
+    var repUid = typeof replaceUidOrNull === 'string' ? replaceUidOrNull : '';
+    var targetIdx = -1;
+    for (var i = 0; i < p.cards.length; i++) {
+      if (p.cards[i] && p.cards[i].uid === repUid) {
+        targetIdx = i;
+        break;
+      }
+    }
+    if (targetIdx < 0) {
+      return { ok: false, reason: '入れ替えるカードが見つかりません', error: '入れ替えるカードが見つかりません' };
+    }
+    var targetCard = p.cards[targetIdx];
+    var tDef = getCardDef(targetCard);
+    if (tDef && (tDef.isDevil || tDef.keepable === false)) {
+      var noRepMsg = 'デビル系カードは入れ替えられません！';
+      return { ok: false, reason: noRepMsg, error: noRepMsg };
+    }
+
+    var newInst = createCardInstance(def.id, forcedUidOpt);
+    if (!newInst) {
+      return { ok: false, reason: 'カードの生成に失敗しました', error: 'カードの生成に失敗しました' };
+    }
+    p.cards.splice(targetIdx, 1, newInst);
+    this._syncPlayerFlags(p);
+
+    return {
+      ok: true,
+      replaced: true,
+      discardedCard: targetCard,
+      card: newInst,
+      cardId: def.id,
+      cardName: def.name,
+      def: def
+    };
   };
 
   Engine.prototype.rollDiceForCurrentPlayer = function (cardUidOpt, customStepsOpt) {
@@ -2175,12 +2272,16 @@
       var cardDef = cardId ? (getCardDef(cardId) || item) : null;
       var giveRes = cardId ? this._giveCard(p, cardId, false) : { ok: false, card: null, overflow: false };
       this._syncPlayerFlags(p);
+      var resolvedCardId = (cardDef && cardDef.id) ? cardDef.id : (cardId || null);
+      var pendingCardDef = giveRes.overflow ? (cardDef || null) : null;
       finalEvent = {
         type: kind === 'nice_card' ? 'nice_card_gain' : 'card_gain',
         playerIdx: p.idx,
         stationName: stationName,
-        card: giveRes.card || null,
+        card: giveRes.overflow ? null : (giveRes.card || null),
+        cardId: resolvedCardId,
         def: cardDef || null,
+        pendingCardDef: pendingCardDef,
         overflow: !!giveRes.overflow,
         upgradedByZekkocho: !!rouletteSpec.upgradedByZekkocho,
         landedIndex: idx,
@@ -2194,8 +2295,10 @@
         playerIdx: p.idx,
         landedIndex: idx,
         item: item,
-        card: giveRes.card || null,
+        card: giveRes.overflow ? null : (giveRes.card || null),
+        cardId: resolvedCardId,
         def: cardDef || null,
+        pendingCardDef: pendingCardDef,
         overflow: !!giveRes.overflow,
         upgradedByZekkocho: !!rouletteSpec.upgradedByZekkocho,
         event: finalEvent
@@ -2261,7 +2364,9 @@
       evRef.landedIndex = idx;
       if (typeof finalEvent.amount === 'number') evRef.amount = finalEvent.amount;
       if (finalEvent.card !== undefined) evRef.card = finalEvent.card;
+      if (finalEvent.cardId !== undefined) evRef.cardId = finalEvent.cardId;
       if (finalEvent.def !== undefined) evRef.def = finalEvent.def;
+      if (finalEvent.pendingCardDef !== undefined) evRef.pendingCardDef = finalEvent.pendingCardDef;
       if (finalEvent.overflow !== undefined) evRef.overflow = finalEvent.overflow;
       if (finalEvent.tier !== undefined) evRef.tier = finalEvent.tier;
       if (finalEvent.label !== undefined) evRef.label = finalEvent.label;
@@ -2537,7 +2642,11 @@
       events.push({
         type: 'super_card',
         playerIdx: p.idx,
-        card: sCard,
+        card: (sCard && !sCard.overflow) ? sCard : null,
+        cardId: sCard ? sCard.id : null,
+        def: sCard && sCard.def ? sCard.def : null,
+        pendingCardDef: sCard && sCard.overflow ? (sCard.pendingCardDef || sCard.def || null) : null,
+        overflow: !!(sCard && sCard.overflow),
         upgradedByZekkocho: node.type !== effectiveType
       });
     } else if (effectiveType === 'galaxy_blue') {
@@ -2549,7 +2658,16 @@
     } else if (effectiveType === 'galaxy_card') {
       specialHandled = true;
       var gCard = this._grantRandomRarityCard ? this._grantRandomRarityCard(p, ['S', 'A', 'B']) : null;
-      events.push({ type: 'nice_card', playerIdx: p.idx, card: gCard, isGalaxy: true });
+      events.push({
+        type: 'nice_card',
+        playerIdx: p.idx,
+        card: (gCard && !gCard.overflow) ? gCard : null,
+        cardId: gCard ? gCard.id : null,
+        def: gCard && gCard.def ? gCard.def : null,
+        pendingCardDef: gCard && gCard.overflow ? (gCard.pendingCardDef || gCard.def || null) : null,
+        overflow: !!(gCard && gCard.overflow),
+        isGalaxy: true
+      });
     } else if (effectiveType === 'bombiras_red') {
       specialHandled = true;
       var bLoss = roundToHundred((3500 + (year - 1) * 1800) * modeMult);
@@ -5229,7 +5347,7 @@
     if (isFinal) {
       this.state.phase = 'game_over';
       this._syncAllPlayerFlags();
-      this.saveGame();
+      if (!this.state.isOnline) this.saveGame();
       return {
         yearEnded: true,
         gameOver: true,
@@ -5245,7 +5363,7 @@
     this.state.yearlyHistory = [];
     this.state.settlementData = null;
     this._syncAllPlayerFlags();
-    this.saveGame();
+    if (!this.state.isOnline) this.saveGame();
 
     return {
       yearEnded: true,
@@ -5258,125 +5376,436 @@
 
   // ==================== Save / Load / Serialization ====================
 
+  Engine.LOCAL_SAVE_SLOT_COUNT = 5;
+  Engine.LOCAL_SAVES_KEY = 'momotetsu_reiwa_local_slots_v1';
+
+  var VALID_PHASES = {
+    idle: true,
+    moving: true,
+    station_modal: true,
+    card_shop: true,
+    selling: true,
+    settlement: true,
+    game_over: true
+  };
+
+  function getLegacySaveKey() {
+    return getConfig().SAVE_KEY || 'momotetsu_reiwa_save_v1';
+  }
+
+  function getMaxPlayersCap() {
+    var mp = getConfig().MAX_PLAYERS;
+    return (typeof mp === 'number' && mp >= 2) ? mp : 8;
+  }
+
+  function isValidSaveState(st) {
+    var maxP = getMaxPlayersCap();
+    return !!(st && typeof st === 'object' && Array.isArray(st.players) && st.players.length >= 2 && st.players.length <= maxP);
+  }
+
+  function readLocalSlotsRaw() {
+    var count = Engine.LOCAL_SAVE_SLOT_COUNT || 5;
+    var slots = new Array(count);
+    for (var i = 0; i < count; i++) slots[i] = null;
+    if (typeof global.localStorage === 'undefined' || !global.localStorage) return slots;
+    try {
+      var raw = global.localStorage.getItem(Engine.LOCAL_SAVES_KEY);
+      if (raw !== null) {
+        var parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          for (var j = 0; j < count; j++) {
+            slots[j] = parsed[j] || null;
+          }
+          return slots;
+        }
+      }
+      // Auto-migrate legacy SAVE_KEY into slot 0 if slots storage is not yet initialized
+      var legacyKey = getLegacySaveKey();
+      var legacyRaw = global.localStorage.getItem(legacyKey);
+      if (legacyRaw) {
+        var legacyParsed = JSON.parse(legacyRaw);
+        var legacyState = legacyParsed && (legacyParsed.state || (Array.isArray(legacyParsed.players) ? legacyParsed : null));
+        if (isValidSaveState(legacyState)) {
+          var migratedAt = (legacyParsed && typeof legacyParsed.savedAt === 'number' && legacyParsed.savedAt > 0)
+            ? legacyParsed.savedAt
+            : Date.now();
+          slots[0] = {
+            version: (legacyParsed && legacyParsed.version) || 1,
+            savedAt: migratedAt,
+            name: (legacyParsed && typeof legacyParsed.name === 'string' && legacyParsed.name.trim())
+              ? legacyParsed.name.trim()
+              : 'セーブ 1',
+            state: legacyState
+          };
+          writeLocalSlotsRaw(slots);
+        }
+      }
+    } catch (e) {}
+    return slots;
+  }
+
+  function writeLocalSlotsRaw(slots) {
+    var count = Engine.LOCAL_SAVE_SLOT_COUNT || 5;
+    if (typeof global.localStorage === 'undefined' || !global.localStorage) return false;
+    try {
+      var out = new Array(count);
+      for (var i = 0; i < count; i++) {
+        out[i] = (Array.isArray(slots) && slots[i]) ? slots[i] : null;
+      }
+      global.localStorage.setItem(Engine.LOCAL_SAVES_KEY, JSON.stringify(out));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function formatLocalSlotEntry(slotIdx, rawSlot) {
+    var idx = normalizeSaveSlotIdx(slotIdx, 0);
+    var defaultName = 'セーブ ' + (idx + 1);
+    if (!rawSlot || typeof rawSlot !== 'object' || !isValidSaveState(rawSlot.state)) {
+      var emptyName = (rawSlot && typeof rawSlot.name === 'string' && rawSlot.name.trim())
+        ? rawSlot.name.trim()
+        : defaultName;
+      return {
+        slotIdx: idx,
+        exists: false,
+        empty: true,
+        name: emptyName,
+        summary: '空スロット',
+        savedAt: 0,
+        year: 1,
+        currentYear: 1,
+        month: 4,
+        currentMonth: 4,
+        totalYears: 3,
+        mode: 'battle3',
+        playerCount: 0,
+        data: null
+      };
+    }
+    var clonedState = deepClone(rawSlot.state);
+    var mode = clonedState.mode === 'classic' ? 'classic' : 'battle3';
+    var year = parseInt(clonedState.currentYear, 10) || 1;
+    var month = parseInt(clonedState.currentMonth, 10) || 4;
+    var totalYears = parseInt(clonedState.totalYears, 10) || (mode === 'battle3' ? 3 : 10);
+    var playerCount = clonedState.players.length;
+    var savedAt = (typeof rawSlot.savedAt === 'number' && rawSlot.savedAt > 0) ? rawSlot.savedAt : Date.now();
+    var slotName = (typeof rawSlot.name === 'string' && rawSlot.name.trim()) ? rawSlot.name.trim() : defaultName;
+    var modeLabel = mode === 'classic' ? 'いつもの桃鉄' : '3年決戦！';
+    var summary = modeLabel + ' ' + year + '年目' + month + '月（全' + totalYears + '年）・' + playerCount + '人';
+    return {
+      slotIdx: idx,
+      exists: true,
+      empty: false,
+      name: slotName,
+      summary: summary,
+      savedAt: savedAt,
+      year: year,
+      currentYear: year,
+      month: month,
+      currentMonth: month,
+      totalYears: totalYears,
+      mode: mode,
+      playerCount: playerCount,
+      data: {
+        version: rawSlot.version || 1,
+        savedAt: savedAt,
+        name: slotName,
+        slotIdx: idx,
+        state: clonedState
+      }
+    };
+  }
+
   Engine.prototype.exportState = function () {
     this._ensureSwitchState && this._ensureSwitchState();
-    return deepClone(this.state);
+    var snap = deepClone(this.state);
+    if (snap && typeof snap === 'object') {
+      snap._activeSaveSlotIdx = this.getActiveSaveSlot();
+    }
+    return snap;
   };
 
   Engine.prototype.importState = function (snapshot) {
-    if (!snapshot || typeof snapshot !== 'object' || !Array.isArray(snapshot.players)) {
+    if (!snapshot || typeof snapshot !== 'object' || !Array.isArray(snapshot.players) || snapshot.players.length === 0) {
       return null;
     }
     var restored = deepClone(snapshot);
-    restored.propertyOwners = restored.propertyOwners || {};
-    restored.unchis = restored.unchis || {};
-    restored.bomby = restored.bomby || { holderIdx: -1, form: 'normal', turnsHeld: 0 };
-    if (restored.bomby.holderIdx === null || restored.bomby.holderIdx === undefined) {
+    restored.propertyOwners = (restored.propertyOwners && typeof restored.propertyOwners === 'object') ? restored.propertyOwners : {};
+    restored.unchis = (restored.unchis && typeof restored.unchis === 'object') ? restored.unchis : {};
+    restored.bomby = (restored.bomby && typeof restored.bomby === 'object') ? restored.bomby : { holderIdx: -1, form: 'normal', turnsHeld: 0 };
+    if (typeof restored.bomby.holderIdx !== 'number' || !isFinite(restored.bomby.holderIdx) ||
+        restored.bomby.holderIdx < -1 || restored.bomby.holderIdx >= restored.players.length) {
       restored.bomby.holderIdx = -1;
     }
-    restored.oidon = restored.oidon || { holderIdx: -1, turnsLeft: 0 };
-    if (restored.oidon.holderIdx === null || restored.oidon.holderIdx === undefined) {
+    restored.oidon = (restored.oidon && typeof restored.oidon === 'object') ? restored.oidon : { holderIdx: -1, turnsLeft: 0 };
+    if (typeof restored.oidon.holderIdx !== 'number' || !isFinite(restored.oidon.holderIdx) ||
+        restored.oidon.holderIdx < -1 || restored.oidon.holderIdx >= restored.players.length) {
       restored.oidon.holderIdx = -1;
     }
-    restored.stepHistory = restored.stepHistory || [];
-    restored.pendingEventQueue = restored.pendingEventQueue || [];
-    restored.lastDiceValues = restored.lastDiceValues || [];
+    restored.stepHistory = Array.isArray(restored.stepHistory) ? restored.stepHistory : [];
+    restored.pendingEventQueue = Array.isArray(restored.pendingEventQueue) ? restored.pendingEventQueue : [];
+    restored.lastDiceValues = Array.isArray(restored.lastDiceValues) ? restored.lastDiceValues : [];
     restored.yearlyHistory = Array.isArray(restored.yearlyHistory) ? restored.yearlyHistory : [];
-    for (var pi = 0; pi < restored.players.length; pi++) {
-      if (restored.players[pi]) {
-        restored.players[pi].monthlyAssets = Array.isArray(restored.players[pi].monthlyAssets)
-          ? restored.players[pi].monthlyAssets
-          : [];
+
+    var curIdx = typeof restored.currentPlayerIdx === 'number' && isFinite(restored.currentPlayerIdx)
+      ? Math.floor(restored.currentPlayerIdx)
+      : 0;
+    restored.currentPlayerIdx = clamp(curIdx, 0, Math.max(0, restored.players.length - 1));
+
+    if (!VALID_PHASES[restored.phase]) {
+      restored.phase = 'idle';
+    }
+    var pSteps = typeof restored.pendingSteps === 'number' && isFinite(restored.pendingSteps)
+      ? Math.max(0, Math.floor(restored.pendingSteps))
+      : 0;
+    if (restored.phase === 'moving' && pSteps <= 0) {
+      restored.phase = 'idle';
+      restored.pendingSteps = 0;
+      restored.stepHistory = [];
+    } else if (restored.phase === 'idle' && pSteps > 0) {
+      restored.pendingSteps = 0;
+    } else {
+      restored.pendingSteps = pSteps;
+    }
+
+    if (typeof restored._activeSaveSlotIdx === 'number') {
+      var restoredSlot = normalizeSaveSlotIdx(restored._activeSaveSlotIdx, -1);
+      if (restoredSlot >= 0) {
+        this._activeSaveSlotIdx = restoredSlot;
+        restored._activeSaveSlotIdx = restoredSlot;
+      } else {
+        restored._activeSaveSlotIdx = this.getActiveSaveSlot();
       }
     }
+
+    for (var pi = 0; pi < restored.players.length; pi++) {
+      var rp = restored.players[pi];
+      if (!rp || typeof rp !== 'object') continue;
+      rp.idx = pi;
+      rp.monthlyAssets = Array.isArray(rp.monthlyAssets) ? rp.monthlyAssets : [];
+      rp.properties = Array.isArray(rp.properties) ? rp.properties : [];
+      rp.heroes = Array.isArray(rp.heroes) ? rp.heroes : [];
+      rp.assetHistory = Array.isArray(rp.assetHistory) ? rp.assetHistory : [];
+      var rawCards = Array.isArray(rp.cards) ? rp.cards : [];
+      var normCards = [];
+      for (var ci = 0; ci < rawCards.length; ci++) {
+        var rc = rawCards[ci];
+        if (!rc || typeof rc !== 'object' || typeof rc.id !== 'string' || !rc.id) continue;
+        var cDef = getCardDef(rc.id);
+        if (!cDef) continue;
+        if (typeof rc.uid !== 'string' || !rc.uid.trim()) {
+          rc.uid = uid('card');
+        }
+        if (typeof rc.usesLeft !== 'number' || !isFinite(rc.usesLeft)) {
+          rc.usesLeft = typeof cDef.uses === 'number' ? cDef.uses : 1;
+        }
+        normCards.push(rc);
+      }
+      rp.cards = normCards;
+    }
+
     this.state = restored;
     this._recomputeMonopoliesAndOwnership();
     this._syncAllPlayerFlags();
     return this.state;
   };
 
+  Engine.prototype.setActiveSaveSlot = function (slotIdx) {
+    var idx = normalizeSaveSlotIdx(slotIdx, 0);
+    this._activeSaveSlotIdx = idx;
+    if (this.state) this.state._activeSaveSlotIdx = idx;
+    return idx;
+  };
+
+  Engine.prototype.getActiveSaveSlot = function () {
+    if (typeof this._activeSaveSlotIdx === 'number') {
+      var instIdx = normalizeSaveSlotIdx(this._activeSaveSlotIdx, -1);
+      if (instIdx >= 0) return instIdx;
+    }
+    if (this.state && typeof this.state._activeSaveSlotIdx === 'number') {
+      var stIdx = normalizeSaveSlotIdx(this.state._activeSaveSlotIdx, -1);
+      if (stIdx >= 0) return stIdx;
+    }
+    return 0;
+  };
+
+  Engine.prototype.saveLocalSlot = function (slotIdx, customNameOpt) {
+    if (!this.state || typeof global.localStorage === 'undefined') return null;
+    var idx = normalizeSaveSlotIdx(slotIdx, this.getActiveSaveSlot());
+    this._activeSaveSlotIdx = idx;
+    this.state._activeSaveSlotIdx = idx;
+    var slots = readLocalSlotsRaw();
+    var prev = slots[idx];
+    var prevCustom = (prev && typeof prev.name === 'string' && prev.name.trim() && !/^セーブ\s*\d+$/.test(prev.name.trim()))
+      ? prev.name.trim()
+      : '';
+    var chosenName = (typeof customNameOpt === 'string' && customNameOpt.trim())
+      ? customNameOpt.trim().slice(0, 24)
+      : (prevCustom || ('セーブ ' + (idx + 1)));
+    var savedAt = Date.now();
+    var exported = this.exportState();
+    slots[idx] = {
+      version: 1,
+      savedAt: savedAt,
+      name: chosenName,
+      state: exported
+    };
+    if (!writeLocalSlotsRaw(slots)) return null;
+    return formatLocalSlotEntry(idx, slots[idx]);
+  };
+
   Engine.prototype.saveGame = function () {
     if (!this.state || typeof global.localStorage === 'undefined') return false;
-    var saveKey = getConfig().SAVE_KEY || 'momotetsu_reiwa_save_v1';
-    try {
-      var payload = {
-        version: 1,
-        savedAt: Date.now(),
-        state: this.exportState()
-      };
-      global.localStorage.setItem(saveKey, JSON.stringify(payload));
-      return true;
-    } catch (e) {
-      return false;
+    return !!this.saveLocalSlot(this.getActiveSaveSlot());
+  };
+
+  Engine.listLocalSaves = function () {
+    var slots = readLocalSlotsRaw();
+    var count = Engine.LOCAL_SAVE_SLOT_COUNT || 5;
+    var out = [];
+    for (var i = 0; i < count; i++) {
+      out.push(formatLocalSlotEntry(i, slots[i]));
     }
+    return out;
+  };
+
+  Engine.getLocalSaveSlot = function (slotIdx) {
+    var idx = normalizeSaveSlotIdx(slotIdx, -1);
+    if (idx < 0) return null;
+    var slots = readLocalSlotsRaw();
+    return formatLocalSlotEntry(idx, slots[idx]);
+  };
+
+  Engine.loadLocalSlot = function (slotIdx) {
+    var idx = normalizeSaveSlotIdx(slotIdx, -1);
+    if (idx < 0) return null;
+    var entry = Engine.getLocalSaveSlot(idx);
+    if (!entry || !entry.exists || !entry.data || !entry.data.state) return null;
+    return {
+      state: deepClone(entry.data.state),
+      savedAt: entry.savedAt,
+      version: entry.data.version || 1,
+      name: entry.name,
+      slotIdx: idx
+    };
+  };
+
+  Engine.renameLocalSlot = function (slotIdx, newName) {
+    var idx = normalizeSaveSlotIdx(slotIdx, -1);
+    if (idx < 0) return null;
+    var slots = readLocalSlotsRaw();
+    var cleanName = String(newName == null ? '' : newName).trim().slice(0, 24);
+    var cur = slots[idx];
+    if (!cur || typeof cur !== 'object') {
+      slots[idx] = {
+        version: 1,
+        savedAt: 0,
+        name: cleanName || ('セーブ ' + (idx + 1)),
+        state: null
+      };
+    } else {
+      cur.name = cleanName || ('セーブ ' + (idx + 1));
+    }
+    writeLocalSlotsRaw(slots);
+    return formatLocalSlotEntry(idx, slots[idx]);
+  };
+
+  Engine.clearLocalSlot = function (slotIdx) {
+    var idx = normalizeSaveSlotIdx(slotIdx, -1);
+    if (idx < 0) return false;
+    var slots = readLocalSlotsRaw();
+    slots[idx] = null;
+    return writeLocalSlotsRaw(slots);
   };
 
   Engine.hasSaveData = function () {
     if (typeof global.localStorage === 'undefined') return false;
-    var saveKey = getConfig().SAVE_KEY || 'momotetsu_reiwa_save_v1';
     try {
-      var raw = global.localStorage.getItem(saveKey);
-      if (!raw) return false;
-      var parsed = JSON.parse(raw);
-      var st = parsed && (parsed.state || (Array.isArray(parsed.players) ? parsed : null));
-      return !!(st && Array.isArray(st.players) && st.players.length >= 2 && st.players.length <= 4);
+      var list = Engine.listLocalSaves();
+      for (var i = 0; i < list.length; i++) {
+        if (list[i] && list[i].exists) return true;
+      }
+      return false;
     } catch (e) {
       return false;
     }
   };
 
+  function pickLatestLocalSaveEntry() {
+    var list = Engine.listLocalSaves();
+    var best = null;
+    for (var i = 0; i < list.length; i++) {
+      var e = list[i];
+      if (!e || !e.exists) continue;
+      if (!best || (e.savedAt || 0) > (best.savedAt || 0)) {
+        best = e;
+      }
+    }
+    return best;
+  }
+
   Engine.getSaveSummary = function () {
-    if (!Engine.hasSaveData()) return null;
-    var saveKey = getConfig().SAVE_KEY || 'momotetsu_reiwa_save_v1';
+    var latest = pickLatestLocalSaveEntry();
+    if (!latest || !latest.data || !latest.data.state) return null;
     try {
-      var parsed = JSON.parse(global.localStorage.getItem(saveKey));
-      var st = parsed && (parsed.state || parsed);
+      var st = latest.data.state;
       var eng = new Engine();
       eng.importState(st);
       var ranks = eng.getPlayerRankings();
       var leader = ranks[0];
       return {
+        slotIdx: latest.slotIdx,
+        name: latest.name,
         mode: st.mode,
         year: st.currentYear,
         currentYear: st.currentYear,
         totalYears: st.totalYears,
         month: st.currentMonth,
         currentMonth: st.currentMonth,
+        playerCount: Array.isArray(st.players) ? st.players.length : 0,
         leaderName: leader ? leader.name : '',
         leaderAssets: leader ? leader.totalAssets : 0,
-        savedAt: parsed.savedAt || Date.now()
+        savedAt: latest.savedAt || Date.now()
       };
     } catch (e) {
       return null;
     }
   };
 
-  Engine.loadGame = function () {
+  Engine.loadGame = function (slotIdxOpt) {
     if (typeof global.localStorage === 'undefined') return null;
-    var saveKey = getConfig().SAVE_KEY || 'momotetsu_reiwa_save_v1';
     try {
-      var raw = global.localStorage.getItem(saveKey);
-      if (!raw) return null;
-      var parsed = JSON.parse(raw);
-      var st = parsed && (parsed.state || (Array.isArray(parsed.players) ? parsed : null));
-      if (!st) return null;
+      var targetSlot = (typeof slotIdxOpt === 'number')
+        ? Engine.loadLocalSlot(slotIdxOpt)
+        : (function () {
+            var latest = pickLatestLocalSaveEntry();
+            return latest ? Engine.loadLocalSlot(latest.slotIdx) : null;
+          })();
+      if (!targetSlot || !targetSlot.state) return null;
       var engine = new Engine();
-      if (!engine.importState(st)) return null;
+      if (!engine.importState(targetSlot.state)) return null;
+      engine.setActiveSaveSlot(targetSlot.slotIdx);
       return engine;
     } catch (e) {
       return null;
     }
   };
 
-  Engine.deleteSaveData = function () {
+  Engine.clearSaveData = function () {
     if (typeof global.localStorage === 'undefined') return false;
-    var saveKey = getConfig().SAVE_KEY || 'momotetsu_reiwa_save_v1';
+    var count = Engine.LOCAL_SAVE_SLOT_COUNT || 5;
+    var emptySlots = new Array(count);
+    for (var i = 0; i < count; i++) emptySlots[i] = null;
+    var ok = writeLocalSlotsRaw(emptySlots);
     try {
-      global.localStorage.removeItem(saveKey);
-      return true;
-    } catch (e) {
-      return false;
-    }
+      global.localStorage.removeItem(getLegacySaveKey());
+    } catch (e) {}
+    return ok;
+  };
+
+  Engine.deleteSaveData = function () {
+    return Engine.clearSaveData();
   };
 
 
@@ -5441,13 +5870,32 @@
           });
         }
         if (!p.buffs) p.buffs = {};
-        if (typeof p.zekkochoTurns !== 'number') {
-          p.zekkochoTurns = (typeof p.buffs.zekkochoTurns === 'number') ? p.buffs.zekkochoTurns : 0;
+        var cfgMaxZ = (getConfig() && typeof getConfig().ZEKKOCHO_MAX_TURNS === 'number') ? getConfig().ZEKKOCHO_MAX_TURNS : 6;
+        if (typeof p.zekkochoTurns !== 'number' || !isFinite(p.zekkochoTurns)) {
+          if (typeof p.buffs.zekkochoTurns === 'number' && isFinite(p.buffs.zekkochoTurns)) {
+            p.zekkochoTurns = p.buffs.zekkochoTurns;
+          } else if (typeof p.buffs.chouZekkochoTurns === 'number' && isFinite(p.buffs.chouZekkochoTurns)) {
+            p.zekkochoTurns = p.buffs.chouZekkochoTurns;
+          } else {
+            p.zekkochoTurns = 0;
+          }
         }
-        if (typeof p.buffs.chouZekkochoTurns !== 'number') p.buffs.chouZekkochoTurns = 0;
-        p.zekkochoTurns = Math.max(0, p.zekkochoTurns);
+        if (typeof p.buffs.chouZekkochoTurns !== 'number' || !isFinite(p.buffs.chouZekkochoTurns)) p.buffs.chouZekkochoTurns = 0;
+        p.zekkochoTurns = Math.min(cfgMaxZ, Math.max(0, Math.floor(p.zekkochoTurns)));
         p.buffs.zekkochoTurns = p.zekkochoTurns;
-        p.buffs.chouZekkochoTurns = Math.max(0, Math.min(p.buffs.chouZekkochoTurns, p.zekkochoTurns));
+        p.buffs.chouZekkochoTurns = Math.max(0, Math.min(Math.floor(p.buffs.chouZekkochoTurns), p.zekkochoTurns));
+        p._zekkochoElapsed = (typeof p._zekkochoElapsed === 'number' && isFinite(p._zekkochoElapsed))
+          ? Math.max(0, Math.floor(p._zekkochoElapsed))
+          : 0;
+        p._zekkochoCooldown = (typeof p._zekkochoCooldown === 'number' && isFinite(p._zekkochoCooldown))
+          ? Math.max(0, Math.floor(p._zekkochoCooldown))
+          : 0;
+        if (p.zekkochoTurns <= 0) {
+          p.zekkochoTurns = 0;
+          p.buffs.zekkochoTurns = 0;
+          p.buffs.chouZekkochoTurns = 0;
+          p._zekkochoElapsed = 0;
+        }
         if (typeof p.ecoDiceTurns !== 'number') p.ecoDiceTurns = 0;
         if (typeof p.reverseDriveTurns !== 'number') p.reverseDriveTurns = 0;
         if (typeof p.red10xTurns !== 'number') p.red10xTurns = 0;
@@ -5606,6 +6054,8 @@
       desc: picked.desc || '',
       category: picked.category,
       rarity: picked.rarity,
+      def: picked,
+      pendingCardDef: (res && res.overflow) ? picked : null,
       overflow: !!(res && res.overflow)
     };
   };
@@ -6011,6 +6461,7 @@
     var wipedCount = Array.isArray(p.cards) ? p.cards.length : 0;
     p.cards = [];
     p.zekkochoTurns = 0;
+    p._zekkochoElapsed = 0;
     if (p.buffs) {
       p.buffs.zekkochoTurns = 0;
       p.buffs.chouZekkochoTurns = 0;
@@ -6092,23 +6543,27 @@
 
   Engine.prototype.activateZekkocho = function (playerIdx, isChou) {
     this._ensureSwitchState();
+    if (!isValidPlayerIndex(this.state, playerIdx)) return null;
     var p = this.state.players[playerIdx];
-    if (!p) return null;
     var cfg = getConfig();
     var minT = typeof cfg.ZEKKOCHO_MIN_TURNS === 'number' ? cfg.ZEKKOCHO_MIN_TURNS : 3;
     var maxT = typeof cfg.ZEKKOCHO_MAX_TURNS === 'number' ? cfg.ZEKKOCHO_MAX_TURNS : 6;
     if (!p.buffs) p.buffs = {};
     var dur;
-    if (p.zekkochoTurns > 0) {
+    var alreadyActive = !!(p.zekkochoTurns > 0 || p.buffs.zekkochoTurns > 0 || p.buffs.chouZekkochoTurns > 0);
+    if (alreadyActive) {
       // 絶好調中に再発動しても開始から最大6ターン目を超えないよう上限を維持
-      var elapsed = typeof p._zekkochoElapsed === 'number' ? p._zekkochoElapsed : 0;
+      var baseRemain = Math.max(p.zekkochoTurns || 0, p.buffs.zekkochoTurns || 0, p.buffs.chouZekkochoTurns || 0);
+      var elapsed = typeof p._zekkochoElapsed === 'number' ? Math.max(0, p._zekkochoElapsed) : 0;
       var maxRemain = Math.max(0, maxT - elapsed);
-      dur = Math.min(Math.max(p.zekkochoTurns, minT), maxRemain);
+      dur = Math.min(Math.max(baseRemain, minT), maxRemain);
     } else {
       p._zekkochoElapsed = 0;
       dur = minT + Math.floor(Math.random() * Math.max(1, maxT - minT + 1));
     }
-    if (isChou) {
+    dur = Math.max(0, Math.min(maxT, Math.floor(dur)));
+    p._zekkochoCooldown = 0;
+    if (isChou && dur > 0) {
       p.buffs.chouZekkochoTurns = dur;
       p.buffs.zekkochoTurns = dur;
       p.zekkochoTurns = dur;
@@ -6116,9 +6571,10 @@
       p.buffs.chouZekkochoTurns = 0;
       p.buffs.zekkochoTurns = dur;
       p.zekkochoTurns = dur;
+      if (dur <= 0) p._zekkochoElapsed = 0;
     }
     this._syncPlayerFlags(p);
-    return { playerIdx: playerIdx, isChou: !!isChou, turns: dur };
+    return { playerIdx: playerIdx, isChou: !!(isChou && dur > 0), turns: dur };
   };
 
   var _origRollDice = Engine.prototype.rollDiceForCurrentPlayer;
@@ -7213,6 +7669,7 @@
   Engine.prototype.endTurn = function () {
     this._ensureSwitchState();
     var curP = this.getCurrentPlayer();
+    var wasChouThisTurn = false;
     if (curP) {
       curP._reverseMustFirstStepId = null;
       if (curP.shuyuBanTurns > 0) curP.shuyuBanTurns -= 1;
@@ -7220,6 +7677,7 @@
         // Unified Zekkocho countdown: _origEndTurn decrements curP.zekkochoTurns by 1;
         // sync buffs.zekkochoTurns and buffs.chouZekkochoTurns strictly without Math.max inflation.
         if (typeof curP.zekkochoTurns !== 'number') curP.zekkochoTurns = curP.buffs.zekkochoTurns || 0;
+        wasChouThisTurn = curP.buffs.chouZekkochoTurns > 0;
         if (curP.buffs.chouZekkochoTurns > 0) curP.buffs.chouZekkochoTurns = Math.max(0, curP.buffs.chouZekkochoTurns - 1);
         if (curP.stats) {
           var mc = this.getPlayerAssets(curP.idx).monopolyCount || 0;
@@ -7227,31 +7685,35 @@
         }
       }
     }
-    var wasZekThisTurn = !!(curP && curP.zekkochoTurns > 0);
+    var wasZekThisTurn = !!(curP && (curP.zekkochoTurns > 0 || (curP.buffs && (curP.buffs.zekkochoTurns > 0 || curP.buffs.chouZekkochoTurns > 0))));
     var prevMonth = this.state.currentMonth;
     var res = _origEndTurn.call(this);
     if (!res) return res;
     if (curP && curP.buffs) {
+      var cfgMaxZ = (getConfig() && typeof getConfig().ZEKKOCHO_MAX_TURNS === 'number') ? getConfig().ZEKKOCHO_MAX_TURNS : 6;
       var remainZ = Math.max(0, typeof curP.zekkochoTurns === 'number' ? curP.zekkochoTurns : 0);
       if (wasZekThisTurn) {
         curP._zekkochoElapsed = (curP._zekkochoElapsed || 0) + 1;
-        var cfgMaxZ = (getConfig() && typeof getConfig().ZEKKOCHO_MAX_TURNS === 'number') ? getConfig().ZEKKOCHO_MAX_TURNS : 6;
         if (curP._zekkochoElapsed >= cfgMaxZ) {
           remainZ = 0;
         }
       } else if (curP._zekkochoCooldown > 0) {
         curP._zekkochoCooldown -= 1;
       }
-      curP.zekkochoTurns = remainZ;
-      curP.buffs.zekkochoTurns = remainZ;
       if (remainZ <= 0) {
+        curP.zekkochoTurns = 0;
+        curP.buffs.zekkochoTurns = 0;
         curP.buffs.chouZekkochoTurns = 0;
         curP._zekkochoElapsed = 0;
         if (wasZekThisTurn) {
-          curP._zekkochoCooldown = 8;
+          curP._zekkochoCooldown = 16;
         }
-      } else if (curP.buffs.chouZekkochoTurns > remainZ) {
-        curP.buffs.chouZekkochoTurns = remainZ;
+      } else {
+        curP.zekkochoTurns = remainZ;
+        curP.buffs.zekkochoTurns = remainZ;
+        curP.buffs.chouZekkochoTurns = wasChouThisTurn
+          ? Math.max(0, Math.min(curP.buffs.chouZekkochoTurns, remainZ))
+          : 0;
       }
     }
     if (!Array.isArray(res.events)) res.events = [];
@@ -7259,11 +7721,11 @@
     var nextP = this.getCurrentPlayer();
     if (nextP && !res.gameOver && !res.needSettlement && nextP.zone !== 'bombiras') {
       var nextZek = !!(nextP.zekkochoTurns > 0 || (nextP.buffs && (nextP.buffs.zekkochoTurns > 0 || nextP.buffs.chouZekkochoTurns > 0)));
-      // Natural per-turn Zekkocho rates from Config: 1.5% normal + 0.4% chou = 1.9%
+      // Natural per-turn Zekkocho rates from Config: 0.5% normal + 0.1% chou = 0.6%
       if (!nextZek && !(nextP._zekkochoCooldown > 0)) {
         var cfgZ = getConfig();
-        var zRate = typeof cfgZ.ZEKKOCHO_RATE === 'number' ? cfgZ.ZEKKOCHO_RATE : 0.015;
-        var cRate = typeof cfgZ.CHOU_ZEKKOCHO_RATE === 'number' ? cfgZ.CHOU_ZEKKOCHO_RATE : 0.004;
+        var zRate = typeof cfgZ.ZEKKOCHO_RATE === 'number' ? cfgZ.ZEKKOCHO_RATE : 0.005;
+        var cRate = typeof cfgZ.CHOU_ZEKKOCHO_RATE === 'number' ? cfgZ.CHOU_ZEKKOCHO_RATE : 0.001;
         var zRoll = Math.random();
         if (zRoll < (zRate + cRate)) {
           var isChouRoll = zRoll < cRate;
@@ -7346,7 +7808,7 @@
         res.events.push(res.aidEvent);
       }
     }
-    this.saveGame();
+    if (this.state && !this.state.isOnline) this.saveGame();
     return res;
   };
 
@@ -7373,7 +7835,10 @@
   Engine.prototype.completeSettlement = function () {
     var r = _origCompleteSettlement.call(this);
     this._ensureSwitchState();
-    this.state.railwayPassTotals = { 0: 0, 1: 0, 2: 0, 3: 0 };
+    var passReset = {};
+    var pLenSettle = (this.state && Array.isArray(this.state.players)) ? this.state.players.length : 8;
+    for (var prIdx = 0; prIdx < pLenSettle; prIdx++) passReset[prIdx] = 0;
+    if (this.state) this.state.railwayPassTotals = passReset;
     if (r && !r.gameOver && r.yearEnded && this.state) {
       r.events = Array.isArray(r.events) ? r.events : [];
       var c = (global.Momo && global.Momo.ContentData) || {};
@@ -7397,7 +7862,7 @@
       this.state.economy = pickedE;
       var eDef = (c.ECONOMY_STATES && c.ECONOMY_STATES[pickedE]) || { name: pickedE, desc: '' };
       r.events.push({ type: 'economy_shift', economy: pickedE, name: eDef.name, desc: eDef.desc });
-      this.saveGame();
+      if (!this.state.isOnline) this.saveGame();
     }
     return r;
   };
@@ -7451,13 +7916,21 @@
     if (Array.isArray(snap.players) && Array.isArray(this.state.players)) {
       for (var pi = 0; pi < snap.players.length; pi++) {
         if (snap.players[pi] && this.state.players[pi]) {
-          snap.players[pi].kyotoJoinedTurn = typeof this.state.players[pi].kyotoJoinedTurn === 'number'
-            ? this.state.players[pi].kyotoJoinedTurn
+          var srcP = this.state.players[pi];
+          var dstP = snap.players[pi];
+          dstP.kyotoJoinedTurn = typeof srcP.kyotoJoinedTurn === 'number' ? srcP.kyotoJoinedTurn : 0;
+          if (typeof srcP.origIdx === 'number') dstP.origIdx = srcP.origIdx;
+          if (srcP.peerId !== undefined) dstP.peerId = srcP.peerId;
+          if (srcP.slotKey !== undefined) dstP.slotKey = srcP.slotKey;
+          if (srcP.activeHeroId !== undefined) dstP.activeHeroId = srcP.activeHeroId;
+          dstP.zekkochoTurns = typeof srcP.zekkochoTurns === 'number' ? Math.max(0, srcP.zekkochoTurns) : 0;
+          dstP._zekkochoElapsed = typeof srcP._zekkochoElapsed === 'number' ? Math.max(0, srcP._zekkochoElapsed) : 0;
+          dstP._zekkochoCooldown = typeof srcP._zekkochoCooldown === 'number' ? Math.max(0, srcP._zekkochoCooldown) : 0;
+          if (!dstP.buffs || typeof dstP.buffs !== 'object') dstP.buffs = {};
+          dstP.buffs.zekkochoTurns = dstP.zekkochoTurns;
+          dstP.buffs.chouZekkochoTurns = (srcP.buffs && typeof srcP.buffs.chouZekkochoTurns === 'number')
+            ? Math.max(0, Math.min(srcP.buffs.chouZekkochoTurns, dstP.zekkochoTurns))
             : 0;
-          if (typeof this.state.players[pi].origIdx === 'number') snap.players[pi].origIdx = this.state.players[pi].origIdx;
-          if (this.state.players[pi].peerId !== undefined) snap.players[pi].peerId = this.state.players[pi].peerId;
-          if (this.state.players[pi].slotKey !== undefined) snap.players[pi].slotKey = this.state.players[pi].slotKey;
-          if (this.state.players[pi].activeHeroId !== undefined) snap.players[pi].activeHeroId = this.state.players[pi].activeHeroId;
         }
       }
     }
@@ -7491,13 +7964,23 @@
       if (Array.isArray(raw.players) && Array.isArray(this.state.players)) {
         for (var pi = 0; pi < this.state.players.length; pi++) {
           if (raw.players[pi] && this.state.players[pi]) {
-            if (typeof raw.players[pi].kyotoJoinedTurn === 'number') {
-              this.state.players[pi].kyotoJoinedTurn = raw.players[pi].kyotoJoinedTurn;
+            var rP = raw.players[pi];
+            var tP = this.state.players[pi];
+            if (typeof rP.kyotoJoinedTurn === 'number') {
+              tP.kyotoJoinedTurn = rP.kyotoJoinedTurn;
             }
-            if (typeof raw.players[pi].origIdx === 'number') this.state.players[pi].origIdx = raw.players[pi].origIdx;
-            if (raw.players[pi].peerId !== undefined) this.state.players[pi].peerId = raw.players[pi].peerId;
-            if (raw.players[pi].slotKey !== undefined) this.state.players[pi].slotKey = raw.players[pi].slotKey;
-            if (raw.players[pi].activeHeroId !== undefined) this.state.players[pi].activeHeroId = raw.players[pi].activeHeroId;
+            if (typeof rP.origIdx === 'number') tP.origIdx = rP.origIdx;
+            if (rP.peerId !== undefined) tP.peerId = rP.peerId;
+            if (rP.slotKey !== undefined) tP.slotKey = rP.slotKey;
+            if (rP.activeHeroId !== undefined) tP.activeHeroId = rP.activeHeroId;
+            if (typeof rP._zekkochoElapsed === 'number') tP._zekkochoElapsed = Math.max(0, Math.floor(rP._zekkochoElapsed));
+            if (typeof rP._zekkochoCooldown === 'number') tP._zekkochoCooldown = Math.max(0, Math.floor(rP._zekkochoCooldown));
+            if (typeof rP.zekkochoTurns === 'number') tP.zekkochoTurns = Math.max(0, Math.floor(rP.zekkochoTurns));
+            if (rP.buffs && typeof rP.buffs === 'object') {
+              if (!tP.buffs || typeof tP.buffs !== 'object') tP.buffs = {};
+              if (typeof rP.buffs.zekkochoTurns === 'number') tP.buffs.zekkochoTurns = Math.max(0, Math.floor(rP.buffs.zekkochoTurns));
+              if (typeof rP.buffs.chouZekkochoTurns === 'number') tP.buffs.chouZekkochoTurns = Math.max(0, Math.floor(rP.buffs.chouZekkochoTurns));
+            }
           }
         }
       }

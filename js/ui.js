@@ -27,6 +27,65 @@
     return String(svg || '').replace(/<svg(?![^>]*aria-hidden)/, '<svg aria-hidden="true" focusable="false"');
   }
 
+  function clampSaveSlotIdx(val) {
+    var n = parseInt(val, 10);
+    return (!isFinite(n) || n < 0 || n > 4) ? 0 : n;
+  }
+
+  function formatSaveTimestamp(ts) {
+    if (typeof ts !== 'number' || !isFinite(ts) || ts <= 0) return '';
+    var d = new Date(ts);
+    if (isNaN(d.getTime())) return '';
+    var pad = function (n) { return n < 10 ? ('0' + n) : String(n); };
+    return d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()) +
+      ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  function normalizeSaveSlots(rawList, defaultPrefix) {
+    var out = [];
+    var list = Array.isArray(rawList) ? rawList : [];
+    for (var i = 0; i < 5; i++) {
+      var sv = list[i] || {};
+      var st = (sv.data && sv.data.state) ? sv.data.state : null;
+      var hasPlayers = !!(st && Array.isArray(st.players) && st.players.length > 0);
+      var isPopulated = (sv.exists === true) || (sv.empty === false && (hasPlayers || !!sv.summary || !!sv.year || !!sv.currentYear)) || hasPlayers;
+      var mode = (sv.mode || (st && st.mode)) === 'classic' ? 'classic' : 'battle3';
+      var totalYears = parseInt(sv.totalYears || sv.years || (st && st.totalYears), 10) || (mode === 'battle3' ? 3 : 10);
+      var year = parseInt(sv.year || sv.currentYear || (st && st.currentYear), 10) || 1;
+      var month = parseInt(sv.month || sv.currentMonth || (st && st.currentMonth), 10) || 4;
+      var playerCount = parseInt(sv.playerCount || (st && st.players ? st.players.length : 0), 10) || 0;
+      var pNames = [];
+      var srcPlayers = (st && Array.isArray(st.players)) ? st.players : (Array.isArray(sv.playersMeta) ? sv.playersMeta : []);
+      for (var pi = 0; pi < srcPlayers.length; pi++) {
+        if (srcPlayers[pi] && srcPlayers[pi].name) pNames.push(srcPlayers[pi].name);
+      }
+      var defName = (defaultPrefix || 'スロット ') + (i + 1);
+      var name = (typeof sv.name === 'string' && sv.name.trim()) ? sv.name.trim() : defName;
+      var modeLabel = mode === 'classic' ? ('いつもの桃鉄(' + totalYears + '年)') : '3年決戦！';
+      var summary = !isPopulated
+        ? '空き'
+        : (sv.summary || (year + '年目' + month + '月・' + modeLabel + (playerCount ? ('・' + playerCount + '人') : '')));
+      out.push({
+        slotIdx: i,
+        isEmpty: !isPopulated,
+        name: name,
+        summary: summary,
+        shortLabel: isPopulated ? (year + '年' + month + '月 ' + name) : '空き',
+        mode: mode,
+        modeLabel: modeLabel,
+        totalYears: totalYears,
+        year: year,
+        month: month,
+        playerCount: playerCount,
+        playerNames: pNames,
+        savedAt: typeof sv.savedAt === 'number' ? sv.savedAt : 0,
+        savedAtText: isPopulated ? formatSaveTimestamp(sv.savedAt) : '',
+        raw: sv
+      });
+    }
+    return out;
+  }
+
   function getCharSVG(charId, size, opts) {
     return hideSvg(getCharSVGRaw(charId, size, opts));
   }
@@ -171,6 +230,8 @@
     this._msgOnAdvance = null;
     this._msgPromptId = null;
     this._msgShownAt = 0;
+    this._msgCompletedAt = 0;
+    this._msgManualCompletedAt = 0;
     this._msgSeq = 0;
     this._charEntranceSeq = 0;
     this._monthSeq = 0;
@@ -193,6 +254,7 @@
       years: 3,
       startMoney: 10000,
       playerCount: 4,
+      saveSlotIdx: 0,
       isPublic: true,
       recentRooms: [],
       recentRoomsLoading: false,
@@ -400,6 +462,10 @@
 
   UIManager.prototype.hideAllScreens = function () {
     this._hudCache = {};
+    var stackEl = $('hud-top-stack');
+    if (stackEl) stackEl.classList.remove('is-zekkocho', 'is-chou-zekkocho');
+    var capEl = $('president-capsule');
+    if (capEl) capEl.classList.remove('is-zekkocho', 'is-chou-zekkocho');
     if (this._ceremony) this._ceremony.close();
     if (this._transformation) this._transformation.close();
     this._settlementPresentation = null;
@@ -755,6 +821,7 @@
       mode: 'battle3',
       totalYears: 3,
       playerCount: 4,
+      saveSlotIdx: 0,
       allow100xAlways: false,
       players: slotIndices.map(function (idx) {
         var human = idx === 0 || (isParty && idx === 1);
@@ -774,6 +841,7 @@
     $('setup-title').textContent = isParty ? 'みんなで桃鉄 — ゲーム設定' : 'ひとりで桃鉄 — ゲーム設定';
     this._renderSetupControls();
     this._renderSetupPlayers();
+    this._renderSetupSaveSlots();
 
     $('btn-rule-battle3').onclick = function () {
       self._setupState.mode = 'battle3';
@@ -860,8 +928,50 @@
         mode: this._setupState.mode,
         totalYears: this._setupState.mode === 'battle3' ? 3 : this._setupState.totalYears,
         allow100xAlways: !!this._setupState.allow100xAlways,
+        saveSlotIdx: clampSaveSlotIdx(this._setupState.saveSlotIdx),
         players: players
       });
+    }
+  };
+
+  UIManager.prototype._renderSetupSaveSlots = function () {
+    var self = this;
+    var st = this._setupState;
+    var bar = $('setup-save-slot-bar');
+    if (!st || !bar) return;
+
+    var rawSaves = (Momo.Engine && typeof Momo.Engine.listLocalSaves === 'function')
+      ? Momo.Engine.listLocalSaves()
+      : [];
+    var slots = normalizeSaveSlots(rawSaves, 'セーブ');
+    var activeIdx = clampSaveSlotIdx(st.saveSlotIdx);
+    st.saveSlotIdx = activeIdx;
+
+    var btnsHtml = '';
+    for (var i = 0; i < 5; i++) {
+      var sv = slots[i];
+      var isAct = i === activeIdx;
+      var subText = sv.isEmpty ? '空き' : (sv.year + '年目' + sv.month + '月');
+      var titleText = sv.isEmpty ? '空きスロット' : (sv.name + '（' + sv.summary + '）');
+      btnsHtml +=
+        '<button type="button" id="btn-setup-save-slot-' + i + '" class="setup-save-slot-btn' + (isAct ? ' active' : '') + (sv.isEmpty ? ' is-empty' : '') + '"' +
+          ' data-setup-save-slot="' + i + '" aria-pressed="' + (isAct ? 'true' : 'false') + '" title="' + escapeHtml(titleText) + '">' +
+          '<span class="save-slot-num">' + (i + 1) + '枠</span>' +
+          '<span class="save-slot-sub">' + escapeHtml(subText) + '</span>' +
+        '</button>';
+    }
+
+    bar.innerHTML =
+      '<span class="setup-save-label">オートセーブ保存先（1〜5枠）</span>' +
+      '<div class="setup-save-slots-group">' + btnsHtml + '</div>';
+
+    var btns = bar.querySelectorAll('[data-setup-save-slot]');
+    for (var b = 0; b < btns.length; b++) {
+      btns[b].onclick = function (e) {
+        var idx = clampSaveSlotIdx(e.currentTarget.getAttribute('data-setup-save-slot'));
+        st.saveSlotIdx = idx;
+        self._renderSetupSaveSlots();
+      };
     }
   };
 
@@ -1014,6 +1124,7 @@
     this._onlineState.continueSaveMeta = null;
     this._onlineState.continueCanStart = false;
     this._onlineState.myClaimedSlotIdx = -1;
+    this._onlineState.saveSlotIdx = clampSaveSlotIdx(this._onlineState.saveSlotIdx);
     if (typeof this._onlineState.isPublic !== 'boolean') this._onlineState.isPublic = true;
     if (!Array.isArray(this._onlineState.recentRooms)) this._onlineState.recentRooms = [];
     this._onlineState.recentRoomsLoading = false;
@@ -1144,6 +1255,7 @@
     if (patch.years !== undefined) this._onlineState.years = patch.years;
     if (patch.startMoney !== undefined) this._onlineState.startMoney = patch.startMoney;
     if (patch.playerCount !== undefined) this._onlineState.playerCount = patch.playerCount;
+    if (patch.saveSlotIdx !== undefined) this._onlineState.saveSlotIdx = clampSaveSlotIdx(patch.saveSlotIdx);
     if (patch.passphrase !== undefined) this._onlineState.passphrase = String(patch.passphrase || '');
     if (patch.playerName !== undefined) this._onlineState.playerName = String(patch.playerName || '');
     if (patch.continueMode !== undefined) this._onlineState.continueMode = !!patch.continueMode;
@@ -1368,22 +1480,30 @@
     var rawSaves = (Momo.Network && typeof Momo.Network.listOnlineSaves === 'function')
       ? Momo.Network.listOnlineSaves()
       : [];
+    var normSaves = normalizeSaveSlots(rawSaves, 'スロット ');
     var savesHtml = '<div class="cont-saves-list">';
     for (var svIdx = 0; svIdx < 5; svIdx++) {
-      var sv = rawSaves[svIdx] || { slotIdx: svIdx, empty: true, name: 'スロット' + (svIdx + 1) };
-      var isEmpty = !!(sv.empty || (!sv.data && !sv.summary && !sv.currentYear));
-      var svName = sv.name || ('スロット' + (svIdx + 1));
+      var sv = normSaves[svIdx];
+      var isEmpty = sv.isEmpty;
+      var svName = sv.name;
       var svSummary = isEmpty
-        ? '空スロット'
-        : (sv.summary || ((sv.currentYear || 1) + '年目' + (sv.currentMonth || 4) + '月・' + (sv.playerCount || '?') + '人'));
+        ? '空きスロット'
+        : (sv.summary + (sv.savedAtText ? (' ／ ' + sv.savedAtText) : ''));
       var isPicked = !!(meta && meta.slotIdx === svIdx && (!meta.ownerPeerId || !st.myPeerId || meta.ownerPeerId === st.myPeerId));
       savesHtml +=
-        '<div class="cont-save-row' + (isEmpty ? ' is-empty' : '') + (isPicked ? ' is-selected' : '') + '">' +
-          '<span class="cont-save-idx">#' + (svIdx + 1) + '</span>' +
-          '<input type="text" id="cont-save-name-' + svIdx + '" class="text-input cont-save-name-input" maxlength="24" data-save-name-idx="' + svIdx + '" value="' + escapeHtml(svName) + '" aria-label="スロット' + (svIdx + 1) + 'の名前">' +
-          '<button type="button" class="btn-action-secondary cont-save-btn" data-save-rename-idx="' + svIdx + '">名前保存</button>' +
-          '<span class="cont-save-summary">' + escapeHtml(svSummary) + '</span>' +
-          '<button type="button" class="btn-action-primary cont-save-btn" data-save-pick-idx="' + svIdx + '"' + (isEmpty ? ' disabled' : '') + '>このセーブを選ぶ</button>' +
+        '<div class="cont-save-row' + (isEmpty ? ' is-empty' : '') + (isPicked ? ' is-selected' : '') + '" data-save-row-idx="' + svIdx + '">' +
+          '<div class="cont-save-top">' +
+            '<span class="cont-save-idx">#' + (svIdx + 1) + '</span>' +
+            '<input type="text" id="cont-save-name-' + svIdx + '" class="text-input cont-save-name-input" maxlength="24" data-save-name-idx="' + svIdx + '" value="' + escapeHtml(svName) + '" aria-label="スロット' + (svIdx + 1) + 'の名前">' +
+            '<button type="button" class="btn-action-secondary cont-save-btn" data-save-rename-idx="' + svIdx + '">名前保存</button>' +
+          '</div>' +
+          '<div class="cont-save-bottom">' +
+            '<span class="cont-save-summary">' + escapeHtml(svSummary) + '</span>' +
+            '<div class="cont-save-actions">' +
+              '<button type="button" class="btn-action-primary cont-save-btn" data-save-pick-idx="' + svIdx + '"' + (isEmpty ? ' disabled' : '') + '>このセーブを選ぶ</button>' +
+              '<button type="button" class="btn-action-secondary btn-save-delete cont-save-btn" data-save-delete-idx="' + svIdx + '"' + (isEmpty ? ' disabled' : '') + '>削除</button>' +
+            '</div>' +
+          '</div>' +
         '</div>';
     }
     savesHtml += '</div>';
@@ -1439,6 +1559,29 @@
         var sIdx = parseInt(btn.getAttribute('data-save-pick-idx'), 10);
         if (st.callbacks && typeof st.callbacks.onContinueSelectLocalSave === 'function') {
           st.callbacks.onContinueSelectLocalSave(sIdx);
+        }
+      };
+    });
+    body.querySelectorAll('[data-save-row-idx]').forEach(function (row) {
+      row.onclick = function (e) {
+        if (row.classList.contains('is-empty')) return;
+        if (e && e.target && e.target.closest && e.target.closest('input, button')) return;
+        var sIdx = parseInt(row.getAttribute('data-save-row-idx'), 10);
+        if (st.callbacks && typeof st.callbacks.onContinueSelectLocalSave === 'function') {
+          st.callbacks.onContinueSelectLocalSave(sIdx);
+        }
+      };
+    });
+    body.querySelectorAll('[data-save-delete-idx]').forEach(function (btn) {
+      btn.onclick = function () {
+        if (btn.disabled) return;
+        var sIdx = parseInt(btn.getAttribute('data-save-delete-idx'), 10);
+        if (st.callbacks && typeof st.callbacks.onContinueDeleteLocalSave === 'function') {
+          st.callbacks.onContinueDeleteLocalSave(sIdx);
+        } else if (Momo.Network && typeof Momo.Network.clearOnlineSaveSlot === 'function') {
+          Momo.Network.clearOnlineSaveSlot(sIdx);
+          self.showToast('スロット#' + (sIdx + 1) + ' のセーブを削除しました');
+          self._renderOnlineBody();
         }
       };
     });
@@ -1543,6 +1686,25 @@
     } else if (st.continueMode) {
       connectedMiddleHtml = self._renderOnlineContinueHtml();
     } else {
+      var rawOnlineSaves = (Momo.Network && typeof Momo.Network.listOnlineSaves === 'function')
+        ? Momo.Network.listOnlineSaves()
+        : [];
+      var onlineSaveSlots = normalizeSaveSlots(rawOnlineSaves, 'スロット');
+      var activeOnlineSlot = clampSaveSlotIdx(st.saveSlotIdx);
+      st.saveSlotIdx = activeOnlineSlot;
+      var onlineSaveBtnsHtml = '';
+      for (var osi = 0; osi < 5; osi++) {
+        var osv = onlineSaveSlots[osi];
+        var isOsAct = osi === activeOnlineSlot;
+        var osSub = osv.isEmpty ? '空き' : (osv.year + '年' + osv.month + '月');
+        var osTitle = osv.isEmpty ? '空きスロット' : (osv.name + '（' + osv.summary + '）');
+        onlineSaveBtnsHtml +=
+          '<button type="button" id="btn-online-save-slot-' + osi + '" class="online-save-slot-btn' + (isOsAct ? ' active' : '') + (osv.isEmpty ? ' is-empty' : '') + '"' +
+            ' data-online-save-slot="' + osi + '" aria-pressed="' + (isOsAct ? 'true' : 'false') + '" title="' + escapeHtml(osTitle) + '"' + (!st.isHost ? ' disabled' : '') + '>' +
+            '<span class="save-slot-num">' + (osi + 1) + '枠</span>' +
+            '<span class="save-slot-sub">' + escapeHtml(osSub) + '</span>' +
+          '</button>';
+      }
       connectedMiddleHtml =
         '<div class="online-form-grid online-rule-grid">' +
           '<div class="field-group"><label for="online-mode-select">対戦ルール（ホスト設定）</label>' +
@@ -1568,6 +1730,10 @@
               countOptionsHtml +
             '</select>' +
           '</div>' +
+        '</div>' +
+        '<div class="online-save-slot-section">' +
+          '<span class="online-save-slot-label">オートセーブ保存先（ホスト 1〜5枠）</span>' +
+          '<div id="online-save-slots-group" class="online-save-slots-grid" role="group" aria-label="オートセーブ保存先（ホスト 1〜5枠）">' + onlineSaveBtnsHtml + '</div>' +
         '</div>';
     }
 
@@ -1682,9 +1848,20 @@
           mode: st.mode,
           years: st.mode === 'battle3' ? 3 : st.years,
           startMoney: st.mode === 'classic' ? Math.max(10000, st.startMoney || 10000) : 10000,
-          playerCount: Math.max(2, Math.min(maxPlayers, st.playerCount || 4))
+          playerCount: Math.max(2, Math.min(maxPlayers, st.playerCount || 4)),
+          saveSlotIdx: clampSaveSlotIdx(st.saveSlotIdx)
         });
       }
+    }
+
+    var onlineSaveBtns = body.querySelectorAll('[data-online-save-slot]');
+    for (var osb = 0; osb < onlineSaveBtns.length; osb++) {
+      onlineSaveBtns[osb].onclick = function (e) {
+        if (!st.isHost || e.currentTarget.disabled) return;
+        st.saveSlotIdx = clampSaveSlotIdx(e.currentTarget.getAttribute('data-online-save-slot'));
+        self._renderOnlineBody();
+        notifyLobbyConfig();
+      };
     }
 
     var modeSel = $('online-mode-select');
@@ -1744,7 +1921,8 @@
             mode: st.mode,
             totalYears: st.mode === 'battle3' ? 3 : st.years,
             startMoney: st.mode === 'classic' ? Math.max(10000, st.startMoney || 10000) : 10000,
-            playerCount: Math.max(2, Math.min(maxPlayers, st.playerCount || 4))
+            playerCount: Math.max(2, Math.min(maxPlayers, st.playerCount || 4)),
+            saveSlotIdx: clampSaveSlotIdx(st.saveSlotIdx)
           });
         }
       };
@@ -3710,15 +3888,16 @@
         }
         for (var i = 0; i < cards.length; i++) {
           var inst = cards[i];
+          if (!inst) continue;
           if (excludeUid && inst.uid === excludeUid) continue;
           var def = (Momo.ContentData && Momo.ContentData.CARDS_BY_ID && Momo.ContentData.CARDS_BY_ID[inst.id]) || {};
-          var isPassive = !!(def.isDevil || (def.passive && def.id !== 'tora'));
+          var isPassive = !!(def.isDevil || def.category === 'devil' || (def.passive && def.id !== 'tora'));
           var isDubbingAlone = (def.id === 'dubbing' && !hasDubbingCopyCandidate);
           var isDisabled = discardMode
-            ? !!(def.isDevil || def.keepable === false)
+            ? !!(def.isDevil || def.category === 'devil' || def.keepable === false)
             : (isPassive || isDubbingAlone || (opts.disabledCardUids && opts.disabledCardUids.indexOf(inst.uid) >= 0) || (opts.disableMove && def.category === 'move') || (opts.onlyPropertyCards && (def.category !== 'property' || def.id === 'bukken_tobi')));
           var usesLeft = typeof inst.usesLeft === 'number' ? inst.usesLeft : (def.uses || 1);
-          var usesBadge = (def.uses > 1 || def.isShuyu) ? ('残り' + usesLeft + '回') : '';
+          var usesBadge = (def.uses > 1 || def.isShuyu || (typeof inst.usesLeft === 'number' && inst.usesLeft > 1)) ? ('残り' + usesLeft + '回') : '';
           rowsHtml +=
             '<button type="button" class="modal-row-item" data-card-uid="' + escapeHtml(inst.uid) + '"' + (isDisabled ? ' disabled' : '') + '>' +
               '<div class="row-main">' +
@@ -3768,7 +3947,7 @@
     var isSpectator = !!(mirrorOpts && mirrorOpts.spectatorMode);
 
     return this._openModalPromise(function (box, finish) {
-      function render() {
+      function render(restoreCardId) {
         var curPlayer = engine.getState().players[player.idx];
         var maxCards = Momo.Config.MAX_CARDS || 8;
         var isFull = curPlayer.cards.length >= maxCards;
@@ -3815,15 +3994,22 @@
         for (var b = 0; b < sBtns.length; b++) {
           sBtns[b].onclick = function (e) {
             var cid = e.currentTarget.getAttribute('data-shop-card-id');
+            var pickedCard = null;
+            for (var si = 0; si < shopCards.length; si++) {
+              if (shopCards[si] && shopCards[si].id === cid) {
+                pickedCard = shopCards[si];
+                break;
+              }
+            }
             if (curPlayer.cards.length >= maxCards) {
-              finish({ buyCardId: cid, needReplace: true });
+              finish({ buyCardId: cid, needReplace: true, cardDef: pickedCard });
               return;
             }
             var res = engine.buyCardFromShop(player.idx, cid);
             if (res && res.ok) {
               self.showToast((res.def ? res.def.name : 'カード') + 'を購入しました！');
               self.updateHUD(engine.getState(), engine);
-              render();
+              render(cid);
             } else if (res && res.reason) {
               self.showToast(res.reason);
             }
@@ -3845,9 +4031,245 @@
           finish({ done: true });
         };
         self._applySpectatorBanner(box, mirrorOpts);
+        if (restoreCardId && !isSpectator) {
+          var nextFocusBtn = box.querySelector('[data-shop-card-id="' + restoreCardId + '"]:not([disabled])') || $('btn-shop-done');
+          if (nextFocusBtn && typeof nextFocusBtn.focus === 'function') {
+            try { nextFocusBtn.focus({ preventScroll: true }); } catch (errFocus) {}
+          }
+        }
       }
       render();
     }, { done: true }, mirrorOpts);
+  };
+
+  UIManager.prototype.openCardReplaceModal = function (player, newCardDef, opts, mirrorOpts) {
+    var p = player || { idx: 0, name: '社長', cards: [] };
+    var o = opts || {};
+    var mode = o.mode === 'shop' ? 'shop' : 'draw';
+    var mOpts = mirrorOpts || (o.spectatorMode ? o : null);
+    if (typeof p.idx === 'number') this.setTurnColor(p.idx);
+
+    var cardsById = (Momo.ContentData && Momo.ContentData.CARDS_BY_ID) || {};
+    var resolvedNew = (typeof newCardDef === 'string')
+      ? (cardsById[newCardDef] || { id: newCardDef, name: newCardDef, desc: '' })
+      : (newCardDef || {});
+    if (resolvedNew.id && !resolvedNew.name && cardsById[resolvedNew.id]) {
+      resolvedNew = Object.assign({}, cardsById[resolvedNew.id], resolvedNew);
+    }
+    var newName = resolvedNew.name || resolvedNew.id || '新しいカード';
+    var newDesc = resolvedNew.desc || '';
+    var shopPrice = (typeof o.price === 'number' && isFinite(o.price))
+      ? o.price
+      : ((typeof resolvedNew.price === 'number' && isFinite(resolvedNew.price)) ? resolvedNew.price : null);
+    var bannerLabel = mode === 'shop' ? '今回買うカード' : '今回引いたカード';
+    var headerTitle = o.title || (mode === 'shop' ? 'カード購入 — 入れ替え選択' : 'カード袋がいっぱいです！');
+    var discardLabel = mode === 'shop' ? '買わずにやめる' : '今回引いたカードを捨てる';
+    var maxCards = (Momo.Config && Momo.Config.MAX_CARDS) || 8;
+
+    return this._openModalPromise(function (box, finish) {
+      var cards = Array.isArray(p.cards) ? p.cards : [];
+      var rowsHtml = '';
+      for (var i = 0; i < cards.length; i++) {
+        var inst = cards[i];
+        if (!inst) continue;
+        var def = cardsById[inst.id] || {};
+        var isLocked = !!(def.isDevil || def.category === 'devil' || def.keepable === false);
+        var usesLeft = typeof inst.usesLeft === 'number' ? inst.usesLeft : (def.uses || 1);
+        var usesBadge = (def.uses > 1 || def.isShuyu || (typeof inst.usesLeft === 'number' && inst.usesLeft > 1))
+          ? ('残り' + usesLeft + '回')
+          : '';
+        rowsHtml +=
+          '<button type="button" class="modal-row-item card-replace-row' + (isLocked ? ' is-locked' : '') + '" data-replace-uid="' + escapeHtml(inst.uid) + '"' + (isLocked ? ' disabled' : '') + '>' +
+            '<div class="row-main">' +
+              '<div class="row-title">' + escapeHtml(def.name || inst.name || inst.id) +
+                (usesBadge ? ' <span class="tag-pill">' + usesBadge + '</span>' : '') +
+                (isLocked ? ' <span class="tag-pill is-devil">入替不可</span>' : '') +
+              '</div>' +
+              '<div class="row-sub">' + escapeHtml(def.desc || '') + '</div>' +
+            '</div>' +
+            '<div class="row-meta">' +
+              '<span class="price-label">' + (isLocked ? '不可' : 'これと入替') + '</span>' +
+            '</div>' +
+          '</button>';
+      }
+
+      box.innerHTML =
+        '<div class="modal-header">' +
+          '<span class="modal-header-title">' + escapeHtml(headerTitle) + '</span>' +
+          '<span class="modal-header-money">' + escapeHtml(p.name || '社長') + '社長 ／ ' + cards.length + '/' + maxCards + '枚</span>' +
+        '</div>' +
+        '<div class="modal-body card-replace-body">' +
+          '<div class="card-replace-new-banner">' +
+            '<div class="card-replace-new-head">' +
+              '<span class="card-replace-badge">' + escapeHtml(bannerLabel) + '</span>' +
+              '<strong class="card-replace-new-name">' + escapeHtml(newName) + '</strong>' +
+              ((mode === 'shop' && shopPrice !== null)
+                ? '<span class="card-replace-price-badge">' + escapeHtml(formatMoney(shopPrice)) + '</span>'
+                : '') +
+            '</div>' +
+            (newDesc ? '<div class="card-replace-new-desc">' + escapeHtml(newDesc) + '</div>' : '') +
+          '</div>' +
+          '<div class="card-replace-list-hint">入れ替えて捨てる手持ちカードを選んでください：</div>' +
+          '<div class="modal-list card-replace-list">' +
+            (rowsHtml || '<div style="padding:12px;text-align:center;font-weight:800;color:#6b5847;">手持ちカードがありません。</div>') +
+          '</div>' +
+        '</div>' +
+        '<div class="modal-footer">' +
+          '<span style="font-size:12px;font-weight:800;color:#5b4938;">[ESC] でも' + escapeHtml(discardLabel) + '</span>' +
+          '<button type="button" id="btn-replace-discard-new" class="btn-replace-discard-new">' + escapeHtml(discardLabel) + '</button>' +
+        '</div>';
+
+      var rBtns = box.querySelectorAll('[data-replace-uid]');
+      for (var b = 0; b < rBtns.length; b++) {
+        rBtns[b].onclick = function (e) {
+          var uid = e.currentTarget.getAttribute('data-replace-uid');
+          finish({ action: 'replace', replaceUid: uid });
+        };
+      }
+      var discardBtn = $('btn-replace-discard-new');
+      if (discardBtn) {
+        discardBtn.onclick = function () {
+          finish({ action: 'discard_new' });
+        };
+      }
+    }, { action: 'discard_new' }, mOpts);
+  };
+
+  UIManager.prototype.openLocalSaveSelectModal = function (saves, callbacks) {
+    var self = this;
+    var cbs = callbacks || {};
+    var currentRaw = Array.isArray(saves)
+      ? saves.slice()
+      : ((Momo.Engine && typeof Momo.Engine.listLocalSaves === 'function') ? Momo.Engine.listLocalSaves() : []);
+
+    return this._openModalPromise(function (box, finish) {
+      function refreshList(candidate) {
+        if (Array.isArray(candidate)) {
+          currentRaw = candidate.slice();
+        } else if (Momo.Engine && typeof Momo.Engine.listLocalSaves === 'function') {
+          currentRaw = Momo.Engine.listLocalSaves();
+        }
+      }
+
+      function render(focusSelector) {
+        var slots = normalizeSaveSlots(currentRaw, 'セーブ ');
+        var rowsHtml = '';
+        for (var i = 0; i < 5; i++) {
+          var sv = slots[i];
+          var isEmpty = sv.isEmpty;
+          var playersNote = (!isEmpty && sv.playerNames.length > 0)
+            ? ('（' + sv.playerNames.slice(0, 4).join('・') + (sv.playerNames.length > 4 ? ' ほか' : '') + '）')
+            : '';
+          var timeLabel = sv.savedAtText ? ('保存: ' + sv.savedAtText) : '';
+          rowsHtml +=
+            '<div id="local-save-slot-' + i + '" class="local-save-row' + (isEmpty ? ' is-empty' : '') + '" data-local-save-row="' + i + '">' +
+              '<div class="local-save-top">' +
+                '<span class="cont-save-idx">' + (i + 1) + '枠</span>' +
+                '<input type="text" id="local-save-name-' + i + '" class="text-input local-save-name-input" maxlength="24" data-local-save-name="' + i + '" value="' + escapeHtml(sv.name) + '" aria-label="セーブスロット' + (i + 1) + 'の名前"' + (isEmpty ? ' disabled' : '') + '>' +
+                '<button type="button" class="btn-action-secondary local-save-btn" data-local-save-rename="' + i + '"' + (isEmpty ? ' disabled' : '') + '>名前変更</button>' +
+              '</div>' +
+              '<div class="local-save-bottom">' +
+                '<div class="local-save-meta">' +
+                  '<span class="local-save-summary">' + escapeHtml(isEmpty ? '空きスロット（セーブデータなし）' : (sv.summary + playersNote)) + '</span>' +
+                  (timeLabel ? '<span class="local-save-time">' + escapeHtml(timeLabel) + '</span>' : '') +
+                '</div>' +
+                '<div class="local-save-actions">' +
+                  '<button type="button" class="btn-action-primary local-save-btn" data-local-save-load="' + i + '"' + (isEmpty ? ' disabled' : '') + '>つづきから</button>' +
+                  '<button type="button" class="btn-action-secondary btn-save-delete local-save-btn" data-local-save-delete="' + i + '"' + (isEmpty ? ' disabled' : '') + '>削除</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>';
+        }
+
+        box.innerHTML =
+          '<div class="modal-header">' +
+            '<span class="modal-header-title">つづきから — セーブデータ選択（1〜5枠）</span>' +
+            '<span class="modal-header-money">ローカル保存</span>' +
+          '</div>' +
+          '<div class="modal-body local-save-modal-body">' +
+            '<div class="local-save-list">' + rowsHtml + '</div>' +
+          '</div>' +
+          '<div class="modal-footer">' +
+            '<span style="font-size:12px;font-weight:800;color:#5b4938;">再開したいセーブ枠を選んでください（名前変更・削除可）</span>' +
+            '<button type="button" id="btn-local-save-close" class="btn-action-secondary">もどる [ESC]</button>' +
+          '</div>';
+
+        box.querySelectorAll('[data-local-save-load]').forEach(function (btn) {
+          btn.onclick = function () {
+            if (btn.disabled) return;
+            var sIdx = clampSaveSlotIdx(btn.getAttribute('data-local-save-load'));
+            if (typeof cbs.onLoad === 'function') cbs.onLoad(sIdx);
+            finish({ action: 'load', slotIdx: sIdx });
+          };
+        });
+
+        box.querySelectorAll('[data-local-save-row]').forEach(function (row) {
+          row.onclick = function (e) {
+            if (row.classList.contains('is-empty')) return;
+            if (e && e.target && e.target.closest && e.target.closest('input, button')) return;
+            var sIdx = clampSaveSlotIdx(row.getAttribute('data-local-save-row'));
+            if (typeof cbs.onLoad === 'function') cbs.onLoad(sIdx);
+            finish({ action: 'load', slotIdx: sIdx });
+          };
+        });
+
+        box.querySelectorAll('[data-local-save-rename]').forEach(function (btn) {
+          btn.onclick = function () {
+            if (btn.disabled) return;
+            var sIdx = clampSaveSlotIdx(btn.getAttribute('data-local-save-rename'));
+            var inp = box.querySelector('[data-local-save-name="' + sIdx + '"]');
+            var newName = inp ? String(inp.value || '').trim() : '';
+            if (!newName) {
+              self.showToast('セーブ名を入力してください');
+              return;
+            }
+            if (typeof cbs.onRename === 'function') {
+              var cbRes = cbs.onRename(sIdx, newName);
+              if (currentRaw[sIdx]) currentRaw[sIdx].name = newName;
+              refreshList(cbRes);
+            } else if (Momo.Engine && typeof Momo.Engine.renameLocalSlot === 'function') {
+              Momo.Engine.renameLocalSlot(sIdx, newName);
+              refreshList();
+            } else if (currentRaw[sIdx]) {
+              currentRaw[sIdx].name = newName;
+            }
+            self.showToast((sIdx + 1) + '枠の名前を「' + newName + '」に変更しました');
+            render('[data-local-save-rename="' + sIdx + '"]');
+          };
+        });
+
+        box.querySelectorAll('[data-local-save-delete]').forEach(function (btn) {
+          btn.onclick = function () {
+            if (btn.disabled) return;
+            var sIdx = clampSaveSlotIdx(btn.getAttribute('data-local-save-delete'));
+            if (typeof cbs.onDelete === 'function') {
+              var cbRes = cbs.onDelete(sIdx);
+              currentRaw[sIdx] = { slotIdx: sIdx, exists: false, empty: true, name: 'セーブ ' + (sIdx + 1) };
+              refreshList(cbRes);
+            } else if (Momo.Engine && typeof Momo.Engine.clearLocalSlot === 'function') {
+              Momo.Engine.clearLocalSlot(sIdx);
+              refreshList();
+            } else {
+              currentRaw[sIdx] = { slotIdx: sIdx, exists: false, empty: true, name: 'セーブ ' + (sIdx + 1) };
+            }
+            self.showToast((sIdx + 1) + '枠のセーブデータを削除しました');
+            render('#btn-local-save-close');
+          };
+        });
+
+        var closeBtn = $('btn-local-save-close');
+        if (closeBtn) {
+          closeBtn.onclick = function () { finish(null); };
+        }
+        if (focusSelector) {
+          var fEl = box.querySelector(focusSelector);
+          if (fEl && !fEl.disabled && typeof fEl.focus === 'function') {
+            try { fEl.focus({ preventScroll: true }); } catch (errF) {}
+          }
+        }
+      }
+      render();
+    }, null);
   };
 
   UIManager.prototype.openUnchiTargetModal = function (engine, mirrorOpts) {
@@ -4190,6 +4612,8 @@
       this.openPropertyBuyModal(p, spec.nodeId || p.nodeId, engine, mirrorOpts);
     } else if (spec.kind === 'card_bag') {
       this.openCardBagModal(p, spec.options || {}, mirrorOpts);
+    } else if (spec.kind === 'card_replace') {
+      this.openCardReplaceModal(p, spec.newCardDef || spec.cardDef || {}, spec.options || {}, mirrorOpts);
     } else if (spec.kind === 'card_shop') {
       this.openCardShopModal(p, spec.shopCards || [], engine, mirrorOpts);
     } else if (spec.kind === 'unchi_tile') {
@@ -5087,7 +5511,7 @@
     return this.isMessageOpen() ? this._msgPromptId : null;
   };
 
-  UIManager.prototype.hideMessage = function () {
+  UIManager.prototype.hideMessage = function (suppressNotify) {
     if (this._msgTimer) {
       clearInterval(this._msgTimer);
       this._msgTimer = null;
@@ -5114,7 +5538,9 @@
       this._msgResolve = null;
       res(true);
     }
-    this._notifyOverlayHidden();
+    if (!suppressNotify) {
+      this._notifyOverlayHidden();
+    }
   };
 
   UIManager.prototype.advanceMessage = function () {
@@ -5125,10 +5551,10 @@
     this._lastAdvanceTapAt = now;
     if (this.isMessageTyping()) {
       this.completeMessageTyping();
-      this._msgCompletedAt = nowMs();
+      this._msgManualCompletedAt = nowMs();
       return true;
     }
-    if (now < this._msgCompletedAt + 400) return false;
+    if (this._msgManualCompletedAt && (now - this._msgManualCompletedAt) < 160) return false;
     var onAdv = this._msgOnAdvance;
     if (typeof onAdv === 'function') {
       onAdv();
@@ -5141,7 +5567,7 @@
   UIManager.prototype.showMessage = function (textOrParts, opts) {
     var self = this;
     if (this.isMessageOpen() || this._msgResolve) {
-      this.hideMessage();
+      this.hideMessage(true);
     }
     var myMsgSeq = ++this._msgSeq;
     var o = opts || {};
@@ -5157,12 +5583,14 @@
     var resolvedIdx = Number.isInteger(o.targetIdx) ? o.targetIdx : (Number.isInteger(o.actorIdx) ? o.actorIdx : -1);
     if (resolvedIdx < 0 && stPlayers.length > 0) {
       var spkStr = String(o.speaker || '');
+      var bestLen = -1;
       for (var pi = 0; pi < stPlayers.length; pi++) {
         var pl = stPlayers[pi];
         if (!pl || !pl.name) continue;
-        if (spkStr.indexOf(pl.name) >= 0 || plainText.indexOf(pl.name + '社長') >= 0) {
+        var hasMatch = (spkStr.indexOf(pl.name) >= 0 || plainText.indexOf(pl.name + '社長') >= 0);
+        if (hasMatch && pl.name.length > bestLen) {
+          bestLen = pl.name.length;
           resolvedIdx = pi;
-          break;
         }
       }
     }
@@ -5265,6 +5693,7 @@
     this._msgOnAdvance = typeof o.onAdvance === 'function' ? o.onAdvance : null;
     this._msgShownAt = nowMs();
     this._msgCompletedAt = 0;
+    this._msgManualCompletedAt = 0;
 
     if (prefersReducedMotion() || totalChars === 0) {
       this._msgTyping = false;

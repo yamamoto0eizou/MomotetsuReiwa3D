@@ -333,6 +333,7 @@ button:disabled {
 .title-pill.pill-solo { --pill-color: #1d9bf0; --pill-light: #6cc8ff; }
 .title-pill.pill-party { --pill-color: #ff2e6e; --pill-light: #ff7ba6; }
 .title-pill.pill-online { --pill-color: #5d3fd3; --pill-light: #9378ff; }
+.title-pill.pill-online-continue { --pill-color: #0284c7; --pill-light: #38bdf8; }
 .title-pill.pill-quality { --pill-color: #e89c00; --pill-light: #ffd24d; }
 .title-pill.pill-howto { --pill-color: #1fb89e; --pill-light: #6be5d0; }
 
@@ -4651,12 +4652,10 @@ textarea:focus-visible,
 }
 
 /* Zekkocho / Chou-Zekkocho Player HUD Aura */
-.top-status-bar.is-zekkocho,
-.hud-top-stack.is-zekkocho {
+.top-status-bar.is-zekkocho {
   box-shadow: 0 0 0 3px #facc15, 0 0 18px rgba(250, 204, 21, 0.85);
 }
-.top-status-bar.is-chou-zekkocho,
-.hud-top-stack.is-chou-zekkocho {
+.top-status-bar.is-chou-zekkocho {
   box-shadow: 0 0 0 3px #f472b6, 0 0 22px rgba(236, 72, 153, 0.92), 0 0 38px rgba(56, 189, 248, 0.85);
   animation: rainbowHudPulse 1.8s ease-in-out infinite;
 }
@@ -6475,7 +6474,7 @@ textarea:focus-visible,
   margin-top: 8px;
   padding: 8px 12px;
   border-radius: 12px;
-  background: linear-gradient(90deg, rgba(14, 165, 233, 0.16), rgba(56, 189, 248, 0.24));
+  background: linear-gradient(90deg, rgba(12, 74, 110, 0.78), rgba(14, 116, 144, 0.78));
   border: 2px solid #0ea5e9;
   display: flex;
   align-items: center;
@@ -6483,7 +6482,11 @@ textarea:focus-visible,
   gap: 10px;
   font-size: 13px;
   font-weight: 800;
-  color: #0c4a6e;
+  color: #f0f9ff;
+}
+.online-rejoin-text {
+  color: #f0f9ff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
 }
 .btn-online-rejoin {
   border: none;
@@ -7103,19 +7106,46 @@ textarea:focus-visible,
 }
 
 .cont-save-row {
-  display: grid;
-  grid-template-columns: auto minmax(110px, 1.1fr) auto minmax(90px, 1fr) auto;
-  align-items: center;
-  gap: 7px;
-  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
   border-radius: 10px;
   background: #fffdf6;
   border: 1.5px solid #d4c09e;
+  cursor: pointer;
+  transition: border-color 0.12s var(--ease-out), background 0.12s var(--ease-out);
+}
+
+.cont-save-row.is-empty {
+  cursor: default;
 }
 
 .cont-save-row.is-selected {
   border-color: #0284c7;
   background: #e0f2fe;
+}
+
+.cont-save-top {
+  display: grid;
+  grid-template-columns: auto minmax(120px, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+}
+
+.cont-save-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.cont-save-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 .cont-save-idx {
@@ -7128,8 +7158,8 @@ textarea:focus-visible,
 }
 
 .cont-save-name-input {
-  min-height: 36px;
-  padding: 5px 9px;
+  min-height: 34px;
+  padding: 4px 9px;
   font-size: 13px;
 }
 
@@ -7137,25 +7167,18 @@ textarea:focus-visible,
   font-size: 12px;
   font-weight: 800;
   color: #5c4938;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  flex: 1 1 180px;
 }
 
 .cont-save-row.is-empty .cont-save-summary {
   color: #94a3b8;
 }
 
-@media (max-width: 720px) {
-  .cont-save-row {
-    grid-template-columns: auto 1fr auto;
-  }
-  .cont-save-summary {
-    grid-column: 1 / -1;
-  }
-  .cont-save-row .cont-save-btn[data-save-pick-idx] {
-    grid-column: 1 / -1;
-  }
+.btn-save-delete {
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  border-color: #7f1d1d;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 3px 0 #7f1d1d;
 }
 
 /* Center Online Rejoin Popup Modal */
@@ -7217,4 +7240,341 @@ textarea:focus-visible,
 
 .online-rejoin-decline-btn {
   min-width: 130px;
+}
+
+/* =========================================================
+   5-Slot Save Target Selectors & Local Save Select Modal
+   ========================================================= */
+.setup-save-slot-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  background: #f5ebd7;
+  border: 1.5px solid #d4c09e;
+}
+
+.setup-save-label {
+  font-size: 13px;
+  font-weight: 900;
+  color: #4f3d2c;
+  white-space: nowrap;
+}
+
+.setup-save-slots-group {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
+  flex: 1 1 540px;
+}
+
+.setup-save-slot-btn,
+.online-save-slot-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-height: 40px;
+  padding: 4px 6px;
+  border-radius: 9px;
+  background: #ffffff;
+  border: 1.5px solid #cbbba0;
+  color: var(--ink-dark);
+  text-align: center;
+  transition: transform 0.12s var(--ease-out), background 0.12s var(--ease-out), border-color 0.12s var(--ease-out);
+}
+
+.setup-save-slot-btn .save-slot-num,
+.online-save-slot-btn .save-slot-num {
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.setup-save-slot-btn .save-slot-sub,
+.online-save-slot-btn .save-slot-sub {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b5847;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.setup-save-slot-btn.is-empty .save-slot-sub,
+.online-save-slot-btn.is-empty .save-slot-sub {
+  color: #94a3b8;
+}
+
+.setup-save-slot-btn.active,
+.online-save-slot-btn.active {
+  background: #1d7ff2;
+  border-color: #0b4fa8;
+  color: #ffffff;
+  box-shadow: 0 2px 6px rgba(29, 127, 242, 0.35);
+}
+
+.setup-save-slot-btn.active .save-slot-sub,
+.online-save-slot-btn.active .save-slot-sub {
+  color: #e0f2fe;
+}
+
+.setup-save-slot-btn:active:not(:disabled),
+.online-save-slot-btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.online-save-slot-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.online-save-slot-section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #f5ebd7;
+  border: 1.5px solid #d4c09e;
+}
+
+.online-save-slot-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: #5c4938;
+}
+
+.online-save-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.local-save-modal-body {
+  padding: 12px 18px;
+}
+
+.local-save-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.local-save-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 2px solid #d9cbb2;
+  cursor: pointer;
+  transition: border-color 0.12s var(--ease-out), background 0.12s var(--ease-out);
+}
+
+.local-save-row.is-empty {
+  background: #f8f4eb;
+  cursor: default;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .local-save-row:not(.is-empty):hover {
+    border-color: #1d7ff2;
+    background: #f0f7ff;
+  }
+}
+
+.local-save-top {
+  display: grid;
+  grid-template-columns: auto minmax(120px, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.local-save-name-input {
+  min-height: 34px;
+  padding: 4px 10px;
+  font-size: 13.5px;
+}
+
+.local-save-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.local-save-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.local-save-summary {
+  font-size: 13px;
+  font-weight: 800;
+  color: #3d2f22;
+}
+
+.local-save-row.is-empty .local-save-summary {
+  color: #94a3b8;
+}
+
+.local-save-time {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #6b5847;
+}
+
+.local-save-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.local-save-btn {
+  min-height: 34px;
+  padding: 5px 12px;
+  font-size: 12.5px;
+}
+
+/* =========================================================
+   Unified Full Card Bag Replace Modal
+   ========================================================= */
+.card-replace-body {
+  padding: 12px 18px;
+  gap: 9px;
+}
+
+.card-replace-new-banner {
+  background: linear-gradient(135deg, #fff7db 0%, #ffe8a3 100%);
+  border: 2.5px solid #d97706;
+  border-radius: 12px;
+  padding: 9px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.card-replace-new-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.card-replace-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #d97706;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.card-replace-new-name {
+  font-size: 18px;
+  font-weight: 900;
+  color: #3b2000;
+}
+
+.card-replace-price-badge {
+  margin-left: auto;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: #1d7ff2;
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+}
+
+.card-replace-new-desc {
+  font-size: 13px;
+  font-weight: 700;
+  color: #5c3a00;
+  line-height: 1.35;
+}
+
+.card-replace-list-hint {
+  font-size: 13px;
+  font-weight: 900;
+  color: #5c4938;
+  flex-shrink: 0;
+}
+
+.card-replace-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.card-replace-row {
+  padding: 8px 11px;
+  gap: 8px;
+  align-items: center;
+}
+
+.card-replace-row .row-title {
+  font-size: 16px;
+}
+
+.card-replace-row .row-sub {
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+
+.card-replace-row .price-label {
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.card-replace-row.is-locked {
+  opacity: 0.65;
+  background: #f3ece2;
+}
+
+.tag-pill.is-devil {
+  background: #7c3aed;
+  color: #ffffff;
+}
+
+.btn-replace-discard-new {
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  color: #ffffff;
+  font-size: 14px;
+  font-weight: 900;
+  padding: 9px 18px;
+  border-radius: 999px;
+  border: 2px solid #7f1d1d;
+  box-shadow: 0 3px 0 #7f1d1d;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+  transition: transform 0.12s var(--ease-out), filter 0.12s var(--ease-out);
+}
+
+.btn-replace-discard-new:active {
+  transform: scale(0.97) translateY(1px);
+  box-shadow: none;
+}
+
+@media (max-width: 720px) {
+  .setup-save-slots-group,
+  .online-save-slots-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .card-replace-list {
+    grid-template-columns: 1fr;
+  }
 }

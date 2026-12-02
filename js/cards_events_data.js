@@ -1496,10 +1496,10 @@
     if (typeof cw.diceCount === 'number' && cw.diceCount > 6) cw.diceCount = 6;
     if (RARE_SPECIAL_IDS[cw.id]) {
       cw.rarity = 5;
-      cw.weight = 0.06;
-      cw.drawWeight = 0.06;
-      cw.shopWeight = 0.04;
-      cw.niceCardWeight = 0.06;
+      cw.weight = 0.04;
+      cw.drawWeight = 0.04;
+      cw.shopWeight = 0.02;
+      cw.niceCardWeight = 0.04;
     } else if (cw.isDevil || cw.category === 'devil' || cw.isAngel || cw.id === 'michael') {
       cw.weight = 0;
       cw.drawWeight = 0;

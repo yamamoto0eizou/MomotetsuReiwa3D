@@ -429,6 +429,7 @@
     this._started = false;
     this._roomId = '';
     this._peerId = '';
+    this._mySlotIdx = 0;
     this._members = [];
   };
 
@@ -562,6 +563,7 @@
     this._boundBeforeUnload = null;
     this._sessionNonce = 0;
     this._roomMaxPlayers = getMaxPlayers();
+    this._allowResumeTakeover = false;
   }
   PeerJSAdapter.prototype = Object.create(BaseNetworkAdapter.prototype);
   PeerJSAdapter.prototype.constructor = PeerJSAdapter;
@@ -834,8 +836,20 @@
           if (nonce !== self._sessionNonce || !raw || typeof raw !== 'object') return;
           if (raw.type === 'join_request') {
             var clientId = typeof raw.clientId === 'string' && /^[a-f0-9]{32}$/.test(raw.clientId) ? raw.clientId : remotePeerId;
-            var alreadyHere = Object.values(self._guestConns).some(function (entry) {
-              return entry.connected && entry.clientId === clientId;
+            var incomingTicket = (typeof raw.resumeTicket === 'string' && raw.resumeTicket) ? raw.resumeTicket : '';
+            var priorId = null;
+            if (self._started && incomingTicket) {
+              priorId = Object.keys(self._guestConns).find(function (id) {
+                var entry = self._guestConns[id];
+                return entry && entry.ticket === incomingTicket;
+              });
+            }
+            var alreadyHere = Object.keys(self._guestConns).some(function (id) {
+              var entry = self._guestConns[id];
+              if (!entry || !entry.connected || entry.clientId !== clientId) return false;
+              // Allow same-session rapid reconnect if ticket matches the stale half-open connection
+              if (priorId && id === priorId) return false;
+              return true;
             });
             if (alreadyHere || self._kickedClients.has(clientId)) {
               if (self._guestConns[remotePeerId] && self._guestConns[remotePeerId].conn === conn) return;
@@ -843,20 +857,20 @@
               setTimeout(function () { try { conn.close(); } catch (e) {} }, 180);
               return;
             }
-            var priorId = null;
-            if (self._started) {
-              if (typeof raw.resumeTicket === 'string' && raw.resumeTicket) {
-                priorId = Object.keys(self._guestConns).find(function (id) {
-                  var entry = self._guestConns[id];
-                  return entry && !entry.connected && entry.ticket === raw.resumeTicket;
-                });
+            if (self._started && !priorId && clientId) {
+              priorId = Object.keys(self._guestConns).find(function (id) {
+                var entry = self._guestConns[id];
+                return entry && !entry.connected && entry.clientId === clientId;
+              });
+            }
+            if (priorId && self._guestConns[priorId] && self._guestConns[priorId].conn && self._guestConns[priorId].conn !== conn) {
+              var staleEntry = self._guestConns[priorId];
+              if (staleEntry._iceDropTimer) {
+                clearTimeout(staleEntry._iceDropTimer);
+                staleEntry._iceDropTimer = null;
               }
-              if (!priorId && clientId) {
-                priorId = Object.keys(self._guestConns).find(function (id) {
-                  var entry = self._guestConns[id];
-                  return entry && !entry.connected && entry.clientId === clientId;
-                });
-              }
+              staleEntry.connected = false;
+              try { staleEntry.conn.close(); } catch (e) {}
             }
             var allowMidGameJoin = !!(self._allowResumeTakeover && self._started);
             if (self._started && !priorId && !allowMidGameJoin) {
@@ -1219,7 +1233,11 @@
         conn.on('data', function (raw) {
           if (nonce !== self._sessionNonce || !raw || typeof raw !== 'object') return;
           if (raw.type === 'join_accepted') {
-            try { if (raw.resumeTicket) sessionStorage.setItem('momo.room.' + roomPeerId, raw.resumeTicket); } catch (e) {}
+            try {
+              if (raw.resumeTicket && typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
+                global.sessionStorage.setItem('momo.room.' + roomPeerId, raw.resumeTicket);
+              }
+            } catch (e) {}
             self._connected = true;
             self._mySlotIdx = typeof raw.slotIdx === 'number' ? raw.slotIdx : 1;
             self._members = safeClone(raw.members || []);
@@ -1260,7 +1278,11 @@
           }
 
           if (raw.type === 'kicked') {
-            try { sessionStorage.removeItem('momo.room.' + roomPeerId); } catch (e) {}
+            try {
+              if (typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
+                global.sessionStorage.removeItem('momo.room.' + roomPeerId);
+              }
+            } catch (e) {}
             clearSavedRejoinInfo();
             self.disconnect();
             self._emit({ type:'kicked', message:'ホストがルームから退出させました。' });
@@ -1436,7 +1458,12 @@
     if (this._isHost && this._started && entry && entry.connected) {
       var slotMap = {};
       slotMap[peerId] = entry.slotIdx;
-      this._sendToGuest(entry.conn, { type:'game_start', state:state, slotMap:slotMap, members:this._members });
+      this._sendToGuest(entry.conn, {
+        type: 'game_start',
+        state: safeClone(state),
+        slotMap: slotMap,
+        members: safeClone(this._members)
+      });
     }
   };
 
@@ -1559,6 +1586,7 @@
     this._connected = false;
     this._isHost = false;
     this._started = false;
+    this._allowResumeTakeover = false;
     this._roomId = '';
     this._peerId = '';
     this._mySlotIdx = 0;
@@ -2448,6 +2476,7 @@
     getSavedRejoinInfo: getSavedRejoinInfo,
     markRejoinInterrupted: markRejoinInterrupted,
     clearSavedRejoinInfo: clearSavedRejoinInfo,
+    ONLINE_SAVE_SLOT_COUNT: ONLINE_SAVE_SLOT_COUNT,
     listOnlineSaves: listOnlineSaves,
     getOnlineSaveSlot: getOnlineSaveSlot,
     saveOnlineSlot: saveOnlineSlot,

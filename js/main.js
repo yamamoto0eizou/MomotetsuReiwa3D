@@ -825,6 +825,43 @@
         self.openOnlineLobby();
       },
       onContinue: function () {
+        if (typeof Momo.UI.openLocalSaveSelectModal === 'function' &&
+            Momo.Engine && typeof Momo.Engine.listLocalSaves === 'function' &&
+            typeof Momo.Engine.loadLocalSlot === 'function') {
+          Momo.UI.openLocalSaveSelectModal(Momo.Engine.listLocalSaves(), {
+            onRename: function (slotIdx, newName) {
+              if (typeof Momo.Engine.renameLocalSlot === 'function') {
+                Momo.Engine.renameLocalSlot(slotIdx, newName);
+              }
+              return Momo.Engine.listLocalSaves();
+            },
+            onDelete: function (slotIdx) {
+              if (typeof Momo.Engine.clearLocalSlot === 'function') {
+                Momo.Engine.clearLocalSlot(slotIdx);
+              }
+              return Momo.Engine.listLocalSaves();
+            }
+          }).then(function (picked) {
+            if (!picked || picked.action !== 'load' || typeof picked.slotIdx !== 'number') return;
+            var slotData = Momo.Engine.loadLocalSlot(picked.slotIdx);
+            if (!slotData || !slotData.state) {
+              Momo.UI.showToast('セーブデータの読み込みに失敗しました');
+              return;
+            }
+            var eng = new Momo.Engine();
+            if (!eng.importState(slotData.state)) {
+              Momo.UI.showToast('セーブデータの読み込みに失敗しました');
+              return;
+            }
+            if (typeof eng.setActiveSaveSlot === 'function') {
+              eng.setActiveSaveSlot(picked.slotIdx);
+            }
+            self.engine = eng;
+            self._onlineMode = false;
+            self.startLoadedGame();
+          });
+          return;
+        }
         var loaded = Momo.Engine && typeof Momo.Engine.loadGame === 'function' ? Momo.Engine.loadGame() : null;
         if (!loaded) {
           Momo.UI.showToast('セーブデータの読み込みに失敗しました');
@@ -847,12 +884,13 @@
   };
 
   AppController.prototype._saveOnlineSession = function () {
-    if (!this._onlineMode || !this._isOnlineHost || !this.engine || !this._onlinePassphrase) return;
+    if (!this._onlineMode || !this._isOnlineHost || !this.engine) return;
+    var passStr = this._onlinePassphrase || (this.netAdapter && typeof this.netAdapter.getLobbyInfo === 'function' && this.netAdapter.getLobbyInfo().roomId) || 'online';
     try {
       var st = this.engine.exportState();
       if (!st || st.phase === 'game_over') return;
       var payload = {
-        passphrase: this._onlinePassphrase,
+        passphrase: passStr,
         hostName: this._onlineHostName || (st.players && st.players[this._localSlotIdx] ? st.players[this._localSlotIdx].name : 'ホスト社長'),
         hostSlotIdx: this._localSlotIdx,
         state: st,
@@ -996,6 +1034,11 @@
       self.engine.importState(saved.state);
       var st = self.engine.getState();
       if (st) {
+        if (st.phase !== 'settlement' && st.phase !== 'game_over') {
+          st.phase = 'idle';
+          st.pendingSteps = 0;
+          st.stepHistory = [];
+        }
         st.isOnline = true;
         var hostSlot = typeof saved.hostSlotIdx === 'number' ? saved.hostSlotIdx : 0;
         if (hostSlot < 0 || hostSlot >= st.players.length) hostSlot = 0;
@@ -1171,7 +1214,16 @@
       },
       onStart: function (setupConfig) {
         self.engine = new Momo.Engine();
+        var slotIdx = (setupConfig && typeof setupConfig.saveSlotIdx !== 'undefined')
+          ? Math.max(0, Math.min(4, parseInt(setupConfig.saveSlotIdx, 10) || 0))
+          : 0;
+        if (typeof self.engine.setActiveSaveSlot === 'function') {
+          self.engine.setActiveSaveSlot(slotIdx);
+        }
         self.engine.initNewGame(setupConfig);
+        if (typeof self.engine.setActiveSaveSlot === 'function') {
+          self.engine.setActiveSaveSlot(slotIdx);
+        }
         self.engine.saveGame();
         self._onlineMode = false;
         self.startLoadedGame();
@@ -1967,6 +2019,13 @@
           Momo.UI.updateOnlineLobby({});
         }
       },
+      onContinueDeleteLocalSave: function (localSlotIdx) {
+        if (!Momo.Network || typeof Momo.Network.clearOnlineSaveSlot !== 'function') return;
+        Momo.Network.clearOnlineSaveSlot(localSlotIdx);
+        Momo.UI.showToast('スロット#' + (localSlotIdx + 1) + ' のセーブを削除しました');
+        Momo.UI.updateOnlineLobby({});
+        self._refreshOnlineResumeUI();
+      },
       onContinueStart: function () {
         var cs = self._onlineContinueState;
         if (!self._isOnlineHost || !self.netAdapter || !canStartContinueState(cs)) return;
@@ -1994,6 +2053,14 @@
         self.engine.importState(cs.saveData.state);
         var stCont = self.engine.getState();
         if (stCont && Array.isArray(stCont.players)) {
+          if (stCont.phase !== 'settlement' && stCont.phase !== 'game_over') {
+            stCont.phase = 'idle';
+            stCont.pendingSteps = 0;
+            stCont.stepHistory = [];
+          }
+          if (typeof stCont.currentPlayerIdx !== 'number' || stCont.currentPlayerIdx < 0 || stCont.currentPlayerIdx >= stCont.players.length) {
+            stCont.currentPlayerIdx = 0;
+          }
           stCont.isOnline = true;
           for (var pi = 0; pi < stCont.players.length; pi++) {
             var pl = stCont.players[pi];
@@ -2019,9 +2086,12 @@
         self._onlineMode = true;
         self._isOnlineHost = true;
         self._localSlotIdx = hostSlotIdx;
+        if (!self._onlinePassphrase) {
+          self._onlinePassphrase = roomPassphrase || (cs.saveData && cs.saveData.passphrase) || '';
+        }
         self._onlineContinueState = null;
         if (cs.saveMeta && cs.saveMeta.ownerPeerId === hostPid && typeof cs.saveMeta.slotIdx === 'number') {
-          self._activeOnlineSaveSlotIdx = cs.saveMeta.slotIdx;
+          self._activeOnlineSaveSlotIdx = Math.max(0, Math.min(4, cs.saveMeta.slotIdx));
         }
         Momo.UI.closeOnlineModal(false);
         if (typeof Momo.UI.hideOnlineRejoinPopup === 'function') {
@@ -2156,7 +2226,7 @@
         self._onlineMode = true;
         self._isOnlineHost = true;
         self._localSlotIdx = hostSlotIdx;
-        self._activeOnlineSaveSlotIdx = 0;
+        self._activeOnlineSaveSlotIdx = Math.max(0, Math.min(4, parseInt(cfg && cfg.saveSlotIdx, 10) || 0));
         self._onlineContinueState = null;
 
         Momo.UI.closeOnlineModal(false);
@@ -2190,6 +2260,10 @@
 
   AppController.prototype._startOnlineAsGuest = function (evt) {
     if (!evt || !evt.state) return;
+    this._stopGuestWatchdog();
+    this._cancelPendingWaiters();
+    this._clearBoardOverlays();
+    clearTimeout(this._actionWatchdog);
     Momo.UI.closeOnlineModal(false);
     if (typeof Momo.UI.hideOnlineRejoinPopup === 'function') {
       Momo.UI.hideOnlineRejoinPopup();
@@ -2200,7 +2274,15 @@
     }
     this.engine = new Momo.Engine();
     this.engine.importState(evt.state);
-    if (this.engine.state) this.engine.state.isOnline = true;
+    var stGuest = this.engine.getState();
+    if (stGuest) {
+      stGuest.isOnline = true;
+      if (evt.config && evt.config.resumed && stGuest.phase !== 'settlement' && stGuest.phase !== 'game_over') {
+        stGuest.phase = 'idle';
+        stGuest.pendingSteps = 0;
+        stGuest.stepHistory = [];
+      }
+    }
     this._onlineMode = true;
     if (this.renderer && typeof this.renderer.setOnlineMode === 'function') {
       this.renderer.setOnlineMode(true);
@@ -2557,8 +2639,17 @@
       if (typeof act === 'string' && act.startsWith('kick:') && self._isOnlineHost && self.netAdapter) {
         self.netAdapter.kickGuest(Number(act.split(':')[1]));
       } else if (act === 'save') {
-        self.engine.saveGame();
-        Momo.UI.showToast('セーブしました！');
+        if (self._onlineMode) {
+          if (self._isOnlineHost) {
+            self._saveOnlineSession();
+            Momo.UI.showToast('オンラインセーブに保存しました！');
+          } else {
+            Momo.UI.showToast('セーブはホストのみ実行できます');
+          }
+        } else {
+          self.engine.saveGame();
+          Momo.UI.showToast('セーブしました！');
+        }
       } else if (act === 'move_speed') {
         if (self._onlineMode && !self._isOnlineHost) {
           Momo.UI.showToast('進む速さはホストのみ変更できます');
@@ -2630,11 +2721,17 @@
     this._stopGuestWatchdog();
     this._cancelPendingWaiters();
     this._clearBoardOverlays();
+    clearTimeout(this._actionWatchdog);
     this._inEndTurnPersonalPhase = false;
     this._turnActorIdx = null;
     this._waitingRemoteSlot = -1;
     this._remoteCommandOpen = false;
+    this._remotePathBusy = false;
     this._guestCommandTurn = null;
+    this._guestActionSeq = 0;
+    this._lastActionBySlot = {};
+    this._awaitingActionSeq = 0;
+    this._pendingNetActionQueue = [];
     this._guestOptimisticQueue = [];
     this._queuedGuestMoveInput = null;
     this._spectatorOverviewSynced = false;
@@ -2660,6 +2757,11 @@
     }
     if (this.engine && this.engine.state) {
       this.engine.state.isOnline = !!this._onlineMode;
+      if (this.engine.state.phase !== 'settlement' && this.engine.state.phase !== 'game_over') {
+        this.engine.state.phase = 'idle';
+        this.engine.state.pendingSteps = 0;
+        this.engine.state.stepHistory = [];
+      }
     }
     if (this.renderer && typeof this.renderer.setOnlineMode === 'function') {
       this.renderer.setOnlineMode(!!this._onlineMode);
@@ -2669,9 +2771,19 @@
     this._syncVisuals(true);
 
     var st = this.engine.getState();
+    if (this._onlineMode && this._isOnlineHost && st && st.phase !== 'game_over') {
+      this._saveOnlineSession();
+    }
     if (st && st.phase === 'settlement' && st.settlementData) {
       var self = this;
       var isFinal = st.currentYear >= st.totalYears;
+      if (this._onlineMode && this._isOnlineHost) {
+        this._broadcastEvent({
+          type: 'SETTLEMENT',
+          settlementData: st.settlementData,
+          isFinal: isFinal
+        });
+      }
       Momo.UI.showSettlementScreen(st.settlementData, isFinal).then(function () {
         if (token !== self._gameToken) return;
         var comp = self.engine.completeSettlement();
@@ -2717,6 +2829,10 @@
     clearTimeout(this._actionWatchdog);
     function requestSnapshot() {
       if (!self._guestActionLock || self._awaitingActionSeq !== seq || !self.netAdapter || !self._onlineMode) return;
+      if (typeof self._isGuestBusyAnim === 'function' && self._isGuestBusyAnim()) {
+        self._actionWatchdog = setTimeout(requestSnapshot, 1200);
+        return;
+      }
       self.netAdapter.sendAction({ type: 'resync_request' });
       self._actionWatchdog = setTimeout(requestSnapshot, 1600);
     }
@@ -2962,10 +3078,6 @@
     if (Momo.UI.isMessageOpen() && Momo.UI.getMessagePromptId() === ap.promptId) {
       if (Momo.UI.isMessageTyping()) {
         Momo.UI.completeMessageTyping();
-        if (ap.remoteAdvanceTimer) return;
-        var self = this;
-        ap.remoteAdvanceTimer = setTimeout(function(){self._resolveActivePrompt(ap.promptId);}, 20);
-        return;
       }
       this._resolveActivePrompt(ap.promptId);
       return;
@@ -2977,7 +3089,7 @@
     var ap = this._activePrompt;
     if (!ap) return;
     if (promptId && ap.promptId !== promptId) return;
-    clearTimeout(ap.remoteAdvanceTimer);
+    if (ap.remoteAdvanceTimer) clearTimeout(ap.remoteAdvanceTimer);
     this._activePrompt = null;
     this._broadcastEvent({ type: 'DISMISS_PROMPT', promptId: ap.promptId });
     if (typeof Momo.UI.hideMessage === 'function') {
@@ -2997,12 +3109,24 @@
       Momo.UI.dismissCutin();
     }
     var promptId = 'p_' + (++this._promptSeq);
-    var actorIdx = typeof opts.actorIdx === 'number' ? opts.actorIdx : -1;
-    var canAnyoneAdvance = opts.canAnyoneAdvance !== undefined ? !!opts.canAnyoneAdvance : true;
+    var stMsg = this.engine ? this.engine.getState() : null;
+    var actorIdx = typeof opts.actorIdx === 'number'
+      ? opts.actorIdx
+      : ((stMsg && typeof stMsg.currentPlayerIdx === 'number') ? stMsg.currentPlayerIdx : -1);
+    var isSharedEvent = !!opts.sharedEvent;
+    var actorPlayer = (stMsg && stMsg.players && actorIdx >= 0) ? stMsg.players[actorIdx] : null;
+    var actorIsCpu = !actorPlayer || !actorPlayer.isHuman || !!actorPlayer.isCPU;
+    var canAnyoneAdvance = isSharedEvent
+      ? true
+      : (opts.canAnyoneAdvance !== undefined ? !!opts.canAnyoneAdvance : actorIsCpu);
+    if (!canAnyoneAdvance && this._onlineMode && this._isOnlineHost && actorIdx >= 0 && actorIdx !== this._localSlotIdx) {
+      var member = this._findOnlineMember(actorIdx);
+      if (!member || member.connected === false) {
+        canAnyoneAdvance = true;
+      }
+    }
     var speaker = opts.speaker || '';
-
-    var member = (this._onlineMode && this._isOnlineHost && actorIdx >= 0 && actorIdx !== this._localSlotIdx) ? this._findOnlineMember(actorIdx) : null;
-    var canLocalAdvance = !this._onlineMode || canAnyoneAdvance || actorIdx === this._localSlotIdx || (this._isOnlineHost && actorIdx >= 0 && actorIdx !== this._localSlotIdx && (!member || member.connected === false));
+    var canLocalAdvance = !this._onlineMode || canAnyoneAdvance || actorIdx === this._localSlotIdx;
 
     this._broadcastEvent({
       type: 'SHOW_MESSAGE',
@@ -3253,7 +3377,7 @@
     await this._showSyncedMessage(token, text, {
       speaker: pName + '社長（カード使用）',
       actorIdx: playerIdx,
-      canAnyoneAdvance: true,
+      canAnyoneAdvance: !!isCPU,
       autoAdvance: !!isCPU
     });
   };
@@ -3429,7 +3553,9 @@
     }
     await this._showSyncedMessage(token, o.quote || o.text || o.title || '', {
       speaker: o.speaker || o.name || o.badge || '',
-      canAnyoneAdvance: true
+      actorIdx: typeof o.actorIdx === 'number' ? o.actorIdx : (typeof o.targetIdx === 'number' ? o.targetIdx : -1),
+      sharedEvent: o.sharedEvent !== undefined ? !!o.sharedEvent : true,
+      canAnyoneAdvance: o.canAnyoneAdvance !== undefined ? !!o.canAnyoneAdvance : true
     });
     if (typeof Momo.UI.hideCharEntrance === 'function') Momo.UI.hideCharEntrance();
     this._broadcastEvent({ type: 'HIDE_OVERLAYS' });
@@ -3448,6 +3574,7 @@
     var qTxt = quote || (Momo.Illustrations && Momo.Illustrations.getMonthQuote ? Momo.Illustrations.getMonthQuote(month) : '');
     await this._showSyncedMessage(token, '社長のみなさん！  ' + month + '月ですよ〜！' + (qTxt ? ('\n' + qTxt) : ''), {
       speaker: 'オートセーブ中',
+      sharedEvent: true,
       canAnyoneAdvance: true
     });
     this._broadcastEvent({ type: 'MONTH_EXIT' });
@@ -3491,8 +3618,8 @@
           await this._showSyncedMessage(token, player.name + '社長は すやすや冬眠中… このターンは お休み！', {
             speaker: player.name + '社長',
             actorIdx: pIdx,
-            canAnyoneAdvance: true,
-            autoAdvance: !player.isHuman
+            canAnyoneAdvance: (!player.isHuman || !!player.isCPU),
+            autoAdvance: (!player.isHuman || !!player.isCPU)
           });
           if (token !== this._gameToken) return;
           this.engine.rollDiceForCurrentPlayer(null);
@@ -3623,7 +3750,7 @@
             await this._showSyncedMessage(token, (player.name + '社長は ') + (rollRes.reason || 'このターンは動けません！'), {
               speaker: player.name + '社長',
               actorIdx: playerIdx,
-              canAnyoneAdvance: true
+              canAnyoneAdvance: false
             });
             turnActionDone = true;
             continue;
@@ -4014,7 +4141,7 @@
     await this._showSyncedMessage(token, res.message || (player.name + '社長は 「' + res.cardName + '」を 使った！'), {
       speaker: player.name + '社長',
       actorIdx: playerIdx,
-      canAnyoneAdvance: true
+      canAnyoneAdvance: false
     });
     this._syncVisuals(true);
     return { consumedTurn: true };
@@ -4563,7 +4690,7 @@
             await this._showSyncedMessage(token, uProp.message || ((gpCard ? gpCard.name : '') + '社長は 「' + (uProp.cardName || 'カード') + '」を 使った！'), {
               speaker: (gpCard ? gpCard.name : '') + '社長',
               actorIdx: guestIdx,
-              canAnyoneAdvance: true
+              canAnyoneAdvance: false
             });
           }
           this._broadcastState({ event: 'prop_card_used', message: (uProp && (uProp.message || uProp.cardName)) || '' });
@@ -4582,7 +4709,7 @@
             await this._showSyncedMessage(token, (gp ? gp.name : '') + '社長は ' + fRes.destName + ' へ フライトした！', {
               speaker: (gp ? gp.name : '') + '社長',
               actorIdx: guestIdx,
-              canAnyoneAdvance: true
+              canAnyoneAdvance: false
             });
           }
           return queuedHeroEvents;
@@ -4699,7 +4826,7 @@
                 await this._showSyncedMessage(token, uRes.message || (p.name + '社長は 「' + (uRes.cardName || 'カード') + '」を 使った！'), {
                   speaker: p.name + '社長',
                   actorIdx: playerIdx,
-                  canAnyoneAdvance: true
+                  canAnyoneAdvance: false
                 });
               } else {
                 Momo.UI.showToast((uRes && uRes.reason) || 'カードの発動に失敗しました');
@@ -4713,6 +4840,108 @@
     var stEnd = this.engine.getState();
     if (stEnd && stEnd.phase === 'station_modal') stEnd.phase = 'idle';
     return heroEvents;
+  };
+
+  AppController.prototype._pickCpuCardReplaceUid = function (player, newCardDef) {
+    if (!player || !Array.isArray(player.cards) || !newCardDef) return null;
+    if (newCardDef.isDevil || newCardDef.category === 'devil') return null;
+    var cardsById = (Momo.ContentData && Momo.ContentData.CARDS_BY_ID) || {};
+    var priorityIds = {
+      chou_zekkocho: 105, rikyu: 100, linear: 95, shinkansen_shuyu: 92, tada_bukken: 90,
+      nozomi: 88, platinum: 87, nottori: 85, zekkocho: 83,
+      tokkyu_shuyu: 81, dokusen_ouen: 80, chika_koto: 79,
+      special: 78, san_mai: 77, rinji_kessan: 76, shinkansen_pass: 75,
+      gold_card: 74, zoushi: 73, shinkansen: 72, bukken_tobi_shuyu: 70,
+      kyuko_shuyu: 69, gold: 67, ittouchi: 65, silver_card: 63, dubbing: 62,
+      bukken_tobi: 60, tokkyu: 58, bukken_guard: 57, buttobi: 55,
+      silver: 54, takane_baikyaku: 53, oharai: 52, pato: 48, kyuko: 45
+    };
+    var newScore = priorityIds[newCardDef.id] || ((newCardDef.rarity || 1) * 15);
+    var weakestUid = null;
+    var weakestScore = Infinity;
+    for (var i = 0; i < player.cards.length; i++) {
+      var inst = player.cards[i];
+      if (!inst || !inst.uid) continue;
+      var def = cardsById[inst.id] || {};
+      if (def.isDevil || def.category === 'devil' || def.keepable === false) continue;
+      var sc = priorityIds[inst.id] || ((def.rarity || 1) * 15);
+      if (sc < weakestScore) {
+        weakestScore = sc;
+        weakestUid = inst.uid;
+      }
+    }
+    return (weakestUid && newScore > weakestScore) ? weakestUid : null;
+  };
+
+  AppController.prototype._resolveCardDrawOverflow = async function (token, playerIdx, cardId, cardDef, isCPU, isRemoteHuman, speakerLabel, autoAdvanceCpu) {
+    if (token !== this._gameToken || !this.engine) return null;
+    var st = this.engine.getState();
+    var player = st && st.players ? st.players[playerIdx] : null;
+    if (!player) return null;
+    var cardsById = (Momo.ContentData && Momo.ContentData.CARDS_BY_ID) || {};
+    var resolvedDef = cardDef || (cardId && cardsById[cardId]) || null;
+    var resolvedId = cardId || (resolvedDef && resolvedDef.id) || null;
+    if (!resolvedId) return null;
+    if (!resolvedDef) resolvedDef = { id: resolvedId, name: resolvedId, desc: '' };
+    var cName = resolvedDef.name || resolvedId || 'カード';
+    var cDesc = resolvedDef.desc || '';
+    var spk = speakerLabel || (player.name + '社長');
+    var replaceUid = null;
+
+    if (isCPU) {
+      replaceUid = this._pickCpuCardReplaceUid(player, resolvedDef);
+    } else if (isRemoteHuman) {
+      this.engine.getState().phase = 'station_modal';
+      this._broadcastState({ event: 'open_stop_modal', modal: 'card_replace', actorIdx: playerIdx, cardId: resolvedId, cardDef: resolvedDef });
+      var wRes = await this._waitRemoteStopModal(token, playerIdx, { modal: 'card_replace', actorIdx: playerIdx, cardId: resolvedId, cardDef: resolvedDef });
+      if (token !== this._gameToken) return null;
+      var choice = wRes && wRes.modalChoice;
+      if (choice && choice.action === 'replace' && choice.replaceUid) {
+        replaceUid = choice.replaceUid;
+      }
+      if (this.engine.getState().phase === 'station_modal') {
+        this.engine.getState().phase = 'idle';
+      }
+    } else if (typeof Momo.UI.openCardReplaceModal === 'function') {
+      var repRes = await this._runMirroredModal(playerIdx, {
+        kind: 'card_replace',
+        actorIdx: playerIdx,
+        actorName: player.name,
+        cardDef: resolvedDef,
+        options: { mode: 'draw' }
+      }, function () {
+        return Momo.UI.openCardReplaceModal(player, resolvedDef, { mode: 'draw' });
+      });
+      if (token !== this._gameToken) return null;
+      if (repRes && repRes.action === 'replace' && repRes.replaceUid) {
+        replaceUid = repRes.replaceUid;
+      }
+    }
+
+    var res = typeof this.engine.resolvePendingCardDraw === 'function'
+      ? this.engine.resolvePendingCardDraw(playerIdx, resolvedId, replaceUid || null)
+      : { ok: true, discardedNew: true, cardId: resolvedId, cardName: cName, def: resolvedDef };
+    if (res && !res.ok && replaceUid) {
+      res = this.engine.resolvePendingCardDraw(playerIdx, resolvedId, null);
+    }
+    this._syncVisuals(true);
+    this._broadcastState({ event: 'card_draw_resolved', playerIdx: playerIdx, cardUid: (res && res.card) ? res.card.uid : null });
+
+    if (res && res.replaced) {
+      var discName = (res.discardedCard && res.discardedCard.name) || 'カード';
+      await this._showSyncedMessage(token, [
+        { t: player.name + '社長は 「' + discName + '」を 捨てて、\n「' },
+        { t: cName, tone: 'plus' },
+        { t: '」を 手に入れた！' + (cDesc ? '（' + cDesc + '）' : '') }
+      ], { effect: 'station_card', speaker: spk, actorIdx: playerIdx, canAnyoneAdvance: !!isCPU, autoAdvance: autoAdvanceCpu !== undefined ? !!autoAdvanceCpu : !!isCPU });
+    } else {
+      await this._showSyncedMessage(
+        token,
+        player.name + '社長は カード袋がいっぱいのため、「' + cName + '」を あきらめた！',
+        { speaker: spk, actorIdx: playerIdx, canAnyoneAdvance: !!isCPU, autoAdvance: autoAdvanceCpu !== undefined ? !!autoAdvanceCpu : !!isCPU }
+      );
+    }
+    return res;
   };
 
   AppController.prototype._handleStopResult = async function (token, playerIdx, stopRes, isCPU) {
@@ -4780,7 +5009,7 @@
         { t: player.name + '社長が 目的地「' + ge.stationName + '」に 一番乗り！ 援助金 ' },
         { t: Momo.Util.formatMoney(ge.bonus), tone: 'plus' },
         { t: ' を獲得！ 次の目的地は「' + ge.newGoalName + '」に 決定！' }
-      ], { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: true, autoAdvance: isCPU });
+      ], { speaker: speakerLabel, actorIdx: playerIdx, sharedEvent: true, canAnyoneAdvance: true, autoAdvance: isCPU });
       if (token !== this._gameToken) return;
 
       // Big character entrance for Bomby attaching to farthest player from arrived goal
@@ -4828,13 +5057,19 @@
         Momo.UI.triggerImpactFX(oiVfx);
         this._broadcastEvent({ type: 'VFX', opts: oiVfx });
         await this._showSyncedCutin(token, { sceneType: 'oidon_cutin', charId: 'oidon', badge: '助っ人出現', title: '鹿児島一番乗り！おいどん登場！', text: '毎月とびきりの大盤振る舞いをするでごわす！！', kind: 'good', autoCloseMs: 1500 });
-      } else if (evItem.type === 'super_card' && evItem.card) {
-        var scVfx = { theme: 'gold', flash: 'gold', telop: 'スーパーカード駅！！', sub: '超希少「' + evItem.card.name + '」GET！！', speedlines: true, particles: 'sparkle', topBanner: true, duration: 1650 };
+      } else if (evItem.type === 'super_card' && (evItem.card || (evItem.overflow && (evItem.pendingCardDef || evItem.def || evItem.cardId)))) {
+        var scDef = evItem.pendingCardDef || evItem.def || evItem.card;
+        var scName = (scDef && scDef.name) || 'スーパーカード';
+        var scVfx = { theme: 'gold', flash: 'gold', telop: 'スーパーカード駅！！', sub: '超希少「' + scName + '」GET！！', speedlines: true, particles: 'sparkle', topBanner: true, duration: 1650 };
         Momo.UI.triggerImpactFX(scVfx);
         this._broadcastEvent({ type: 'VFX', opts: scVfx });
-        await this._showSyncedMessage(token, 'スーパーカード駅！ 超レア「' + evItem.card.name + '」を 手に入れた！', { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: true, autoAdvance: isCPU });
+        if (evItem.overflow) {
+          await this._resolveCardDrawOverflow(token, playerIdx, evItem.cardId || (scDef && scDef.id), scDef, isCPU, isRemoteHuman, speakerLabel, isCPU);
+        } else {
+          await this._showSyncedMessage(token, 'スーパーカード駅！ 超レア「' + scName + '」を 手に入れた！', { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU });
+        }
       } else if (evItem.type === 'shuyu_refill') {
-        await this._showSyncedMessage(token, '周遊駅に到着！ 周遊系カードの使用回数が回復した！（' + (evItem.refilled || []).join('・') + '）', { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: true, autoAdvance: isCPU });
+        await this._showSyncedMessage(token, '周遊駅に到着！ 周遊系カードの使用回数が回復した！（' + (evItem.refilled || []).join('・') + '）', { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU });
       } else if (evItem.type === 'hermit_milestone') {
         var hmVfx = { theme: 'gold', flash: 'gold', telop: '記念仙人 祝福！！', sub: evItem.title, speedlines: true, particles: 'sparkle', topBanner: true, duration: 1800 };
         Momo.UI.triggerImpactFX(hmVfx);
@@ -4869,7 +5104,7 @@
           Momo.UI.triggerImpactFX(escVfx);
           this._broadcastEvent({ type: 'VFX', opts: escVfx });
         }
-        await this._showSyncedMessage(token, (escRes && escRes.escaped) ? '大当たり！！脱出ロケット発射で東京へ帰還した！！' : 'ハズレ…まだボンビラス星から脱出できない！！', { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: true, autoAdvance: isCPU });
+        await this._showSyncedMessage(token, (escRes && escRes.escaped) ? '大当たり！！脱出ロケット発射で東京へ帰還した！！' : 'ハズレ…まだボンビラス星から脱出できない！！', { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU });
       } else if (spPrompt.kind === 'card_bank' && !isCPU) {
         if (isRemoteHuman) {
           this.engine.getState().phase = 'station_modal';
@@ -4894,7 +5129,7 @@
           var dRes = this.engine.dubCardAtStation(playerIdx, dubUid);
           this._syncVisuals(true);
           this._broadcastState({ event: 'dubbing_done' });
-          if (dRes && dRes.ok) await this._showSyncedMessage(token, 'ダビング成功！「' + (dRes.cardName || 'カード') + '」を複製した！', { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: true, autoAdvance: isCPU });
+          if (dRes && dRes.ok) await this._showSyncedMessage(token, 'ダビング成功！「' + (dRes.cardName || 'カード') + '」を複製した！', { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU });
         }
       } else if (spPrompt.kind === 'heliport') {
         var hDest = isCPU
@@ -4917,7 +5152,7 @@
             if (wRes.bombyTransfer) this._announceBombyTransfer(wRes.bombyTransfer);
             this._broadcastState({ event: 'heliport_done' });
             var wNodeLabel = (Momo.Util && typeof Momo.Util.formatNodeName === 'function') ? Momo.Util.formatNodeName(wRes.node) : ((wRes.node && wRes.node.name) || '');
-            await this._showSyncedMessage(token, 'ヘリ空輸完了！「' + wNodeLabel + '」に着陸！（目的地まであと' + wRes.distToGoal + 'マス' + (wRes.holeInOne ? ' / ホールインワン!!' : '') + '）', { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: true, autoAdvance: isCPU });
+            await this._showSyncedMessage(token, 'ヘリ空輸完了！「' + wNodeLabel + '」に着陸！（目的地まであと' + wRes.distToGoal + 'マス' + (wRes.holeInOne ? ' / ホールインワン!!' : '') + '）', { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU });
           }
         }
       } else if (spPrompt.kind === 'railway_ministry') {
@@ -4932,7 +5167,7 @@
           var rmRes = this.engine.investRailwayMinistry(playerIdx);
           this._syncVisuals(true);
           this._broadcastState({ event: 'railway_done' });
-          if (rmRes && rmRes.ok) await this._showSyncedMessage(token, rmRes.msg, { speaker: '鉄道省', actorIdx: playerIdx, canAnyoneAdvance: true, autoAdvance: isCPU });
+          if (rmRes && rmRes.ok) await this._showSyncedMessage(token, rmRes.msg, { speaker: '鉄道省', actorIdx: playerIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU });
           else if (rmRes && rmRes.reason && !isCPU && !isRemoteHuman) Momo.UI.showToast(rmRes.reason);
         }
       }
@@ -4958,14 +5193,14 @@
         await this._showSyncedMessage(
           token,
           (gj.blockedBy === 'hero_mito' ? '水戸黄門の印籠が光り、' : (gj.blockedBy === 'hechhara' ? 'へっちゃらカードが働き、' : 'パトカードが出動し、')) + 'スリの銀次を 見事に撃退した！',
-          { speaker: 'スリの銀次', actorIdx: playerIdx, canAnyoneAdvance: true, autoAdvance: isCPU }
+          { speaker: 'スリの銀次', actorIdx: playerIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU }
         );
       } else {
         await this._showSyncedMessage(token, [
           { t: (gj.revealText || 'スリの銀次に 持ち金をスられてしまった！') + ' 被害額 ' },
           { t: Momo.Util.formatMoney(gj.stolen), tone: 'minus' },
           { t: '…' }
-        ], { speaker: 'スリの銀次', actorIdx: playerIdx, canAnyoneAdvance: true, autoAdvance: isCPU });
+        ], { speaker: 'スリの銀次', actorIdx: playerIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU });
       }
       if (token !== this._gameToken) return;
     }
@@ -5012,7 +5247,7 @@
         { t: 'プラス ' },
         { t: Momo.Util.formatMoney(plusAmt), tone: 'plus' },
         { t: '！' + (blueZekko ? '（絶好調パワー！）' : '') }
-      ], { effect:'station_credit', speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: true, autoAdvance: isCPU });
+      ], { effect:'station_credit', speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU });
       if (token !== this._gameToken) return;
     } else if (effType === 'galaxy_blue') {
       var gBlueEv = findEvent('blue');
@@ -5021,12 +5256,17 @@
         { t: '銀河鉄道プラス駅！5倍パワーで ' },
         { t: Momo.Util.formatMoney(gAmt), tone: 'plus' },
         { t: ' を獲得！！' }
-      ], { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: true, autoAdvance: isCPU });
+      ], { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU });
       if (token !== this._gameToken) return;
     } else if (effType === 'galaxy_card') {
       var gcEv = findEvent('nice_card');
-      var gcName = (gcEv && gcEv.card && gcEv.card.name) || '極上カード';
-      await this._showSyncedMessage(token, '銀河カード駅！ 「' + gcName + '」を 手に入れた！', { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: true, autoAdvance: isCPU });
+      var gcDef = (gcEv && (gcEv.pendingCardDef || gcEv.def || gcEv.card)) || null;
+      var gcName = (gcDef && gcDef.name) || '極上カード';
+      if (gcEv && gcEv.overflow && (gcEv.cardId || gcDef)) {
+        await this._resolveCardDrawOverflow(token, playerIdx, gcEv.cardId || (gcDef && gcDef.id), gcDef, isCPU, isRemoteHuman, speakerLabel, isCPU);
+      } else {
+        await this._showSyncedMessage(token, '銀河カード駅！ 「' + gcName + '」を 手に入れた！', { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU });
+      }
       if (token !== this._gameToken) return;
     } else if (effType === 'bombiras_red') {
       var bRedEv = findEvent('red');
@@ -5035,7 +5275,7 @@
         { t: 'ボンビラス星の大赤字マス… ' },
         { t: Momo.Util.formatMoney(bLoss), tone: 'minus' },
         { t: ' の大損害！！' }
-      ], { speaker: 'ボンビラス星', actorIdx: playerIdx, canAnyoneAdvance: true, autoAdvance: isCPU });
+      ], { speaker: 'ボンビラス星', actorIdx: playerIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU });
       if (token !== this._gameToken) return;
     } else if (effType === 'red') {
       var redEv = findEvent('red');
@@ -5070,12 +5310,12 @@
         { t: 'マイナス ' },
         { t: Momo.Util.formatMoney(lossAmt), tone: 'minus' },
         { t: '…' + (redShield ? '（半減ガード！）' : '') + (red10x ? '（キング呪い10倍！！）' : '') }
-      ], { effect:'station_debit', speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: true, autoAdvance: isCPU });
+      ], { effect:'station_debit', speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU });
       if (token !== this._gameToken) return;
-    } else if (effType === 'card' || effType === 'nice_card') {
+    } else if (effType === 'card' || effType === 'nice_card' || effType === 'sea_card') {
       var cardEv = findEvent('card_gain', 'nice_card_gain');
       var cardR = stopRes.roulette || (cardEv && cardEv.roulette);
-      var stLabel = effType === 'nice_card' ? 'ナイスカード駅' : 'カード駅';
+      var stLabel = effType === 'nice_card' ? 'ナイスカード駅' : (effType === 'sea_card' ? '海のカードマス' : 'カード駅');
       var upgradedByZ = !!((cardEv && cardEv.upgradedByZekkocho) || (cardR && cardR.upgradedByZekkocho));
       await this._showSyncedMessage(token, player.name + '社長は ' + stLabel + (upgradedByZ ? '（絶好調で格上げ！）' : '') + 'に 止まった！', {
         speaker: speakerLabel,
@@ -5087,7 +5327,7 @@
       var cardApplied = null;
       if (cardR && Array.isArray(cardR.items) && cardR.items.length > 0) {
         var cardLanded = await this._runSyncedRoulette(token, {
-          kind: effType,
+          kind: effType === 'nice_card' ? 'nice_card' : 'card',
           items: cardR.items,
           actorName: speakerLabel
         }, playerIdx, isCPU);
@@ -5098,22 +5338,27 @@
         this._syncVisuals(false);
         this._broadcastState({ event: 'roulette_applied', playerIdx: playerIdx });
       }
-      var cName = (cardApplied && ((cardApplied.def && cardApplied.def.name) || (cardApplied.card && cardApplied.card.name))) ||
-        (cardEv && cardEv.def && cardEv.def.name) || (cardR && cardR.card && cardR.card.name) || 'カード';
-      var cDesc = (cardApplied && cardApplied.def && cardApplied.def.desc) || (cardEv && cardEv.def && cardEv.def.desc) || '';
+      var cDefObj = (cardApplied && (cardApplied.pendingCardDef || cardApplied.def)) ||
+        (cardEv && (cardEv.pendingCardDef || cardEv.def || cardEv.card)) ||
+        (cardR && cardR.card) || null;
+      var cId = (cardApplied && cardApplied.cardId) || (cardEv && cardEv.cardId) || (cDefObj && cDefObj.id) || null;
+      var cName = (cDefObj && cDefObj.name) || (cardApplied && cardApplied.card && cardApplied.card.name) || 'カード';
+      var cDesc = (cDefObj && cDefObj.desc) || '';
       var isCardOverflow = !!((cardApplied && cardApplied.overflow) || (cardEv && cardEv.overflow));
-      if (isCardOverflow) {
+      if (isCardOverflow && (cId || cDefObj)) {
+        await this._resolveCardDrawOverflow(token, playerIdx, cId, cDefObj, isCPU, isRemoteHuman, speakerLabel, isCPU);
+      } else if (isCardOverflow) {
         await this._showSyncedMessage(
           token,
           player.name + '社長は 「' + cName + '」を 引いたが、カード袋がいっぱいで 受け取れなかった！',
-          { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: true, autoAdvance: isCPU }
+          { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU }
         );
       } else {
         await this._showSyncedMessage(token, [
           { t: player.name + '社長は 「' },
           { t: cName, tone: 'plus' },
           { t: '」を 手に入れた！' + (cDesc ? '（' + cDesc + '）' : '') }
-        ], { effect:'station_card', speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: true, autoAdvance: isCPU });
+        ], { effect:'station_card', speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU });
       }
       if (token !== this._gameToken) return;
     } else if (effType === 'takara') {
@@ -5150,12 +5395,12 @@
           { t: 'おめでとう！ ' + prizeTier + ' 当選！ ' },
           { t: Momo.Util.formatMoney(prizeAmt), tone: 'plus' },
           { t: ' を獲得した！' }
-        ], { effect:'station_prize', speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: true, autoAdvance: isCPU });
+        ], { effect:'station_prize', speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU });
       } else {
         await this._showSyncedMessage(token, 'ざんねん！ 今回の宝くじは ハズレだった…', {
           speaker: speakerLabel,
           actorIdx: playerIdx,
-          canAnyoneAdvance: true,
+          canAnyoneAdvance: isCPU,
           autoAdvance: isCPU
         });
       }
@@ -5334,7 +5579,7 @@
             await this._showSyncedMessage(token, player.name + '社長は ' + fRes.destName + ' へ フライトした！', {
               speaker: speakerLabel,
               actorIdx: playerIdx,
-              canAnyoneAdvance: true
+              canAnyoneAdvance: isCPU
             });
           }
         }
@@ -5344,7 +5589,7 @@
       await this._showSyncedMessage(token, player.name + '社長は 「' + nodeName + '」に 止まった！', {
         speaker: speakerLabel,
         actorIdx: playerIdx,
-        canAnyoneAdvance: true,
+        canAnyoneAdvance: isCPU,
         autoAdvance: isCPU
       });
       if (token !== this._gameToken) return;
@@ -5429,22 +5674,33 @@
         continue;
       }
       if (res.needReplace && res.buyCardId) {
-        var repOpts = {
-          discardMode: true,
-          title: '入れ替えるカードを選択',
-          subtitle: '新しく買うカードの代わりに手放すカードを選んでください'
-        };
-        var rep = await this._runMirroredModal(playerIdx, {
-          kind: 'card_bag',
-          actorIdx: playerIdx,
-          actorName: p ? p.name : '',
-          options: repOpts
-        }, function () {
-          return Momo.UI.openCardBagModal(self.engine.getState().players[playerIdx], repOpts);
-        });
+        var curShopPlayer = self.engine.getState().players[playerIdx];
+        var cardsByIdShop = (Momo.ContentData && Momo.ContentData.CARDS_BY_ID) || {};
+        var shopCardDef = res.cardDef || cardsByIdShop[res.buyCardId] || { id: res.buyCardId, name: res.buyCardId, desc: '' };
+        var rep = (typeof Momo.UI.openCardReplaceModal === 'function')
+          ? await this._runMirroredModal(playerIdx, {
+              kind: 'card_replace',
+              actorIdx: playerIdx,
+              actorName: curShopPlayer ? curShopPlayer.name : '',
+              cardDef: shopCardDef,
+              options: { mode: 'shop', price: shopCardDef.price }
+            }, function () {
+              return Momo.UI.openCardReplaceModal(curShopPlayer, shopCardDef, { mode: 'shop', price: shopCardDef.price });
+            })
+          : await this._runMirroredModal(playerIdx, {
+              kind: 'card_bag',
+              actorIdx: playerIdx,
+              actorName: curShopPlayer ? curShopPlayer.name : '',
+              options: { discardMode: true, title: '入れ替えるカードを選択', subtitle: '新しく買うカードの代わりに手放すカードを選んでください' }
+            }, function () {
+              return Momo.UI.openCardBagModal(curShopPlayer, { discardMode: true, title: '入れ替えるカードを選択', subtitle: '新しく買うカードの代わりに手放すカードを選んでください' });
+            });
         if (token !== this._gameToken) break;
-        if (rep && rep.cardUid) {
-          var bRes = this.engine.buyCardFromShop(playerIdx, res.buyCardId, rep.cardUid);
+        var chosenRepUid = (rep && rep.action === 'replace' && rep.replaceUid)
+          ? rep.replaceUid
+          : ((rep && !rep.action && rep.cardUid) ? rep.cardUid : null);
+        if (chosenRepUid) {
+          var bRes = this.engine.buyCardFromShop(playerIdx, res.buyCardId, chosenRepUid);
           if (bRes && bRes.ok) {
             Momo.UI.showToast((bRes.def ? bRes.def.name : 'カード') + 'を購入しました！');
             this._syncVisuals(true);
@@ -5539,7 +5795,7 @@
             };
             Momo.UI.triggerImpactFX(qVfx);
             this._broadcastEvent({ type: 'VFX', opts: qVfx });
-            await this._showSyncedMessage(token, (qOutcome.correct ? '大正解！！ ' : 'ザンネン不正解… ') + (qOutcome.explain || ''), { speaker: bDef.name, canAnyoneAdvance: true, autoAdvance: isCPU });
+            await this._showSyncedMessage(token, (qOutcome.correct ? '大正解！！ ' : 'ザンネン不正解… ') + (qOutcome.explain || ''), { speaker: bDef.name, actorIdx: prevIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU });
           }
         } else {
           var isBlackDice = !!(br.isBlackDice || Array.isArray(br.blackDiceRolls));
@@ -5570,7 +5826,8 @@
           }
           await this._showSyncedMessage(token, bParts, {
             speaker: bDef.name,
-            canAnyoneAdvance: true,
+            actorIdx: prevIdx,
+            canAnyoneAdvance: isCPU,
             autoAdvance: isCPU
           });
         }
@@ -5578,9 +5835,13 @@
       }
 
       if (Array.isArray(endRes.passiveResults) && endRes.passiveResults.length > 0) {
+        var stPassive = this.engine.getState();
         for (var pi = 0; pi < endRes.passiveResults.length; pi++) {
           var pr = endRes.passiveResults[pi];
           if (!pr) continue;
+          var prActorIdx = typeof pr.playerIdx === 'number' ? pr.playerIdx : prevIdx;
+          var prActorP = (stPassive && stPassive.players) ? stPassive.players[prActorIdx] : null;
+          var prIsCpu = !prActorP || !prActorP.isHuman || !!prActorP.isCPU;
           var pParts = [{ t: pr.text || (pr.cardName + ' の効果が発動した！') }];
           if (pr.amount && pr.amount !== 0) {
             pParts.push({ t: ' ' });
@@ -5591,9 +5852,9 @@
           }
           await this._showSyncedMessage(token, pParts, {
             speaker: pr.cardName || '所持カード効果',
-            actorIdx: typeof pr.playerIdx === 'number' ? pr.playerIdx : prevIdx,
-            canAnyoneAdvance: true,
-            autoAdvance: isCPU
+            actorIdx: prActorIdx,
+            canAnyoneAdvance: prIsCpu,
+            autoAdvance: prIsCpu
           });
           if (token !== this._gameToken) return 'stop';
           this._syncVisuals(false);
@@ -5786,7 +6047,7 @@
         { t: (ae.playerName || '') + '社長さんに 特別援助金 ' },
         { t: Momo.Util.formatMoney(ae.amount || 0), tone: 'plus' },
         { t: ' が贈られた！ 逆転を狙いましょう！' }
-      ], { speaker: '桃鉄ニュース', canAnyoneAdvance: true, autoAdvance: isCPU });
+      ], { speaker: '桃鉄ニュース', sharedEvent: true, canAnyoneAdvance: true, autoAdvance: isCPU });
       if (token !== this._gameToken) return 'stop';
     }
 
@@ -5850,6 +6111,11 @@
       Momo.UI.showHUD();
       this._syncVisuals(true);
       this._broadcastState({ event: 'new_fiscal_year' });
+      if (this._onlineMode && this._isOnlineHost) {
+        this._saveOnlineSession();
+      } else if (!this._onlineMode) {
+        this.engine.saveGame();
+      }
       if (comp && Array.isArray(comp.events)) {
         for (var cei = 0; cei < comp.events.length && token === this._gameToken; cei++) {
           var cev = comp.events[cei];
@@ -5874,6 +6140,11 @@
     }
 
     if (endRes.monthAdvanced && !endRes.needSettlement) {
+      if (!this._onlineMode) {
+        this.engine.saveGame();
+      } else if (this._isOnlineHost) {
+        this._saveOnlineSession();
+      }
       var curSt = this.engine.getState();
       await this._showSyncedMonthBanner(token, curSt.currentMonth, null, cpuReadMs);
       if (token !== this._gameToken) return 'stop';
@@ -5961,10 +6232,11 @@
           if (rRes && rRes.ok) {
             if (rRes.skipped || rRes.totalSteps <= 0) {
               this._waitingRemoteSlot = -1;
+              this._broadcastState({ event: 'roll_skipped', playerIdx: guestIdx });
               await this._showSyncedMessage(token, (p.name + '社長は ') + (rRes.reason || 'このターンは動けません！'), {
                 speaker: p.name + '社長',
                 actorIdx: guestIdx,
-                canAnyoneAdvance: true
+                canAnyoneAdvance: false
               });
               done = true;
               continue;
@@ -6009,6 +6281,8 @@
             this._broadcastEvent({ type: 'CMD_PEEK_HIDE', actorIdx: guestIdx });
             if (uRes.effectType !== 'roll') {
               this._broadcastState({ event: 'card_used', message: uRes.message || uRes.cardName, nonTurnEnding: isNonTurnCard });
+            } else {
+              this._broadcastState({ event: 'card_roll_announce', playerIdx: guestIdx, cardName: uRes.cardName || '' });
             }
             if (uRes.effectType === 'roll') {
               await this._announceCardUsed(token, guestIdx, uRes.cardName, cardDefR, false, uRes.message);
@@ -6042,7 +6316,7 @@
               await this._showSyncedMessage(token, p.name + '社長は 「' + uRes.cardName + '」を 使って その場に 止まった！', {
                 speaker: p.name + '社長',
                 actorIdx: guestIdx,
-                canAnyoneAdvance: true
+                canAnyoneAdvance: false
               });
               if (token !== this._gameToken) return;
               await this._handleStopResult(token, guestIdx, uRes.stopResult, false);
@@ -6112,7 +6386,7 @@
               await this._showSyncedMessage(token, uRes.message || (p.name + '社長は 「' + uRes.cardName + '」を 使った！'), {
                 speaker: p.name + '社長',
                 actorIdx: guestIdx,
-                canAnyoneAdvance: true
+                canAnyoneAdvance: false
               });
               done = true;
             }
@@ -6610,8 +6884,14 @@
           if (self._guestSentPromptId === payload.promptId && (nowTap - (self._guestSentPromptAt || 0)) < 450) return;
           self._guestSentPromptId = payload.promptId;
           self._guestSentPromptAt = nowTap;
+          if (payload.promptId) {
+            self._dismissedPrompts[payload.promptId] = true;
+          }
           if (self.netAdapter) {
             self.netAdapter.sendAction({ type: 'ADVANCE_PROMPT', promptId: payload.promptId });
+          }
+          if (typeof Momo.UI.hideMessage === 'function') {
+            Momo.UI.hideMessage();
           }
         }
       });
@@ -6760,7 +7040,8 @@
         return;
       }
       if (st.phase === 'moving' && st.pendingSteps > 0) {
-        if (Momo.UI.isModalOpen() || Momo.UI._lastControlMode === 'moving') {
+        var arrowsShowingWd = !!(self.renderer && Array.isArray(self.renderer._arrowItems) && self.renderer._arrowItems.length > 0);
+        if (Momo.UI.isModalOpen() || (Momo.UI._lastControlMode === 'moving' && (self._guestAnimActive || arrowsShowingWd))) {
           self._guestStuckCommandSince = 0;
           return;
         }
@@ -6769,8 +7050,8 @@
           self._guestStuckCommandSince = nowMv;
           return;
         }
-        if (nowMv - self._guestStuckCommandSince > 1400) {
-          self._refreshGuestTurnUI();
+        if (nowMv - self._guestStuckCommandSince > 900) {
+          self._refreshGuestTurnUI({ event: 'moving', forceArrows: true });
           self._guestStuckCommandSince = nowMv;
         }
         return;
@@ -7037,6 +7318,10 @@
     }
 
     var self = this;
+    if (meta && meta.event === 'card_roll_announce') {
+      Momo.UI.setTurnControlMode('rolling');
+      return;
+    }
     if (st.phase === 'idle' && !openingModal) {
       if (this._guestCommandTurn !== st.turnNumber || st.currentPlayerIdx !== this._localSlotIdx) {
         Momo.UI.setTurnControlMode('busy', { statusText: '手番の準備中…' });
@@ -7156,23 +7441,36 @@
               continue;
             }
             if (res.needReplace && res.buyCardId) {
-              var repOpts = {
-                discardMode: true,
-                title: '入れ替えるカードを選択',
-                subtitle: '新しく買うカードの代わりに手放すカードを選んでください'
-              };
-              var rep = await self._runMirroredModal(pIdx, {
-                kind: 'card_bag',
-                actorIdx: pIdx,
-                actorName: curShopP ? curShopP.name : p.name,
-                options: repOpts
-              }, function () {
-                return Momo.UI.openCardBagModal(self.engine.getState().players[pIdx], repOpts);
-              });
-              if (rep && rep.cardUid) {
-                var bRes = self.engine.buyCardFromShop(pIdx, res.buyCardId, rep.cardUid);
+              var curShopGuestP = self.engine.getState().players[pIdx];
+              var cardsByIdGShop = (Momo.ContentData && Momo.ContentData.CARDS_BY_ID) || {};
+              var gShopCardDef = res.cardDef || cardsByIdGShop[res.buyCardId] || { id: res.buyCardId, name: res.buyCardId, desc: '' };
+              var rep = (typeof Momo.UI.openCardReplaceModal === 'function')
+                ? await self._runMirroredModal(pIdx, {
+                    kind: 'card_replace',
+                    actorIdx: pIdx,
+                    actorName: curShopGuestP ? curShopGuestP.name : p.name,
+                    cardDef: gShopCardDef,
+                    options: { mode: 'shop', price: gShopCardDef.price }
+                  }, function () {
+                    return Momo.UI.openCardReplaceModal(curShopGuestP, gShopCardDef, { mode: 'shop', price: gShopCardDef.price });
+                  })
+                : await self._runMirroredModal(pIdx, {
+                    kind: 'card_bag',
+                    actorIdx: pIdx,
+                    actorName: curShopGuestP ? curShopGuestP.name : p.name,
+                    options: { discardMode: true, title: '入れ替えるカードを選択', subtitle: '新しく買うカードの代わりに手放すカードを選んでください' }
+                  }, function () {
+                    return Momo.UI.openCardBagModal(curShopGuestP, { discardMode: true, title: '入れ替えるカードを選択', subtitle: '新しく買うカードの代わりに手放すカードを選んでください' });
+                  });
+              var gRepUid = (rep && rep.action === 'replace' && rep.replaceUid)
+                ? rep.replaceUid
+                : ((rep && !rep.action && rep.cardUid) ? rep.cardUid : null);
+              if (gRepUid) {
+                var bRes = self.engine.buyCardFromShop(pIdx, res.buyCardId, gRepUid);
                 if (bRes && bRes.ok && self.netAdapter) {
-                  self._sendGuestAction({ type: 'buy_card', cardId: res.buyCardId, replaceUid: rep.cardUid, cardUid: bRes.card ? bRes.card.uid : null });
+                  self._sendGuestAction({ type: 'buy_card', cardId: res.buyCardId, replaceUid: gRepUid, cardUid: bRes.card ? bRes.card.uid : null });
+                } else if (bRes && bRes.reason) {
+                  Momo.UI.showToast(bRes.reason);
                 }
               }
             }
@@ -7249,6 +7547,24 @@
         }).then(function (qChoice) {
           self._completedGuestStopKeys[stopModalKey] = true;
           if (self.netAdapter) self._sendGuestAction({ type: 'modal_choice', value: typeof qChoice === 'number' ? qChoice : 0 });
+        });
+      } else if (normKind === 'card_replace' && meta && (meta.cardDef || meta.cardId)) {
+        var cardsByIdCR = (Momo.ContentData && Momo.ContentData.CARDS_BY_ID) || {};
+        var crDef = meta.cardDef || cardsByIdCR[meta.cardId] || { id: meta.cardId, name: meta.cardId || 'カード', desc: '' };
+        this._runMirroredModal(pIdx, {
+          kind: 'card_replace',
+          actorIdx: pIdx,
+          actorName: p.name,
+          cardDef: crDef,
+          options: { mode: 'draw' }
+        }, function () {
+          return Momo.UI.openCardReplaceModal(p, crDef, { mode: 'draw' });
+        }).then(function (repRes) {
+          self._completedGuestStopKeys[stopModalKey] = true;
+          var choiceVal = (repRes && repRes.action === 'replace' && repRes.replaceUid)
+            ? { action: 'replace', replaceUid: repRes.replaceUid }
+            : { action: 'discard_new' };
+          if (self.netAdapter) self._sendGuestAction({ type: 'modal_choice', value: choiceVal });
         });
       } else if (normKind === 'card_sell') {
         var sellProxy = {
@@ -7583,11 +7899,25 @@
     }
     var st = stPre;
     var pIdx = pIdxPre;
+    var selfMove = this;
+    function ensureMovingArrowsIfStillMoving() {
+      var stNow = selfMove.engine ? selfMove.engine.getState() : null;
+      var hasArrowsNow = !!(selfMove.renderer && Array.isArray(selfMove.renderer._arrowItems) && selfMove.renderer._arrowItems.length > 0);
+      if (stNow && stNow.phase === 'moving' && stNow.pendingSteps > 0 && stNow.currentPlayerIdx === pIdx && !selfMove._guestAnimActive && !hasArrowsNow) {
+        selfMove._refreshGuestTurnUI({ event: 'moving', forceArrows: true });
+      }
+    }
 
     if (payload.kind === 'undo') {
-      if (typeof this.engine.undoStep !== 'function' || (this.engine.canUndoStep && !this.engine.canUndoStep())) return;
+      if (typeof this.engine.undoStep !== 'function' || (this.engine.canUndoStep && !this.engine.canUndoStep())) {
+        ensureMovingArrowsIfStillMoving();
+        return;
+      }
       var optUndo = this.engine.undoStep();
-      if (!optUndo || !optUndo.ok) return;
+      if (!optUndo || !optUndo.ok) {
+        ensureMovingArrowsIfStillMoving();
+        return;
+      }
       this._clearMoveOverlaysForStep();
       this._guestOptimisticQueue.push({
         fromNodeId: optUndo.fromNodeId,
@@ -7629,13 +7959,23 @@
         var curStepNode = (Momo.MapData && Momo.MapData.byId) ? Momo.MapData.byId[st.players[pIdx].nodeId] : null;
         var dirPicked = pickNeighborByDirection(curStepNode, validStepNeighbors, payload.dirX, payload.dirZ);
         if (dirPicked) targetNid = dirPicked;
-        else if (!targetNid || validStepNeighbors.indexOf(targetNid) < 0) return;
+        else if (!targetNid || validStepNeighbors.indexOf(targetNid) < 0) {
+          ensureMovingArrowsIfStillMoving();
+          return;
+        }
       } else if (!targetNid || validStepNeighbors.indexOf(targetNid) < 0) {
+        ensureMovingArrowsIfStillMoving();
         return;
       }
-      if (!targetNid) return;
+      if (!targetNid) {
+        ensureMovingArrowsIfStillMoving();
+        return;
+      }
       var optStep = this.engine.stepMove(targetNid);
-      if (!optStep || !optStep.ok) return;
+      if (!optStep || !optStep.ok) {
+        ensureMovingArrowsIfStillMoving();
+        return;
+      }
       this._clearMoveOverlaysForStep();
       this._guestOptimisticQueue.push({
         fromNodeId: optStep.fromNodeId,
