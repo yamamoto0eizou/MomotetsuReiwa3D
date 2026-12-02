@@ -2491,9 +2491,18 @@ button:disabled {
   max-width: 680px;
 }
 
+.podium-card .settlement-gold-title {
+  -webkit-text-stroke: 1.5px #8a1515;
+  filter: drop-shadow(0 2px 0 #581111);
+}
+
 .podium-list .rank-row {
   padding: 4px 10px;
   margin-bottom: 3px;
+}
+
+.podium-list .rank-info {
+  text-align: left;
 }
 
 .podium-card .btn-start-cta {

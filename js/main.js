@@ -1019,7 +1019,7 @@
     this._onlinePassphrase = saved.passphrase;
     this._onlineHostName = saved.hostName || 'ホスト社長';
     this.openOnlineLobby();
-    var adapter = Momo.Network.createAdapter('peerjs');
+    var adapter = Momo.Network.createAdapter('auto');
     this.netAdapter = adapter;
     this._isOnlineHost = true;
     Momo.UI.updateOnlineLobby({ statusText: '前回のオンライン対局を再開中…', connecting: true });
@@ -1091,7 +1091,7 @@
     }
     var self = this;
     this.openOnlineLobby();
-    var adapter = Momo.Network.createAdapter('peerjs');
+    var adapter = Momo.Network.createAdapter('auto');
     this.netAdapter = adapter;
     this._isOnlineHost = false;
     Momo.UI.updateOnlineLobby({ statusText: '前回の部屋「' + info.passphrase + '」へ再接続中…', connecting: true });
@@ -1446,7 +1446,7 @@
       self._onlinePassphrase = roomPassphrase;
       self._onlineHostName = roomHostName;
       roomPublic = (uiSt.isPublic !== false);
-      self.netAdapter = Momo.Network.createAdapter('peerjs');
+      self.netAdapter = Momo.Network.createAdapter('auto');
       self._isOnlineHost = true;
       connectionPending = true;
       var saveMode = saveData.state.mode === 'classic' ? 'classic' : 'battle3';
@@ -1536,11 +1536,15 @@
         if (self.netAdapter && typeof self.netAdapter.setMaxPlayers === 'function') {
           self.netAdapter.setMaxPlayers(annMaxP);
         }
+        var createdTransport = (self.netAdapter && typeof self.netAdapter.getTransportLabel === 'function')
+          ? self.netAdapter.getTransportLabel()
+          : '';
         Momo.UI.updateOnlineLobby({
           connected: true,
           isHost: true,
           members: evt.members || [],
           myPeerId: evt.peerId || '',
+          transportLabel: createdTransport,
           statusText: 'ルームを作成しました！同じ合言葉を友達に教えるか公開リストから参加できます。'
         });
         if (roomPublic && announcedRoomId && Momo.Network && Momo.Network.RoomDirectory) {
@@ -1557,11 +1561,15 @@
         }
       } else if (evt.type === 'joined') {
         maybeCheckPeerVersion(evt);
+        var joinedTransport = (self.netAdapter && typeof self.netAdapter.getTransportLabel === 'function')
+          ? self.netAdapter.getTransportLabel()
+          : '';
         var joinedPatch = {
           connected: true,
           isHost: false,
           members: evt.members || [],
           myPeerId: evt.peerId || '',
+          transportLabel: joinedTransport,
           statusText: '入室しました！ホストがゲームを開始するのを待っています…'
         };
         if (evt.assignedName) joinedPatch.playerName = evt.assignedName;
@@ -1925,7 +1933,7 @@
         self._onlinePassphrase = roomPassphrase;
         self._onlineHostName = roomHostName;
         roomPublic = (isPublic !== false);
-        self.netAdapter = Momo.Network.createAdapter('peerjs');
+        self.netAdapter = Momo.Network.createAdapter('auto');
         self._isOnlineHost = true;
         connectionPending = true;
         Momo.UI.updateOnlineLobby({ statusText:'ルームを作成中…（数秒かかります）', connecting:true });
@@ -1941,7 +1949,7 @@
         stopDirectory();
         self._onlineContinueState = null;
         roomPublic = false;
-        self.netAdapter = Momo.Network.createAdapter('peerjs');
+        self.netAdapter = Momo.Network.createAdapter('auto');
         self._isOnlineHost = false;
         connectionPending = true;
         Momo.UI.updateOnlineLobby({ statusText:'合言葉のルームを検索して接続中…', connecting:true });

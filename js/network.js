@@ -10,6 +10,113 @@
   var LEGACY_ONLINE_SAVE_KEY = 'momo.online.save.v1';
   var ONLINE_SAVE_SLOT_COUNT = 5;
   var REJOIN_TTL_MS = 24 * 60 * 60 * 1000;
+  var DEFAULT_CLOUD_HTTP_BASE = 'https://yamamoto0128.netlify.app';
+  var DEFAULT_CLOUD_WS_URL = 'wss://yamamoto0128.netlify.app/api/ws';
+
+  function stripTrailingSlash(url) {
+    return String(url || '').replace(/\/+$/, '');
+  }
+
+  function _resolveCloudEndpoints(options) {
+    var opts = (options && typeof options === 'object') ? options : {};
+    var explicitHttp = String(opts.httpBase || opts.endpointHttp || global.__MOMO_CLOUD_HTTP_BASE__ || '').trim();
+    var explicitWs = String(opts.wsUrl || opts.endpoint || global.__MOMO_CLOUD_WS_URL__ || '').trim();
+    if (explicitWs && !explicitHttp && /^wss?:\/\//i.test(explicitWs)) {
+      explicitHttp = explicitWs.replace(/^ws/i, 'http').replace(/\/api\/ws\/?$/i, '');
+    }
+    if (explicitHttp && !explicitWs && /^https?:\/\//i.test(explicitHttp)) {
+      explicitWs = stripTrailingSlash(explicitHttp).replace(/^http/i, 'ws') + '/api/ws';
+    }
+    if (explicitHttp || explicitWs) {
+      return {
+        httpBase: stripTrailingSlash(explicitHttp || DEFAULT_CLOUD_HTTP_BASE),
+        wsUrl: explicitWs || DEFAULT_CLOUD_WS_URL
+      };
+    }
+
+    var loc = global.location;
+    if (loc && (loc.protocol === 'http:' || loc.protocol === 'https:')) {
+      var search = String(loc.search || '');
+      var host = String(loc.host || '');
+      var hostname = String(loc.hostname || '').toLowerCase();
+      var isCloudOrLocalHost = (
+        hostname === '127.0.0.1' ||
+        hostname === 'localhost' ||
+        hostname === 'netlify.app' ||
+        hostname.slice(-12) === '.netlify.app'
+      );
+      if (search.indexOf('noCloudOrigin') < 0 && host && isCloudOrLocalHost) {
+        var origin = stripTrailingSlash(loc.origin || (loc.protocol + '//' + host));
+        var wsProto = loc.protocol === 'https:' ? 'wss:' : 'ws:';
+        return {
+          httpBase: origin,
+          wsUrl: wsProto + '//' + host + '/api/ws'
+        };
+      }
+    }
+
+    return {
+      httpBase: DEFAULT_CLOUD_HTTP_BASE,
+      wsUrl: DEFAULT_CLOUD_WS_URL
+    };
+  }
+
+  function _xhrJson(method, url, bodyObj, timeoutMs) {
+    if (typeof global.XMLHttpRequest !== 'function' || !url) {
+      return Promise.resolve({ ok: false, status: 0, data: null, error: 'xhr-unavailable' });
+    }
+    return new Promise(function (resolve) {
+      var done = false;
+      function finish(res) {
+        if (done) return;
+        done = true;
+        resolve(res);
+      }
+      var xhr;
+      try {
+        xhr = new global.XMLHttpRequest();
+        xhr.open(String(method || 'GET').toUpperCase(), url, true);
+        xhr.timeout = (typeof timeoutMs === 'number' && timeoutMs > 0) ? timeoutMs : 3000;
+        if (bodyObj !== undefined && bodyObj !== null) {
+          xhr.setRequestHeader('Content-Type', 'application/json');
+        }
+      } catch (e) {
+        finish({ ok: false, status: 0, data: null, error: 'xhr-open-failed' });
+        return;
+      }
+      xhr.onload = function () {
+        var st = typeof xhr.status === 'number' ? xhr.status : 0;
+        var parsed = null;
+        if (xhr.responseText) {
+          try {
+            parsed = JSON.parse(xhr.responseText);
+          } catch (e) {
+            parsed = null;
+          }
+        }
+        finish({
+          ok: st >= 200 && st < 300,
+          status: st,
+          data: parsed,
+          error: (st >= 200 && st < 300) ? '' : ((parsed && (parsed.message || parsed.error)) || ('http-' + st))
+        });
+      };
+      xhr.onerror = function () {
+        finish({ ok: false, status: 0, data: null, error: 'network-error' });
+      };
+      xhr.ontimeout = function () {
+        finish({ ok: false, status: 0, data: null, error: 'timeout' });
+      };
+      xhr.onabort = function () {
+        finish({ ok: false, status: 0, data: null, error: 'aborted' });
+      };
+      try {
+        xhr.send(bodyObj !== undefined && bodyObj !== null ? JSON.stringify(bodyObj) : null);
+      } catch (e2) {
+        finish({ ok: false, status: 0, data: null, error: 'xhr-send-failed' });
+      }
+    });
+  }
 
   function getMaxPlayers() {
     var mp = (Momo.Config && typeof Momo.Config.MAX_PLAYERS === 'number') ? Momo.Config.MAX_PLAYERS : 8;
@@ -362,9 +469,14 @@
     }
   };
 
+  BaseNetworkAdapter.prototype.getTransportLabel = function () {
+    return 'ローカル';
+  };
+
   BaseNetworkAdapter.prototype.getLobbyInfo = function () {
     return {
       mode: this.mode,
+      transportLabel: this.getTransportLabel(),
       connected: !!this._connected,
       isHost: !!this._isHost,
       roomId: this._roomId || '',
@@ -576,6 +688,10 @@
     return this._roomMaxPlayers;
   };
 
+  PeerJSAdapter.prototype.getTransportLabel = function () {
+    return 'P2P (PeerJS)';
+  };
+
   PeerJSAdapter.prototype._getPeerOptions = function () {
     var base = {};
     if (this.options && this.options.peerOptions && typeof this.options.peerOptions === 'object') {
@@ -588,6 +704,15 @@
     }
     if (typeof base.debug !== 'number') {
       base.debug = 0; // コンソールノイズ抑制
+    }
+    if (!base.config) {
+      base.config = {
+        iceServers: [
+          { urls: 'stun:stun.l.google.com:19302' },
+          { urls: 'stun:stun1.l.google.com:19302' },
+          { urls: 'stun:stun.cloudflare.com:3478' }
+        ]
+      };
     }
     return base;
   };
@@ -1594,75 +1719,1643 @@
   };
 
   /**
-   * CustomServerAdapter - 将来の無料バックエンド拡張用テンプレートクラス
-   *
-   * 例: Firebase Realtime Database / Firestore、Supabase Realtime Channels、
-   *     Cloudflare Workers + Durable Objects (WebSocket) への差し替え用テンプレート。
-   *
-   * 実装手順例:
-   * 1. Firebase の場合:
-   *    - `createRoom`: `/rooms/${roomId}` にホスト情報と初期ロビーを作成し、`onValue` で購読。
-   *    - `joinRoom`: `/rooms/${roomId}/members` に自分の枠をトランザクション追加。
-   *    - `sendAction`: `/rooms/${roomId}/actions` に `push(action)`。ホスト側のみ処理して `/state` を更新。
-   *    - `broadcastState`: `/rooms/${roomId}/state` を `set(state)`。
-   * 2. Supabase Realtime の場合:
-   *    - `supabase.channel(roomId)` を購読し、`broadcast` イベント `'action'` / `'state_sync'` を送受信。
-   * 3. Cloudflare Workers + Durable Objects (WebSocket) の場合:
-   *    - `new WebSocket(this.endpoint + '?room=' + roomId)` を接続し、
-   *      `ws.send(JSON.stringify({ type: 'action' | 'state_sync', ... }))` を実装。
+   * CustomServerAdapter - 高速クラウド WebSocket (/api/ws) + HTTP中継 (/api/rooms) アダプター
+   * PeerJSAdapter と完全互換のイベント・メソッド契約を持ち、Chromebook / 校内プロキシ環境でも高速・安定通信を実現する。
    */
   function CustomServerAdapter(options) {
-    BaseNetworkAdapter.call(this, 'custom', options);
-    this.endpoint = (options && options.endpoint) ? String(options.endpoint) : '';
+    BaseNetworkAdapter.call(this, 'cloud', options);
+    var resolved = _resolveCloudEndpoints(options);
+    this.httpBase = resolved.httpBase;
+    this.wsUrl = resolved.wsUrl;
+    this.endpoint = this.wsUrl;
+    this._transport = 'none'; // 'ws' | 'http' | 'none'
     this._socket = null;
+    this._pingTimer = null;
+    this._pollTimer = null;
+    this._pollInFlight = false;
+    this._joinRetryTimer = null;
+    this._connectTimer = null;
+    this._reconnectTimer = null;
+    this._reconnecting = false;
+    this._closingIntentionally = false;
+    this._boundBeforeUnload = null;
+    this._sessionNonce = 0;
+    this._roomMaxPlayers = getMaxPlayers();
+    this._allowResumeTakeover = false;
+    this._roomHostName = '';
+    this._passphrase = '';
+    this._clientId = '';
+    this._serverResumeTicket = '';
+    this._guestConns = {};
+    this._pendingGuestMeta = {};
+    this._kickedClients = new Set();
+    this._lastSeq = 0;
+    this._pendingOutbound = [];
   }
   CustomServerAdapter.prototype = Object.create(BaseNetworkAdapter.prototype);
   CustomServerAdapter.prototype.constructor = CustomServerAdapter;
 
-  CustomServerAdapter.prototype.createRoom = function (passphrase, playerName, onEvent) {
+  CustomServerAdapter.prototype.getTransportLabel = function () {
+    if (this._transport === 'http') return 'クラウドHTTP中継';
+    if (this._transport === 'ws') return '高速クラウドWebSocket';
+    return '高速クラウドWebSocket';
+  };
+
+  CustomServerAdapter.prototype.setMaxPlayers = function (maxCount) {
+    var hardMax = getMaxPlayers();
+    var parsed = parseInt(maxCount, 10);
+    if (!isFinite(parsed) || isNaN(parsed)) parsed = hardMax;
+    this._roomMaxPlayers = Math.max(2, Math.min(hardMax, parsed));
+    return this._roomMaxPlayers;
+  };
+
+  CustomServerAdapter.prototype.setAllowResumeTakeover = function (enabled) {
+    this._allowResumeTakeover = !!enabled;
+  };
+
+  CustomServerAdapter.prototype._clearTimers = function () {
+    if (this._connectTimer) {
+      clearTimeout(this._connectTimer);
+      this._connectTimer = null;
+    }
+    if (this._joinRetryTimer) {
+      clearInterval(this._joinRetryTimer);
+      this._joinRetryTimer = null;
+    }
+    if (this._pingTimer) {
+      clearInterval(this._pingTimer);
+      this._pingTimer = null;
+    }
+    if (this._pollTimer) {
+      clearTimeout(this._pollTimer);
+      this._pollTimer = null;
+    }
+    if (this._reconnectTimer) {
+      clearTimeout(this._reconnectTimer);
+      this._reconnectTimer = null;
+    }
+    this._clearLobbyEmptyTimer();
+  };
+
+  CustomServerAdapter.prototype._attachUnloadGuard = function () {
+    var self = this;
+    if (this._boundBeforeUnload || typeof global.addEventListener !== 'function') return;
+    this._boundBeforeUnload = function () {
+      try {
+        if (self._connected && self._started) {
+          markRejoinInterrupted(self._roomId);
+        }
+        self.disconnect();
+      } catch (e) {}
+    };
+    global.addEventListener('beforeunload', this._boundBeforeUnload);
+    global.addEventListener('pagehide', this._boundBeforeUnload);
+  };
+
+  CustomServerAdapter.prototype._detachUnloadGuard = function () {
+    if (this._boundBeforeUnload && typeof global.removeEventListener === 'function') {
+      global.removeEventListener('beforeunload', this._boundBeforeUnload);
+      global.removeEventListener('pagehide', this._boundBeforeUnload);
+      this._boundBeforeUnload = null;
+    }
+  };
+
+  CustomServerAdapter.prototype._hasConnectedGuests = function () {
+    var keys = Object.keys(this._guestConns || {});
+    for (var i = 0; i < keys.length; i++) {
+      var g = this._guestConns[keys[i]];
+      if (g && g.connected) return true;
+    }
+    return false;
+  };
+
+  CustomServerAdapter.prototype._rebuildHostMembers = function (hostName) {
+    var hostSlot = (typeof this._mySlotIdx === 'number' && this._mySlotIdx >= -1) ? this._mySlotIdx : 0;
+    var list = [
+      {
+        slotIdx: hostSlot,
+        peerId: this._peerId,
+        name: String(hostName || this._roomHostName || 'ホスト社長'),
+        isHost: true,
+        connected: true,
+        appVersion: getLocalAppVersion()
+      }
+    ];
+    var peerIds = Object.keys(this._guestConns);
+    for (var i = 0; i < peerIds.length; i++) {
+      var g = this._guestConns[peerIds[i]];
+      if (g) {
+        list.push({
+          slotIdx: g.slotIdx,
+          peerId: peerIds[i],
+          name: g.name,
+          isHost: false,
+          connected: !!g.connected,
+          appVersion: g.appVersion || ''
+        });
+      }
+    }
+    list.sort(function (a, b) { return a.slotIdx - b.slotIdx; });
+    this._members = list;
+    return safeClone(list);
+  };
+
+  CustomServerAdapter.prototype.remapSlots = function (peerIdToSlotMap, hostSlotIdx, unmappedToMinusOne) {
+    if (!this._isHost) return safeClone(this._members || []);
+    var maxP = getMaxPlayers();
+    if (typeof hostSlotIdx === 'number' && hostSlotIdx >= -1 && hostSlotIdx < maxP) {
+      this._mySlotIdx = hostSlotIdx;
+    }
+    if (peerIdToSlotMap && typeof peerIdToSlotMap === 'object') {
+      var peerIds = Object.keys(this._guestConns);
+      for (var i = 0; i < peerIds.length; i++) {
+        var pid = peerIds[i];
+        var mapped = peerIdToSlotMap[pid];
+        if (typeof mapped === 'number' && mapped >= 0 && mapped < maxP) {
+          this._guestConns[pid].slotIdx = mapped;
+        } else if (unmappedToMinusOne) {
+          this._guestConns[pid].slotIdx = -1;
+        }
+      }
+    }
+    return this._rebuildHostMembers(this._roomHostName);
+  };
+
+  CustomServerAdapter.prototype._findFreeSlotIdx = function () {
+    var hardMax = getMaxPlayers();
+    var maxP = (typeof this._roomMaxPlayers === 'number' && this._roomMaxPlayers >= 2)
+      ? Math.min(hardMax, this._roomMaxPlayers)
+      : hardMax;
+    var used = {};
+    var reserved = {};
+    if (typeof this._mySlotIdx === 'number' && this._mySlotIdx >= 0) {
+      used[this._mySlotIdx] = true;
+    }
+    var keys = Object.keys(this._guestConns);
+    for (var i = 0; i < keys.length; i++) {
+      var g = this._guestConns[keys[i]];
+      if (g && typeof g.slotIdx === 'number' && g.slotIdx >= 0) {
+        if (g.connected) used[g.slotIdx] = true;
+        else if (this._started) reserved[g.slotIdx] = true;
+      }
+    }
+    for (var s = 0; s < maxP; s++) {
+      if (!used[s] && !reserved[s]) return s;
+    }
+    for (var r = 0; r < maxP; r++) {
+      if (!used[r]) return r;
+    }
+    return -1;
+  };
+
+  CustomServerAdapter.prototype._sendEnvelope = function (envelope) {
+    if (!envelope || typeof envelope !== 'object') return false;
+    if (this._transport === 'ws') {
+      if (!this._socket || this._socket.readyState !== 1) {
+        if (this._connected && !this._closingIntentionally) {
+          this._pendingOutbound.push(envelope);
+          if (this._pendingOutbound.length > 128) this._pendingOutbound.shift();
+          return true;
+        }
+        return false;
+      }
+      try {
+        this._socket.send(JSON.stringify(envelope));
+        return true;
+      } catch (e) {
+        return false;
+      }
+    }
+    if (this._transport === 'http') {
+      var body = {
+        action: 'send',
+        roomId: this._roomId,
+        role: this._isHost ? 'host' : 'guest',
+        peerId: this._peerId,
+        clientId: this._clientId,
+        resumeTicket: this._serverResumeTicket,
+        kind: envelope.type,
+        toPeerId: envelope.toPeerId,
+        targetPeerId: envelope.targetPeerId,
+        fromPeerId: envelope.fromPeerId || this._peerId,
+        data: envelope.data,
+        envelope: envelope
+      };
+      _xhrJson('POST', this.httpBase + '/api/rooms', body, 3500);
+      return true;
+    }
+    return false;
+  };
+
+  CustomServerAdapter.prototype._sendToGuest = function (guestPeerId, payload) {
+    if (!guestPeerId) return false;
+    return this._sendEnvelope({
+      type: 'TO_GUEST',
+      roomId: this._roomId,
+      toPeerId: guestPeerId,
+      data: payload
+    });
+  };
+
+  CustomServerAdapter.prototype._broadcastToGuests = function (payload) {
+    return this._sendEnvelope({
+      type: 'BROADCAST_GUESTS',
+      roomId: this._roomId,
+      data: payload
+    });
+  };
+
+  CustomServerAdapter.prototype._sendToHost = function (payload) {
+    return this._sendEnvelope({
+      type: 'TO_HOST',
+      roomId: this._roomId,
+      fromPeerId: this._peerId,
+      data: payload
+    });
+  };
+
+  CustomServerAdapter.prototype._startWsPing = function () {
+    var self = this;
+    if (this._pingTimer) clearInterval(this._pingTimer);
+    this._pingTimer = setInterval(function () {
+      if (self._socket && self._socket.readyState === 1) {
+        try {
+          self._socket.send(JSON.stringify({ type: 'PING', ts: Date.now() }));
+        } catch (e) {}
+      }
+    }, 20000);
+  };
+
+  CustomServerAdapter.prototype._startHttpPolling = function (nonce) {
+    var self = this;
+    if (this._pollTimer) {
+      clearTimeout(this._pollTimer);
+      this._pollTimer = null;
+    }
+    function scheduleNext(ms) {
+      if (nonce !== self._sessionNonce || self._closingIntentionally || self._transport !== 'http') return;
+      self._pollTimer = setTimeout(pollOnce, ms);
+    }
+    function pollOnce() {
+      self._pollTimer = null;
+      if (nonce !== self._sessionNonce || self._closingIntentionally || self._transport !== 'http') return;
+      if (self._pollInFlight) {
+        scheduleNext(180);
+        return;
+      }
+      self._pollInFlight = true;
+      _xhrJson('POST', self.httpBase + '/api/rooms', {
+        action: 'poll',
+        roomId: self._roomId,
+        role: self._isHost ? 'host' : 'guest',
+        peerId: self._peerId,
+        clientId: self._clientId,
+        resumeTicket: self._serverResumeTicket,
+        sinceSeq: self._lastSeq
+      }, 4000).then(function (res) {
+        self._pollInFlight = false;
+        if (nonce !== self._sessionNonce || self._closingIntentionally || self._transport !== 'http') return;
+        if (res && res.data) {
+          var msgs = Array.isArray(res.data.messages) ? res.data.messages : [];
+          for (var i = 0; i < msgs.length; i++) {
+            self._handleServerEnvelope(nonce, msgs[i]);
+          }
+          if (res.ok) {
+            if (typeof res.data.lastSeq === 'number' && res.data.lastSeq > self._lastSeq) {
+              self._lastSeq = res.data.lastSeq;
+            }
+            scheduleNext(msgs.length > 0 ? 150 : 220);
+            return;
+          }
+        }
+        scheduleNext(450);
+      });
+    }
+    scheduleNext(140);
+  };
+
+  CustomServerAdapter.prototype._handleGuestDropById = function (remotePeerId) {
+    if (!this._isHost || !remotePeerId) return;
+    var entry = this._guestConns[remotePeerId];
+    delete this._pendingGuestMeta[remotePeerId];
+    if (!entry) return;
+    if (this._started && entry.connected === false) return;
+    if (!this._started) {
+      delete this._guestConns[remotePeerId];
+    } else {
+      entry.connected = false;
+    }
+    var members = this._rebuildHostMembers(this._roomHostName);
+    this._broadcastToGuests({ type: 'lobby_update', members: members });
+    this._emit({
+      type: 'member_left',
+      member: { slotIdx: entry.slotIdx, peerId: remotePeerId, name: entry.name, isHost: false, connected: false },
+      members: members
+    });
+    this._emit({ type: 'lobby_update', members: members });
+    if (!this._started && !this._hasConnectedGuests()) {
+      this._resetLobbyEmptyTimer();
+    }
+  };
+
+  CustomServerAdapter.prototype._handleHostGuestJoinPayload = function (remotePeerId, raw) {
+    if (!this._isHost || !remotePeerId || !raw) return;
+    var meta = this._pendingGuestMeta[remotePeerId] || {};
+    var rawClientId = raw.clientId || meta.clientId || '';
+    var clientId = (typeof rawClientId === 'string' && /^[a-f0-9]{32}$/.test(rawClientId)) ? rawClientId : remotePeerId;
+    var incomingTicket = (typeof raw.resumeTicket === 'string' && raw.resumeTicket) ? raw.resumeTicket : '';
+
+    var existingSamePeer = this._guestConns[remotePeerId];
+    if (existingSamePeer && existingSamePeer.connected && existingSamePeer.clientId === clientId) {
+      var curMembers = this._rebuildHostMembers(this._roomHostName);
+      this._sendToGuest(remotePeerId, {
+        type: 'joined_ack',
+        resumeTicket: existingSamePeer.ticket,
+        roomId: this._roomId,
+        slotIdx: existingSamePeer.slotIdx,
+        assignedName: existingSamePeer.name,
+        members: curMembers,
+        appVersion: getLocalAppVersion()
+      });
+      return;
+    }
+
+    var priorId = null;
+    if (this._started && incomingTicket) {
+      var gIds0 = Object.keys(this._guestConns);
+      for (var p0 = 0; p0 < gIds0.length; p0++) {
+        var e0 = this._guestConns[gIds0[p0]];
+        if (e0 && e0.ticket === incomingTicket) { priorId = gIds0[p0]; break; }
+      }
+    }
+    var self = this;
+    var alreadyHere = Object.keys(this._guestConns).some(function (id) {
+      var entry = self._guestConns[id];
+      if (!entry || !entry.connected || entry.clientId !== clientId) return false;
+      if (priorId && id === priorId) return false;
+      if (id === remotePeerId) return false;
+      return true;
+    });
+    if (alreadyHere || this._kickedClients.has(clientId)) {
+      this._sendToGuest(remotePeerId, {
+        type: 'join_rejected',
+        reason: alreadyHere ? 'この端末はすでにルームに参加しています。' : 'ホストが参加を取り消しました。'
+      });
+      return;
+    }
+    if (this._started && !priorId && clientId) {
+      var gIds1 = Object.keys(this._guestConns);
+      for (var p1 = 0; p1 < gIds1.length; p1++) {
+        var e1 = this._guestConns[gIds1[p1]];
+        if (e1 && !e1.connected && e1.clientId === clientId) { priorId = gIds1[p1]; break; }
+      }
+    }
+    var allowMidGameJoin = !!(this._allowResumeTakeover && this._started);
+    if (this._started && !priorId && !allowMidGameJoin) {
+      this._sendToGuest(remotePeerId, { type: 'join_rejected', reason: 'ゲームが既に開始されています。' });
+      return;
+    }
+    var hardMaxP = getMaxPlayers();
+    var maxP = (typeof this._roomMaxPlayers === 'number' && this._roomMaxPlayers >= 2)
+      ? Math.min(hardMaxP, this._roomMaxPlayers)
+      : hardMaxP;
+    var existingEntry = this._guestConns[priorId || remotePeerId];
+    if (priorId && priorId !== remotePeerId) delete this._guestConns[priorId];
+    var slotIdx = (existingEntry && typeof existingEntry.slotIdx === 'number' && existingEntry.slotIdx >= 0 && existingEntry.slotIdx < maxP)
+      ? existingEntry.slotIdx
+      : this._findFreeSlotIdx();
+    if (slotIdx < 0) {
+      this._sendToGuest(remotePeerId, { type: 'join_rejected', reason: 'ルームが満員（最大' + maxP + '人）です。' });
+      return;
+    }
+    var rawGuestName = String(raw.name || meta.playerName || ('ゲスト' + (slotIdx + 1))).trim() || ('ゲスト' + (slotIdx + 1));
+    var usedNames = {};
+    var activeHostName = String(this._roomHostName || 'ホスト社長').trim() || 'ホスト社長';
+    usedNames[activeHostName] = true;
+    var gKeys = Object.keys(this._guestConns);
+    for (var gk = 0; gk < gKeys.length; gk++) {
+      var gKey = gKeys[gk];
+      if (gKey === remotePeerId || (priorId && gKey === priorId)) continue;
+      var gEntry = this._guestConns[gKey];
+      if (gEntry && gEntry.connected && gEntry.name) {
+        usedNames[String(gEntry.name).trim()] = true;
+      }
+    }
+    var guestName = (existingEntry && existingEntry.name)
+      ? existingEntry.name
+      : dedupeMemberName(rawGuestName, usedNames);
+    var ticket = (existingEntry && existingEntry.ticket) || randomHex32();
+    var guestAppVersion = String(raw.appVersion || meta.appVersion || '').trim();
+    this._guestConns[remotePeerId] = {
+      peerId: remotePeerId,
+      clientId: clientId,
+      ticket: ticket,
+      slotIdx: slotIdx,
+      name: guestName,
+      connected: true,
+      appVersion: guestAppVersion
+    };
+    var hostAppVer = getLocalAppVersion();
+    var members = this._rebuildHostMembers(activeHostName);
+    this._sendToGuest(remotePeerId, {
+      type: 'joined_ack',
+      resumeTicket: ticket,
+      roomId: this._roomId,
+      slotIdx: slotIdx,
+      assignedName: guestName,
+      members: members,
+      appVersion: hostAppVer
+    });
+    this._broadcastToGuests({ type: 'lobby_update', members: members, appVersion: hostAppVer });
+    this._clearLobbyEmptyTimer();
+    this._resetIdleExpireTimer();
+    this._emit({
+      type: 'member_joined',
+      resumed: !!(priorId || allowMidGameJoin),
+      member: { slotIdx: slotIdx, peerId: remotePeerId, name: guestName, clientId: clientId, isHost: false, connected: true, appVersion: guestAppVersion },
+      members: members,
+      appVersion: guestAppVersion
+    });
+    this._emit({ type: 'lobby_update', members: members, appVersion: hostAppVer });
+  };
+
+  CustomServerAdapter.prototype._handleServerEnvelope = function (nonce, env) {
+    if (nonce !== this._sessionNonce || !env || typeof env !== 'object') return;
+    if (typeof env.seq === 'number') {
+      if (env.seq <= this._lastSeq) return;
+      this._lastSeq = env.seq;
+    }
+    var t = env.type;
+    if (t === 'PONG' || t === 'RECONNECTED') {
+      // Do not jump _lastSeq on RECONNECTED because server replays missed messages right after RECONNECTED
+      return;
+    }
+    if (t === 'ROOM_ERROR') {
+      if (env.code === 'kicked' && !this._isHost) {
+        try {
+          if (typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
+            global.sessionStorage.removeItem('momo.room.' + this._roomId);
+          }
+        } catch (e) {}
+        var kickCb = this._onEvent;
+        this.disconnect();
+        if (typeof kickCb === 'function') {
+          try { kickCb({ type: 'kicked', message: env.message || 'ホストにより退出させられました。' }); } catch (e2) {}
+        }
+      }
+      return;
+    }
+    if (this._isHost) {
+      if (t === 'GUEST_CONN_OPEN') {
+        var gPid = String(env.guestPeerId || env.peerId || env.fromPeerId || '');
+        if (gPid) {
+          this._pendingGuestMeta[gPid] = {
+            clientId: env.clientId || '',
+            playerName: env.playerName || '',
+            appVersion: env.appVersion || ''
+          };
+        }
+        return;
+      }
+      if (t === 'GUEST_DISCONNECTED') {
+        var dropPid = String(env.guestPeerId || env.peerId || env.fromPeerId || '');
+        this._handleGuestDropById(dropPid);
+        return;
+      }
+      if (t === 'GUEST_DATA') {
+        var fromPid = String(env.fromPeerId || env.guestPeerId || env.peerId || '');
+        var raw = env.data;
+        if (!fromPid || !raw || typeof raw !== 'object') return;
+        if (raw.type === 'join_hello' || raw.type === 'join_request') {
+          this._handleHostGuestJoinPayload(fromPid, raw);
+          return;
+        }
+        if (raw.type === 'leave_room') {
+          this._handleGuestDropById(fromPid);
+          return;
+        }
+        if (raw.type === 'heartbeat') {
+          if (this._guestConns[fromPid]) {
+            this._resetIdleExpireTimer();
+            this._sendToGuest(fromPid, { type: 'heartbeat_ack', ts: raw.ts || Date.now() });
+          }
+          return;
+        }
+        if (raw.type === 'action') {
+          var sender = this._guestConns[fromPid];
+          if (!sender || !sender.connected) return;
+          if (!raw.action || raw.action.isCpu !== true) {
+            this._resetIdleExpireTimer();
+          }
+          this._emit({
+            type: 'action',
+            action: safeClone(raw.action),
+            fromSlotIdx: sender.slotIdx,
+            fromPeerId: fromPid
+          });
+        }
+      }
+      return;
+    }
+
+    // Guest side
+    if (t === 'HOST_LEFT') {
+      this._connected = false;
+      this._emit({
+        type: 'host_disconnected',
+        message: String(env.message || 'ホストとの接続が切れました。')
+      });
+      return;
+    }
+    if (t === 'HOST_DATA') {
+      var hRaw = env.data;
+      if (!hRaw || typeof hRaw !== 'object') return;
+      if (hRaw.type === 'joined_ack' || hRaw.type === 'join_accepted') {
+        if (this._joinRetryTimer) {
+          clearInterval(this._joinRetryTimer);
+          this._joinRetryTimer = null;
+        }
+        try {
+          if (hRaw.resumeTicket && typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
+            global.sessionStorage.setItem('momo.room.' + this._roomId, hRaw.resumeTicket);
+          }
+        } catch (e3) {}
+        this._connected = true;
+        this._mySlotIdx = typeof hRaw.slotIdx === 'number' ? hRaw.slotIdx : 1;
+        this._members = safeClone(hRaw.members || []);
+        var acceptedName = String(hRaw.assignedName || this._pendingJoinName || 'ゲスト社長').trim() || 'ゲスト社長';
+        saveRejoinInfo({
+          passphrase: this._passphrase,
+          roomPeerId: this._roomId,
+          playerName: acceptedName,
+          slotIdx: this._mySlotIdx,
+          isHost: false,
+          resumeTicket: hRaw.resumeTicket || this._serverResumeTicket || '',
+          clientId: this._clientId,
+          inGame: false,
+          interrupted: false
+        });
+        var hostVer = String(hRaw.appVersion || '').trim();
+        this._resetIdleExpireTimer();
+        if (typeof this._pendingJoinFinish === 'function') {
+          var jf = this._pendingJoinFinish;
+          this._pendingJoinFinish = null;
+          this._emit({
+            type: 'joined',
+            roomId: this._roomId,
+            peerId: this._peerId,
+            slotIdx: this._mySlotIdx,
+            assignedName: acceptedName,
+            members: safeClone(this._members),
+            appVersion: hostVer
+          });
+          this._emit({ type: 'lobby_update', members: safeClone(this._members), appVersion: hostVer });
+          jf({
+            ok: true,
+            roomId: this._roomId,
+            peerId: this._peerId,
+            slotIdx: this._mySlotIdx,
+            isHost: false,
+            members: safeClone(this._members),
+            appVersion: hostVer
+          });
+        } else {
+          this._emit({ type: 'lobby_update', members: safeClone(this._members), appVersion: hostVer });
+        }
+        return;
+      }
+      if (hRaw.type === 'join_rejected') {
+        if (this._joinRetryTimer) {
+          clearInterval(this._joinRetryTimer);
+          this._joinRetryTimer = null;
+        }
+        try {
+          if (typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
+            global.sessionStorage.removeItem('momo.room.' + this._roomId);
+          }
+        } catch (e4) {}
+        var rejMsg = String(hRaw.reason || 'ルームへの参加が拒否されました。');
+        var jfRej = this._pendingJoinFinish;
+        this._pendingJoinFinish = null;
+        this.disconnect();
+        this._emit({ type: 'error', code: 'join-rejected', message: rejMsg });
+        if (typeof jfRej === 'function') {
+          jfRej({ ok: false, code: 'join-rejected', error: rejMsg, fallbackEligible: false });
+        }
+        return;
+      }
+      if (hRaw.type === 'kicked') {
+        try {
+          if (typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
+            global.sessionStorage.removeItem('momo.room.' + this._roomId);
+          }
+        } catch (e5) {}
+        var kCb = this._onEvent;
+        this.disconnect();
+        if (typeof kCb === 'function') {
+          try { kCb({ type: 'kicked', message: 'ホストにより退出させられました。' }); } catch (e6) {}
+        }
+        return;
+      }
+      if (hRaw.type === 'lobby_update') {
+        this._members = Array.isArray(hRaw.members) ? safeClone(hRaw.members) : [];
+        for (var lm = 0; lm < this._members.length; lm++) {
+          if (this._members[lm] && this._members[lm].peerId === this._peerId && typeof this._members[lm].slotIdx === 'number') {
+            this._mySlotIdx = this._members[lm].slotIdx;
+            break;
+          }
+        }
+        this._emit({ type: 'lobby_update', members: safeClone(this._members), appVersion: String(hRaw.appVersion || '').trim() });
+        return;
+      }
+      if (hRaw.type === 'game_start') {
+        this._started = true;
+        if (Array.isArray(hRaw.members)) {
+          this._members = safeClone(hRaw.members);
+          for (var gm = 0; gm < this._members.length; gm++) {
+            if (this._members[gm] && this._members[gm].peerId === this._peerId && typeof this._members[gm].slotIdx === 'number') {
+              this._mySlotIdx = this._members[gm].slotIdx;
+              break;
+            }
+          }
+        }
+        if (hRaw.slotMap && typeof hRaw.slotMap[this._peerId] === 'number') {
+          this._mySlotIdx = hRaw.slotMap[this._peerId];
+        }
+        var curRj = getSavedRejoinInfo({ tabOnly: true }) || getSavedRejoinInfo();
+        if (curRj && curRj.roomPeerId === this._roomId) {
+          curRj.slotIdx = this._mySlotIdx;
+          curRj.inGame = true;
+          curRj.interrupted = false;
+          saveRejoinInfo(curRj);
+        }
+        this._emit({
+          type: 'game_start',
+          config: hRaw.config ? safeClone(hRaw.config) : null,
+          state: hRaw.state ? safeClone(hRaw.state) : null,
+          slotIdx: this._mySlotIdx,
+          slotMap: hRaw.slotMap ? safeClone(hRaw.slotMap) : null,
+          members: safeClone(this._members)
+        });
+        return;
+      }
+      if (hRaw.type === 'state_sync') {
+        this._emit({
+          type: 'state_sync',
+          state: safeClone(hRaw.state),
+          meta: hRaw.meta ? safeClone(hRaw.meta) : null
+        });
+        return;
+      }
+      if (hRaw.type === 'GAME_EVENT') {
+        this._emit({
+          type: 'game_event',
+          payload: safeClone(hRaw.payload)
+        });
+        return;
+      }
+      if (hRaw.type === 'room_expired') {
+        var expMsg = String(hRaw.message || '人間不在が15分続いたため、ルームを自動消去しました。');
+        var expCb = this._onEvent;
+        this._isExpiring = true;
+        this.disconnect();
+        this._isExpiring = false;
+        if (typeof expCb === 'function') {
+          try { expCb({ type: 'room_expired', message: expMsg }); } catch (e7) {}
+        }
+        return;
+      }
+      if (hRaw.type === 'host_disconnected') {
+        this._connected = false;
+        this._emit({
+          type: 'host_disconnected',
+          message: String(hRaw.message || 'ホストが退出しました。')
+        });
+      }
+    }
+  };
+
+  CustomServerAdapter.prototype._scheduleWsReconnect = function (nonce, attempt) {
+    var self = this;
+    if (nonce !== this._sessionNonce || this._closingIntentionally || !this._connected) return;
+    if (attempt > 4) {
+      _xhrJson('POST', this.httpBase + '/api/rooms', {
+        action: 'poll',
+        roomId: this._roomId,
+        role: this._isHost ? 'host' : 'guest',
+        peerId: this._peerId,
+        clientId: this._clientId,
+        resumeTicket: this._serverResumeTicket,
+        sinceSeq: this._lastSeq
+      }, 2500).then(function (pRes) {
+        if (nonce !== self._sessionNonce || self._closingIntentionally) return;
+        if (pRes && pRes.ok && pRes.data) {
+          self._reconnecting = false;
+          self._transport = 'http';
+          var pMsgs = Array.isArray(pRes.data.messages) ? pRes.data.messages : [];
+          for (var pi = 0; pi < pMsgs.length; pi++) {
+            self._handleServerEnvelope(nonce, pMsgs[pi]);
+          }
+          self._startHttpPolling(nonce);
+          return;
+        }
+        self._reconnecting = false;
+        self._connected = false;
+        if (!self._isHost) {
+          self._emit({ type: 'host_disconnected', message: 'クラウドサーバーとの接続が切れました。' });
+        } else {
+          self._emit({ type: 'error', code: 'socket-closed', message: 'クラウドサーバーとの接続が切断されました。' });
+        }
+      });
+      return;
+    }
+    this._reconnecting = true;
+    var delays = [300, 750, 1400, 2300];
+    var waitMs = delays[Math.min(attempt - 1, delays.length - 1)];
+    this._reconnectTimer = setTimeout(function () {
+      self._reconnectTimer = null;
+      if (nonce !== self._sessionNonce || self._closingIntentionally || !self._connected) return;
+      if (typeof global.WebSocket !== 'function') {
+        self._scheduleWsReconnect(nonce, 5);
+        return;
+      }
+      var ws;
+      try {
+        ws = new global.WebSocket(self.wsUrl);
+      } catch (e) {
+        self._scheduleWsReconnect(nonce, attempt + 1);
+        return;
+      }
+      var opened = false;
+      var cTimer = setTimeout(function () {
+        if (!opened) {
+          try { ws.close(); } catch (e2) {}
+        }
+      }, 2200);
+      ws.onopen = function () {
+        clearTimeout(cTimer);
+        if (nonce !== self._sessionNonce || self._closingIntentionally) {
+          try { ws.close(); } catch (e3) {}
+          return;
+        }
+        opened = true;
+        self._socket = ws;
+        self._transport = 'ws';
+        self._reconnecting = false;
+        self._startWsPing();
+        try {
+          ws.send(JSON.stringify({
+            type: 'RECONNECT_ROOM',
+            roomId: self._roomId,
+            role: self._isHost ? 'host' : 'guest',
+            peerId: self._peerId,
+            clientId: self._clientId,
+            resumeTicket: self._serverResumeTicket,
+            lastSeq: self._lastSeq
+          }));
+          if (self._pendingOutbound && self._pendingOutbound.length > 0) {
+            var q = self._pendingOutbound.splice(0, self._pendingOutbound.length);
+            for (var qi = 0; qi < q.length; qi++) {
+              ws.send(JSON.stringify(q[qi]));
+            }
+          }
+        } catch (e4) {}
+      };
+      ws.onmessage = function (ev) {
+        if (nonce !== self._sessionNonce) return;
+        var parsed = null;
+        try { parsed = JSON.parse(ev.data); } catch (e5) { parsed = null; }
+        if (parsed) self._handleServerEnvelope(nonce, parsed);
+      };
+      ws.onerror = function () {};
+      ws.onclose = function () {
+        clearTimeout(cTimer);
+        if (nonce !== self._sessionNonce || self._closingIntentionally) return;
+        if (!opened) {
+          self._scheduleWsReconnect(nonce, attempt + 1);
+        } else if (self._socket === ws) {
+          self._socket = null;
+          self._scheduleWsReconnect(nonce, 1);
+        }
+      };
+    }, waitMs);
+  };
+
+  CustomServerAdapter.prototype._tryHttpCreateRoom = function (nonce, cleanPass, roomPeerId, hostName, allowTakeover) {
+    var self = this;
+    return _xhrJson('GET', this.httpBase + '/api/health', null, 1600).then(function (hRes) {
+      if (nonce !== self._sessionNonce) return { ok: false, code: 'cancelled', error: 'cancelled', fallbackEligible: false };
+      if (!hRes || !hRes.ok || !hRes.data || !hRes.data.ok) {
+        return { ok: false, code: 'cloud-unreachable', error: 'クラウドサーバーへ接続できません。', fallbackEligible: true };
+      }
+      return _xhrJson('POST', self.httpBase + '/api/rooms', {
+        action: 'create',
+        roomId: roomPeerId,
+        passphrase: cleanPass,
+        hostName: hostName,
+        clientId: self._clientId,
+        peerId: self._peerId,
+        allowTakeover: allowTakeover,
+        appVersion: getLocalAppVersion()
+      }, 3000).then(function (cRes) {
+        if (nonce !== self._sessionNonce) return { ok: false, code: 'cancelled', error: 'cancelled', fallbackEligible: false };
+        if (!cRes || !cRes.ok || !cRes.data || cRes.data.ok === false) {
+          var errCode = (cRes && cRes.data && cRes.data.code) || 'http-create-failed';
+          var isTaken = (errCode === 'id-taken' || errCode === 'unavailable-id');
+          var errMsg = isTaken
+            ? 'この合言葉のルームは既に存在します。別の合言葉にするか「参加する」を選んでください。'
+            : ((cRes && cRes.data && cRes.data.message) || 'ルーム作成に失敗しました。');
+          return { ok: false, code: isTaken ? 'unavailable-id' : errCode, error: errMsg, fallbackEligible: !isTaken };
+        }
+        self._transport = 'http';
+        self._peerId = String(cRes.data.peerId || self._peerId);
+        self._serverResumeTicket = String(cRes.data.resumeTicket || '');
+        self._lastSeq = typeof cRes.data.lastSeq === 'number' ? cRes.data.lastSeq : 0;
+        self._connected = true;
+        self._resetIdleExpireTimer();
+        self._resetLobbyEmptyTimer();
+        saveRejoinInfo({
+          passphrase: cleanPass,
+          roomPeerId: roomPeerId,
+          playerName: hostName,
+          slotIdx: self._mySlotIdx,
+          isHost: true,
+          resumeTicket: self._serverResumeTicket,
+          clientId: self._clientId,
+          inGame: false,
+          interrupted: false
+        });
+        var members = self._rebuildHostMembers(hostName);
+        self._startHttpPolling(nonce);
+        self._emit({ type: 'room_created', roomId: roomPeerId, peerId: self._peerId, members: members });
+        self._emit({ type: 'lobby_update', members: members });
+        return {
+          ok: true,
+          roomId: roomPeerId,
+          peerId: self._peerId,
+          slotIdx: 0,
+          isHost: true,
+          members: members
+        };
+      });
+    });
+  };
+
+  CustomServerAdapter.prototype.createRoom = function (passphrase, playerName, onEvent, createOpts) {
+    var self = this;
+    this.disconnect();
     this._onEvent = typeof onEvent === 'function' ? onEvent : null;
-    this._roomId = computeRoomId(passphrase || 'custom');
+    this._closingIntentionally = false;
+
+    var cleanPass = String(passphrase || '').trim();
+    if (!cleanPass) {
+      var emptyMsg = '合言葉を入力してください。';
+      this._emit({ type: 'error', code: 'empty-passphrase', message: emptyMsg });
+      return Promise.resolve({ ok: false, code: 'empty-passphrase', error: emptyMsg, fallbackEligible: false });
+    }
+
+    var hostName = String(playerName || 'ホスト社長').trim() || 'ホスト社長';
+    this._passphrase = cleanPass;
+    this._roomHostName = hostName;
+    this._kickedClients = new Set();
+    var roomPeerId = computeRoomId(cleanPass);
+    var nonce = ++this._sessionNonce;
     this._isHost = true;
-    var msg = 'CustomServerAdapter は将来の外部サーバー（Firebase / Supabase / Cloudflare Workers）接続用テンプレートです。現在はPeerJS（合言葉ルーム）をご利用ください。';
-    this._emit({ type: 'error', code: 'custom-unconfigured', message: msg });
-    return Promise.resolve({ ok: false, code: 'custom-unconfigured', error: msg });
+    this._roomId = roomPeerId;
+    this._mySlotIdx = 0;
+    this._started = false;
+    this._clientId = getTabClientId();
+    this._peerId = 'host-' + this._clientId.slice(0, 12);
+    this._attachUnloadGuard();
+
+    var allowTakeover = !!(this._allowResumeTakeover || (createOpts && createOpts.allowTakeover));
+    var wsTimeoutMs = (this.options && typeof this.options.wsConnectTimeoutMs === 'number')
+      ? this.options.wsConnectTimeoutMs
+      : 1800;
+
+    if (typeof global.WebSocket !== 'function' || (this.options && this.options.forceHttp)) {
+      return this._tryHttpCreateRoom(nonce, cleanPass, roomPeerId, hostName, allowTakeover).then(function (res) {
+        if (!res.ok && !res.fallbackEligible) {
+          self._emit({ type: 'error', code: res.code, message: res.error });
+        }
+        return res;
+      });
+    }
+
+    return new Promise(function (resolve) {
+      var settled = false;
+      var wsHandshook = false;
+      var ws;
+      function finish(res) {
+        if (settled) return;
+        settled = true;
+        if (self._connectTimer) {
+          clearTimeout(self._connectTimer);
+          self._connectTimer = null;
+        }
+        resolve(res);
+      }
+      function fallbackToHttp() {
+        if (settled) return;
+        if (ws) {
+          try { ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null; ws.close(); } catch (e) {}
+          ws = null;
+        }
+        self._socket = null;
+        self._tryHttpCreateRoom(nonce, cleanPass, roomPeerId, hostName, allowTakeover).then(function (httpRes) {
+          if (!httpRes.ok && !httpRes.fallbackEligible) {
+            self._emit({ type: 'error', code: httpRes.code, message: httpRes.error });
+          }
+          finish(httpRes);
+        });
+      }
+
+      self._connectTimer = setTimeout(function () {
+        if (!wsHandshook) fallbackToHttp();
+      }, wsTimeoutMs);
+
+      try {
+        ws = new global.WebSocket(self.wsUrl);
+      } catch (err) {
+        fallbackToHttp();
+        return;
+      }
+      self._socket = ws;
+
+      ws.onopen = function () {
+        if (nonce !== self._sessionNonce || settled) return;
+        try {
+          ws.send(JSON.stringify({
+            type: 'CREATE_ROOM',
+            roomId: roomPeerId,
+            passphrase: cleanPass,
+            hostName: hostName,
+            clientId: self._clientId,
+            peerId: self._peerId,
+            allowTakeover: allowTakeover,
+            appVersion: getLocalAppVersion()
+          }));
+        } catch (e) {
+          fallbackToHttp();
+        }
+      };
+
+      ws.onmessage = function (ev) {
+        if (nonce !== self._sessionNonce) return;
+        var msg = null;
+        try { msg = JSON.parse(ev.data); } catch (e2) { msg = null; }
+        if (!msg || typeof msg !== 'object') return;
+        if (!wsHandshook) {
+          if (msg.type === 'ROOM_CREATED') {
+            wsHandshook = true;
+            self._transport = 'ws';
+            self._peerId = String(msg.peerId || self._peerId);
+            self._serverResumeTicket = String(msg.resumeTicket || '');
+            if (typeof msg.seq === 'number') self._lastSeq = msg.seq;
+            self._connected = true;
+            self._startWsPing();
+            self._resetIdleExpireTimer();
+            self._resetLobbyEmptyTimer();
+            saveRejoinInfo({
+              passphrase: cleanPass,
+              roomPeerId: roomPeerId,
+              playerName: hostName,
+              slotIdx: self._mySlotIdx,
+              isHost: true,
+              resumeTicket: self._serverResumeTicket,
+              clientId: self._clientId,
+              inGame: false,
+              interrupted: false
+            });
+            var members = self._rebuildHostMembers(hostName);
+            self._emit({ type: 'room_created', roomId: roomPeerId, peerId: self._peerId, members: members });
+            self._emit({ type: 'lobby_update', members: members });
+            finish({
+              ok: true,
+              roomId: roomPeerId,
+              peerId: self._peerId,
+              slotIdx: 0,
+              isHost: true,
+              members: members
+            });
+            return;
+          }
+          if (msg.type === 'ROOM_ERROR') {
+            wsHandshook = true;
+            var isTaken = (msg.code === 'id-taken' || msg.code === 'unavailable-id');
+            var errTxt = isTaken
+              ? 'この合言葉のルームは既に存在します。別の合言葉にするか「参加する」を選んでください。'
+              : String(msg.message || 'ルーム作成に失敗しました。');
+            self.disconnect();
+            self._emit({ type: 'error', code: isTaken ? 'unavailable-id' : (msg.code || 'room-error'), message: errTxt });
+            finish({ ok: false, code: isTaken ? 'unavailable-id' : (msg.code || 'room-error'), error: errTxt, fallbackEligible: false });
+            return;
+          }
+        }
+        self._handleServerEnvelope(nonce, msg);
+      };
+
+      ws.onerror = function () {
+        if (!wsHandshook) fallbackToHttp();
+      };
+
+      ws.onclose = function () {
+        if (nonce !== self._sessionNonce || self._closingIntentionally) return;
+        if (!wsHandshook) {
+          fallbackToHttp();
+        } else if (self._socket === ws) {
+          self._socket = null;
+          self._scheduleWsReconnect(nonce, 1);
+        }
+      };
+    });
   };
 
-  CustomServerAdapter.prototype.joinRoom = function (passphrase, playerName, onEvent) {
+  CustomServerAdapter.prototype._beginGuestHelloHandshake = function (nonce, guestName, roomPeerId, joinTicket, totalWaitMs) {
+    var self = this;
+    this._pendingJoinName = guestName;
+    var helloPayload = {
+      type: 'join_hello',
+      name: guestName,
+      roomId: roomPeerId,
+      clientId: this._clientId,
+      resumeTicket: joinTicket,
+      appVersion: getLocalAppVersion()
+    };
+    return new Promise(function (resolve) {
+      var settled = false;
+      var waitTimer = setTimeout(function () {
+        if (settled || nonce !== self._sessionNonce) return;
+        settled = true;
+        self._pendingJoinFinish = null;
+        var msg = 'ホストからの応答がタイムアウトしました。';
+        self.disconnect();
+        self._emit({ type: 'error', code: 'timeout', message: msg });
+        resolve({ ok: false, code: 'timeout', error: msg, fallbackEligible: false });
+      }, totalWaitMs || 8000);
+
+      self._pendingJoinFinish = function (res) {
+        if (settled) return;
+        settled = true;
+        clearTimeout(waitTimer);
+        if (self._joinRetryTimer) {
+          clearInterval(self._joinRetryTimer);
+          self._joinRetryTimer = null;
+        }
+        resolve(res);
+      };
+
+      self._sendToHost(helloPayload);
+      var retries = 0;
+      self._joinRetryTimer = setInterval(function () {
+        if (settled || nonce !== self._sessionNonce || retries++ >= 5) {
+          if (self._joinRetryTimer) {
+            clearInterval(self._joinRetryTimer);
+            self._joinRetryTimer = null;
+          }
+          return;
+        }
+        self._sendToHost(helloPayload);
+      }, 650);
+    });
+  };
+
+  CustomServerAdapter.prototype._tryHttpJoinRoom = function (nonce, cleanPass, roomPeerId, guestName, joinTicket) {
+    var self = this;
+    return _xhrJson('GET', this.httpBase + '/api/health', null, 1600).then(function (hRes) {
+      if (nonce !== self._sessionNonce) return { ok: false, code: 'cancelled', error: 'cancelled', fallbackEligible: false };
+      if (!hRes || !hRes.ok || !hRes.data || !hRes.data.ok) {
+        return { ok: false, code: 'cloud-unreachable', error: 'クラウドサーバーへ接続できません。', fallbackEligible: true };
+      }
+      return _xhrJson('POST', self.httpBase + '/api/rooms', {
+        action: 'join',
+        roomId: roomPeerId,
+        playerName: guestName,
+        clientId: self._clientId,
+        peerId: self._peerId,
+        resumeTicket: joinTicket,
+        appVersion: getLocalAppVersion()
+      }, 3000).then(function (jRes) {
+        if (nonce !== self._sessionNonce) return { ok: false, code: 'cancelled', error: 'cancelled', fallbackEligible: false };
+        if (!jRes || !jRes.ok || !jRes.data || jRes.data.ok === false) {
+          var code = (jRes && jRes.data && jRes.data.code) || 'room-not-found';
+          var notFound = (code === 'room-not-found' || code === 'peer-unavailable');
+          var isAuthErr = (code === 'kicked' || code === 'join-rejected');
+          var errMsg = notFound
+            ? '指定された合言葉のルームが見つかりません。ホストが部屋を開いているか確認してください。'
+            : ((jRes && jRes.data && jRes.data.message) || 'ルームへの接続に失敗しました。');
+          return { ok: false, code: notFound ? 'peer-unavailable' : code, error: errMsg, fallbackEligible: !(notFound || isAuthErr) };
+        }
+        self._transport = 'http';
+        self._peerId = String(jRes.data.peerId || self._peerId);
+        self._serverResumeTicket = String(jRes.data.resumeTicket || joinTicket || '');
+        self._lastSeq = typeof jRes.data.lastSeq === 'number' ? jRes.data.lastSeq : 0;
+        self._startHttpPolling(nonce);
+        return self._beginGuestHelloHandshake(nonce, guestName, roomPeerId, joinTicket, 8000);
+      });
+    });
+  };
+
+  CustomServerAdapter.prototype.joinRoom = function (passphrase, playerName, onEvent, joinOpts) {
+    var self = this;
+    this.disconnect();
     this._onEvent = typeof onEvent === 'function' ? onEvent : null;
-    this._roomId = computeRoomId(passphrase || 'custom');
+    this._closingIntentionally = false;
+    var opts = (joinOpts && typeof joinOpts === 'object') ? joinOpts : {};
+    var isExplicitRejoin = !!opts.isRejoin;
+
+    var cleanPass = String(passphrase || '').trim();
+    if (!cleanPass) {
+      var emptyMsg = '合言葉を入力してください。';
+      this._emit({ type: 'error', code: 'empty-passphrase', message: emptyMsg });
+      return Promise.resolve({ ok: false, code: 'empty-passphrase', error: emptyMsg, fallbackEligible: false });
+    }
+
+    var guestName = String(playerName || 'ゲスト社長').trim() || 'ゲスト社長';
+    var roomPeerId = computeRoomId(cleanPass);
+    var nonce = ++this._sessionNonce;
+    this._passphrase = cleanPass;
     this._isHost = false;
-    var msg = 'CustomServerAdapter は未接続です。options.endpoint や外部SDK実装を追加してご利用ください。';
-    this._emit({ type: 'error', code: 'custom-unconfigured', message: msg });
-    return Promise.resolve({ ok: false, code: 'custom-unconfigured', error: msg });
+    this._roomId = roomPeerId;
+    this._started = false;
+
+    var joinTicket = '';
+    var activeGuestClientId = '';
+    if (isExplicitRejoin) {
+      if (typeof opts.resumeTicket === 'string' && opts.resumeTicket) joinTicket = opts.resumeTicket;
+      if (typeof opts.clientId === 'string' && /^[a-f0-9]{32}$/.test(opts.clientId)) {
+        activeGuestClientId = opts.clientId;
+        try {
+          if (typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
+            global.sessionStorage.setItem(CLIENT_ID_STORAGE_KEY, activeGuestClientId);
+          }
+        } catch (e) {}
+      }
+      if (!joinTicket || !activeGuestClientId) {
+        var savedRj = getSavedRejoinInfo();
+        if (savedRj && savedRj.roomPeerId === roomPeerId) {
+          if (!joinTicket && savedRj.resumeTicket) joinTicket = savedRj.resumeTicket;
+          if (!activeGuestClientId && savedRj.clientId && /^[a-f0-9]{32}$/.test(savedRj.clientId)) {
+            activeGuestClientId = savedRj.clientId;
+            try {
+              if (typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
+                global.sessionStorage.setItem(CLIENT_ID_STORAGE_KEY, activeGuestClientId);
+              }
+            } catch (e2) {}
+          }
+        }
+      }
+    } else {
+      try {
+        if (typeof global.sessionStorage !== 'undefined' && global.sessionStorage) {
+          joinTicket = global.sessionStorage.getItem('momo.room.' + roomPeerId) || '';
+        }
+      } catch (e3) {}
+    }
+    if (!activeGuestClientId) {
+      activeGuestClientId = getTabClientId();
+    }
+    this._clientId = activeGuestClientId;
+    this._peerId = 'guest-' + activeGuestClientId.slice(0, 12);
+    this._attachUnloadGuard();
+
+    var wsTimeoutMs = (this.options && typeof this.options.wsConnectTimeoutMs === 'number')
+      ? this.options.wsConnectTimeoutMs
+      : 1800;
+
+    if (typeof global.WebSocket !== 'function' || (this.options && this.options.forceHttp)) {
+      return this._tryHttpJoinRoom(nonce, cleanPass, roomPeerId, guestName, joinTicket).then(function (res) {
+        if (!res.ok && !res.fallbackEligible) {
+          self._emit({ type: 'error', code: res.code, message: res.error });
+        }
+        return res;
+      });
+    }
+
+    return new Promise(function (resolve) {
+      var settled = false;
+      var wsRoomJoined = false;
+      var ws;
+      function finish(res) {
+        if (settled) return;
+        settled = true;
+        if (self._connectTimer) {
+          clearTimeout(self._connectTimer);
+          self._connectTimer = null;
+        }
+        resolve(res);
+      }
+      function fallbackToHttp() {
+        if (settled) return;
+        if (ws) {
+          try { ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null; ws.close(); } catch (e) {}
+          ws = null;
+        }
+        self._socket = null;
+        self._tryHttpJoinRoom(nonce, cleanPass, roomPeerId, guestName, joinTicket).then(function (httpRes) {
+          if (!httpRes.ok && !httpRes.fallbackEligible) {
+            self._emit({ type: 'error', code: httpRes.code, message: httpRes.error });
+          }
+          finish(httpRes);
+        });
+      }
+
+      self._connectTimer = setTimeout(function () {
+        if (!wsRoomJoined) fallbackToHttp();
+      }, wsTimeoutMs);
+
+      try {
+        ws = new global.WebSocket(self.wsUrl);
+      } catch (err) {
+        fallbackToHttp();
+        return;
+      }
+      self._socket = ws;
+
+      ws.onopen = function () {
+        if (nonce !== self._sessionNonce || settled) return;
+        try {
+          ws.send(JSON.stringify({
+            type: 'JOIN_ROOM',
+            roomId: roomPeerId,
+            playerName: guestName,
+            clientId: self._clientId,
+            peerId: self._peerId,
+            resumeTicket: joinTicket,
+            appVersion: getLocalAppVersion()
+          }));
+        } catch (e4) {
+          fallbackToHttp();
+        }
+      };
+
+      ws.onmessage = function (ev) {
+        if (nonce !== self._sessionNonce) return;
+        var msg = null;
+        try { msg = JSON.parse(ev.data); } catch (e5) { msg = null; }
+        if (!msg || typeof msg !== 'object') return;
+        if (!wsRoomJoined) {
+          if (msg.type === 'JOINED_ROOM') {
+            wsRoomJoined = true;
+            if (self._connectTimer) {
+              clearTimeout(self._connectTimer);
+              self._connectTimer = null;
+            }
+            self._transport = 'ws';
+            self._peerId = String(msg.peerId || self._peerId);
+            self._serverResumeTicket = String(msg.resumeTicket || joinTicket || '');
+            if (typeof msg.seq === 'number') self._lastSeq = msg.seq;
+            self._startWsPing();
+            self._beginGuestHelloHandshake(nonce, guestName, roomPeerId, joinTicket, 8000).then(finish);
+            return;
+          }
+          if (msg.type === 'ROOM_ERROR') {
+            wsRoomJoined = true;
+            var notFound = (msg.code === 'room-not-found' || msg.code === 'peer-unavailable');
+            var errMsg = notFound
+              ? '指定された合言葉のルームが見つかりません。ホストが部屋を開いているか確認してください。'
+              : String(msg.message || 'ルームへの接続に失敗しました。');
+            self.disconnect();
+            self._emit({ type: 'error', code: notFound ? 'peer-unavailable' : (msg.code || 'room-error'), message: errMsg });
+            finish({ ok: false, code: notFound ? 'peer-unavailable' : (msg.code || 'room-error'), error: errMsg, fallbackEligible: false });
+            return;
+          }
+        }
+        self._handleServerEnvelope(nonce, msg);
+      };
+
+      ws.onerror = function () {
+        if (!wsRoomJoined) fallbackToHttp();
+      };
+
+      ws.onclose = function () {
+        if (nonce !== self._sessionNonce || self._closingIntentionally) return;
+        if (!wsRoomJoined) {
+          fallbackToHttp();
+        } else if (self._socket === ws) {
+          self._socket = null;
+          if (self._connected) {
+            self._scheduleWsReconnect(nonce, 1);
+          } else if (typeof self._pendingJoinFinish === 'function') {
+            var jf = self._pendingJoinFinish;
+            self._pendingJoinFinish = null;
+            self.disconnect();
+            var cMsg = 'ホストとの接続が閉じられました。';
+            self._emit({ type: 'error', code: 'connection-closed', message: cMsg });
+            jf({ ok: false, code: 'connection-closed', error: cMsg, fallbackEligible: false });
+          }
+        }
+      };
+    });
   };
 
-  CustomServerAdapter.prototype.startGame = function () {
-    return false;
+  CustomServerAdapter.prototype._notifyBeforeExpire = function (msg) {
+    if (this._isHost && this._connected) {
+      this._broadcastToGuests({ type: 'room_expired', message: msg });
+    }
   };
 
-  CustomServerAdapter.prototype.sendAction = function () {
-    return false;
+  CustomServerAdapter.prototype.touchHumanActivity = function () {
+    if (!this._connected) return false;
+    this._resetIdleExpireTimer();
+    if (!this._isHost) {
+      this._sendToHost({ type: 'heartbeat', ts: Date.now() });
+    }
+    return true;
   };
 
-  CustomServerAdapter.prototype.broadcastState = function () {
-    return false;
+  CustomServerAdapter.prototype.kickGuest = function (slotIdx) {
+    if (!this._isHost || !this._connected || typeof slotIdx !== 'number' || slotIdx < 0 || slotIdx === this._mySlotIdx) return false;
+    var self = this;
+    var peerId = Object.keys(this._guestConns).find(function (id) {
+      return self._guestConns[id].slotIdx === slotIdx && self._guestConns[id].connected;
+    });
+    if (!peerId) return false;
+    var entry = this._guestConns[peerId];
+    this._kickedClients.add(entry.clientId);
+    entry.ticket = null;
+    entry.connected = false;
+    this._sendToGuest(peerId, { type: 'kicked' });
+    this._sendEnvelope({ type: 'KICK_GUEST', roomId: this._roomId, targetPeerId: peerId });
+    if (!this._started) delete this._guestConns[peerId];
+    var members = this._rebuildHostMembers(this._roomHostName);
+    this._broadcastToGuests({ type: 'lobby_update', members: members });
+    this._emit({
+      type: 'member_left',
+      kicked: true,
+      member: { slotIdx: slotIdx, peerId: peerId, name: entry.name, isHost: false, connected: false },
+      members: members
+    });
+    if (!this._started && !this._hasConnectedGuests()) {
+      this._resetLobbyEmptyTimer();
+    }
+    return true;
   };
 
-  CustomServerAdapter.prototype.broadcastEvent = function () {
-    return false;
+  CustomServerAdapter.prototype.resumeGuest = function (peerId, state) {
+    var entry = this._guestConns[peerId];
+    if (this._isHost && this._started && entry && entry.connected) {
+      var slotMap = {};
+      slotMap[peerId] = entry.slotIdx;
+      this._sendToGuest(peerId, {
+        type: 'game_start',
+        state: safeClone(state),
+        slotMap: slotMap,
+        members: safeClone(this._members)
+      });
+    }
+  };
+
+  CustomServerAdapter.prototype.startGame = function (payload) {
+    if (!this._connected || !this._isHost) return false;
+    this._started = true;
+    this._clearLobbyEmptyTimer();
+    this.touchHumanActivity();
+    var hostRj = getSavedRejoinInfo({ tabOnly: true });
+    if (hostRj && hostRj.roomPeerId === this._roomId) {
+      hostRj.slotIdx = this._mySlotIdx;
+      hostRj.inGame = true;
+      hostRj.interrupted = false;
+      saveRejoinInfo(hostRj);
+    }
+    var msg = {
+      type: 'game_start',
+      config: payload && payload.config ? safeClone(payload.config) : null,
+      state: payload && payload.state ? safeClone(payload.state) : safeClone(payload),
+      slotMap: payload && payload.slotMap ? safeClone(payload.slotMap) : null,
+      members: safeClone(this._members)
+    };
+    this._broadcastToGuests(msg);
+    this._emit({
+      type: 'game_start',
+      config: msg.config,
+      state: msg.state,
+      slotMap: msg.slotMap,
+      members: msg.members
+    });
+    return true;
+  };
+
+  CustomServerAdapter.prototype.sendAction = function (action) {
+    if (!this._connected) return false;
+    var cloned = safeClone(action);
+    if (!cloned || cloned.isCpu !== true) {
+      this.touchHumanActivity();
+    }
+    if (this._isHost) {
+      this._emit({
+        type: 'action',
+        action: cloned,
+        fromSlotIdx: typeof this._mySlotIdx === 'number' ? this._mySlotIdx : 0,
+        fromPeerId: this._peerId
+      });
+      return true;
+    }
+    return this._sendToHost({ type: 'action', action: cloned });
+  };
+
+  CustomServerAdapter.prototype.broadcastState = function (state, meta) {
+    if (!this._connected || !this._isHost) return false;
+    return this._broadcastToGuests({
+      type: 'state_sync',
+      state: state,
+      meta: meta || null
+    });
+  };
+
+  CustomServerAdapter.prototype.broadcastEvent = function (payload) {
+    if (!this._connected || !this._isHost) return false;
+    if (payload && (payload.type === 'CHAT' || payload.type === 'chat' || (payload.isHuman === true && payload.isCpu !== true))) {
+      this.touchHumanActivity();
+    }
+    return this._broadcastToGuests({
+      type: 'GAME_EVENT',
+      payload: payload
+    });
   };
 
   CustomServerAdapter.prototype.disconnect = function () {
+    this._closingIntentionally = true;
+    this._sessionNonce++;
+    this._reconnecting = false;
+    this._pendingJoinFinish = null;
+    this._clearIdleExpireTimer();
+    this._clearTimers();
+    this._detachUnloadGuard();
+
+    if (this._connected && !this._isExpiring && this._roomId && this._peerId) {
+      if (this._isHost) {
+        this._broadcastToGuests({ type: 'host_disconnected', message: 'ホストがルームを閉じました。' });
+      } else {
+        this._sendToHost({ type: 'leave_room', slotIdx: this._mySlotIdx, peerId: this._peerId });
+      }
+      if (this._transport === 'ws' && this._socket && this._socket.readyState === 1) {
+        try {
+          this._socket.send(JSON.stringify({ type: 'LEAVE_ROOM', roomId: this._roomId, peerId: this._peerId }));
+        } catch (e) {}
+      } else if (this._transport === 'http') {
+        _xhrJson('POST', this.httpBase + '/api/rooms', {
+          action: 'leave',
+          roomId: this._roomId,
+          role: this._isHost ? 'host' : 'guest',
+          peerId: this._peerId
+        }, 1500);
+      }
+    }
+
     if (this._socket) {
-      try { this._socket.close(); } catch (e) {}
+      try {
+        this._socket.onopen = this._socket.onmessage = this._socket.onerror = this._socket.onclose = null;
+        this._socket.close();
+      } catch (e2) {}
       this._socket = null;
+    }
+
+    this._transport = 'none';
+    this._guestConns = {};
+    this._pendingGuestMeta = {};
+    this._pendingOutbound = [];
+    this._allowResumeTakeover = false;
+    BaseNetworkAdapter.prototype.disconnect.call(this);
+  };
+
+  /**
+   * HybridAutoAdapter - クラウド WebSocket -> クラウド HTTP中継 -> PeerJS (P2P) 自動フォールバックアダプター
+   */
+  function HybridAutoAdapter(options) {
+    BaseNetworkAdapter.call(this, 'auto', options);
+    this._delegate = new CustomServerAdapter(options);
+    this._savedMaxPlayers = getMaxPlayers();
+    this._savedAllowTakeover = false;
+  }
+  HybridAutoAdapter.prototype = Object.create(BaseNetworkAdapter.prototype);
+  HybridAutoAdapter.prototype.constructor = HybridAutoAdapter;
+
+  HybridAutoAdapter.prototype.getTransportLabel = function () {
+    return (this._delegate && typeof this._delegate.getTransportLabel === 'function')
+      ? this._delegate.getTransportLabel()
+      : '高速クラウドWebSocket';
+  };
+
+  HybridAutoAdapter.prototype.getLobbyInfo = function () {
+    if (this._delegate && typeof this._delegate.getLobbyInfo === 'function') {
+      var info = this._delegate.getLobbyInfo();
+      info.transportLabel = this.getTransportLabel();
+      return info;
+    }
+    return BaseNetworkAdapter.prototype.getLobbyInfo.call(this);
+  };
+
+  HybridAutoAdapter.prototype.setMaxPlayers = function (maxCount) {
+    this._savedMaxPlayers = maxCount;
+    if (this._delegate && typeof this._delegate.setMaxPlayers === 'function') {
+      return this._delegate.setMaxPlayers(maxCount);
+    }
+    return maxCount;
+  };
+
+  HybridAutoAdapter.prototype.setAllowResumeTakeover = function (enabled) {
+    this._savedAllowTakeover = !!enabled;
+    if (this._delegate && typeof this._delegate.setAllowResumeTakeover === 'function') {
+      this._delegate.setAllowResumeTakeover(enabled);
+    }
+  };
+
+  HybridAutoAdapter.prototype.remapSlots = function (peerIdToSlotMap, hostSlotIdx, unmappedToMinusOne) {
+    if (this._delegate && typeof this._delegate.remapSlots === 'function') {
+      return this._delegate.remapSlots(peerIdToSlotMap, hostSlotIdx, unmappedToMinusOne);
+    }
+    return [];
+  };
+
+  HybridAutoAdapter.prototype._switchToPeerFallback = function () {
+    if (this._delegate) {
+      try { this._delegate.disconnect(); } catch (e) {}
+    }
+    var p2p = new PeerJSAdapter(this.options);
+    p2p.setMaxPlayers(this._savedMaxPlayers);
+    p2p.setAllowResumeTakeover(this._savedAllowTakeover);
+    this._delegate = p2p;
+    return p2p;
+  };
+
+  HybridAutoAdapter.prototype.createRoom = function (passphrase, playerName, onEvent, createOpts) {
+    var self = this;
+    var cloud = new CustomServerAdapter(this.options);
+    cloud.setMaxPlayers(this._savedMaxPlayers);
+    cloud.setAllowResumeTakeover(this._savedAllowTakeover);
+    this._delegate = cloud;
+    return cloud.createRoom(passphrase, playerName, onEvent, createOpts).then(function (res) {
+      if (res && res.ok) return res;
+      if (res && res.fallbackEligible && typeof global.Peer === 'function') {
+        var p2p = self._switchToPeerFallback();
+        return p2p.createRoom(passphrase, playerName, onEvent);
+      }
+      return res;
+    });
+  };
+
+  HybridAutoAdapter.prototype.joinRoom = function (passphrase, playerName, onEvent, joinOpts) {
+    var self = this;
+    var cloud = new CustomServerAdapter(this.options);
+    cloud.setMaxPlayers(this._savedMaxPlayers);
+    cloud.setAllowResumeTakeover(this._savedAllowTakeover);
+    this._delegate = cloud;
+    return cloud.joinRoom(passphrase, playerName, onEvent, joinOpts).then(function (res) {
+      if (res && res.ok) return res;
+      if (res && res.fallbackEligible && typeof global.Peer === 'function') {
+        var p2p = self._switchToPeerFallback();
+        return p2p.joinRoom(passphrase, playerName, onEvent, joinOpts);
+      }
+      return res;
+    });
+  };
+
+  HybridAutoAdapter.prototype.startGame = function (payload) {
+    return this._delegate ? this._delegate.startGame(payload) : false;
+  };
+
+  HybridAutoAdapter.prototype.resumeGuest = function (peerId, state) {
+    if (this._delegate && typeof this._delegate.resumeGuest === 'function') {
+      return this._delegate.resumeGuest(peerId, state);
+    }
+  };
+
+  HybridAutoAdapter.prototype.kickGuest = function (slotIdx) {
+    return (this._delegate && typeof this._delegate.kickGuest === 'function')
+      ? this._delegate.kickGuest(slotIdx)
+      : false;
+  };
+
+  HybridAutoAdapter.prototype.sendAction = function (action) {
+    return this._delegate ? this._delegate.sendAction(action) : false;
+  };
+
+  HybridAutoAdapter.prototype.broadcastState = function (state, meta) {
+    return this._delegate ? this._delegate.broadcastState(state, meta) : false;
+  };
+
+  HybridAutoAdapter.prototype.broadcastEvent = function (payload) {
+    return this._delegate ? this._delegate.broadcastEvent(payload) : false;
+  };
+
+  HybridAutoAdapter.prototype.touchHumanActivity = function () {
+    return this._delegate ? this._delegate.touchHumanActivity() : false;
+  };
+
+  HybridAutoAdapter.prototype.disconnect = function () {
+    if (this._delegate) {
+      try { this._delegate.disconnect(); } catch (e) {}
     }
     BaseNetworkAdapter.prototype.disconnect.call(this);
   };
 
   function getLocalAppVersion() {
     return (Momo.Updater && Momo.Updater.CURRENT_VERSION) ? String(Momo.Updater.CURRENT_VERSION) : '';
+  }
+
+  function isCloudBypassedForQa() {
+    return !!(global.__qaPeerBridgeInstalled && !global.__MOMO_FORCE_CLOUD__);
   }
 
   /**
@@ -2130,16 +3823,33 @@
       });
     }
 
+    function cloudDirRequest(method, bodyObj, timeoutMs) {
+      if (isCloudBypassedForQa()) {
+        return Promise.resolve({ ok: false, status: 0, data: null, error: 'qa-bypass' });
+      }
+      var ep = _resolveCloudEndpoints();
+      if (!ep || !ep.httpBase) {
+        return Promise.resolve({ ok: false, status: 0, data: null, error: 'no-endpoint' });
+      }
+      var tMs = Math.min((typeof timeoutMs === 'number' && timeoutMs > 0) ? timeoutMs : 3000, 3000);
+      return _xhrJson(method, ep.httpBase + '/api/rooms', bodyObj, tMs);
+    }
+
     function registerOrPromote(record) {
       if (!record) return Promise.resolve(false);
-      return sendBrokerRpc({ type: 'dir_register', room: record }, null, PEER_TIMEOUT_MS).then(function (res) {
-        if (res && res.ok) return true;
-        if (!_activeAnnouncement || _activeAnnouncement.roomId !== record.roomId) return false;
-        return tryBecomeBroker().then(function (promoted) {
-          if (promoted) return true;
+      return cloudDirRequest('POST', { action: 'announce', room: record }, 3000).then(function (cloudRes) {
+        if (cloudRes && cloudRes.ok && cloudRes.data && cloudRes.data.ok !== false) {
+          return true;
+        }
+        return sendBrokerRpc({ type: 'dir_register', room: record }, null, PEER_TIMEOUT_MS).then(function (res) {
+          if (res && res.ok) return true;
           if (!_activeAnnouncement || _activeAnnouncement.roomId !== record.roomId) return false;
-          return sendBrokerRpc({ type: 'dir_register', room: _activeAnnouncement }, null, PEER_TIMEOUT_MS).then(function (retryRes) {
-            return !!(retryRes && retryRes.ok);
+          return tryBecomeBroker().then(function (promoted) {
+            if (promoted) return true;
+            if (!_activeAnnouncement || _activeAnnouncement.roomId !== record.roomId) return false;
+            return sendBrokerRpc({ type: 'dir_register', room: _activeAnnouncement }, null, PEER_TIMEOUT_MS).then(function (retryRes) {
+              return !!(retryRes && retryRes.ok);
+            });
           });
         });
       });
@@ -2200,12 +3910,17 @@
       _activeAnnouncement = rec;
       upsertLocalRoom(rec);
       postChannel({ type: 'dir_register', room: rec });
-      if (_brokerOpen && _brokerPeer && !_brokerPeer.destroyed) {
-        _brokerRooms[rec.roomId] = safeClone(rec);
-        return Promise.resolve(safeClone(rec));
-      }
-      return registerOrPromote(rec).then(function () {
-        return safeClone(_activeAnnouncement);
+      return cloudDirRequest('POST', { action: 'update', roomId: rec.roomId, room: rec, patch: patch || {} }, 3000).then(function (cloudRes) {
+        if (cloudRes && cloudRes.ok && cloudRes.data && cloudRes.data.ok !== false) {
+          return safeClone(_activeAnnouncement);
+        }
+        if (_brokerOpen && _brokerPeer && !_brokerPeer.destroyed) {
+          _brokerRooms[rec.roomId] = safeClone(rec);
+          return safeClone(rec);
+        }
+        return registerOrPromote(rec).then(function () {
+          return safeClone(_activeAnnouncement);
+        });
       });
     }
 
@@ -2221,6 +3936,7 @@
       if (targetId) {
         removeLocalRoom(targetId);
         postChannel({ type: 'dir_unregister', roomId: targetId });
+        cloudDirRequest('POST', { action: 'remove', roomId: targetId }, 2000);
       }
       if (_brokerOpen) {
         if (targetId) delete _brokerRooms[targetId];
@@ -2233,9 +3949,17 @@
     function fetchRecentRooms(timeoutMs) {
       ensureChannel();
       var localRooms = readLocalRooms();
-      return sendBrokerRpc({ type: 'dir_list' }, 'dir_rooms', timeoutMs || PEER_TIMEOUT_MS).then(function (res) {
-        var remoteRooms = (res && res.ok && Array.isArray(res.rooms)) ? res.rooms : [];
-        return pruneRoomList(remoteRooms.concat(localRooms));
+      var cloudTimeout = Math.min((typeof timeoutMs === 'number' && timeoutMs > 0) ? timeoutMs : 3000, 3000);
+      return cloudDirRequest('GET', null, cloudTimeout).then(function (cloudRes) {
+        if (cloudRes && cloudRes.ok && cloudRes.data && Array.isArray(cloudRes.data.rooms)) {
+          return pruneRoomList(cloudRes.data.rooms.concat(localRooms));
+        }
+        return sendBrokerRpc({ type: 'dir_list' }, 'dir_rooms', timeoutMs || PEER_TIMEOUT_MS).then(function (res) {
+          var remoteRooms = (res && res.ok && Array.isArray(res.rooms)) ? res.rooms : [];
+          return pruneRoomList(remoteRooms.concat(localRooms));
+        }, function () {
+          return localRooms;
+        });
       }, function () {
         return localRooms;
       });
@@ -2466,10 +4190,14 @@
   }
 
   Momo.Network = {
+    DEFAULT_CLOUD_HTTP_BASE: DEFAULT_CLOUD_HTTP_BASE,
+    DEFAULT_CLOUD_WS_URL: DEFAULT_CLOUD_WS_URL,
+    _resolveCloudEndpoints: _resolveCloudEndpoints,
     BaseNetworkAdapter: BaseNetworkAdapter,
     LocalAdapter: LocalAdapter,
     PeerJSAdapter: PeerJSAdapter,
     CustomServerAdapter: CustomServerAdapter,
+    HybridAutoAdapter: HybridAutoAdapter,
     RoomDirectory: RoomDirectory,
     computeRoomId: computeRoomId,
     saveRejoinInfo: saveRejoinInfo,
@@ -2484,11 +4212,17 @@
     clearOnlineSaveSlot: clearOnlineSaveSlot,
     createAdapter: function (mode, options) {
       var m = String(mode || 'local').toLowerCase();
+      if (m === 'auto') {
+        if (isCloudBypassedForQa() && !(options && options.forceCloud)) {
+          return new PeerJSAdapter(options);
+        }
+        return new HybridAutoAdapter(options);
+      }
+      if (m === 'cloud' || m === 'custom' || m === 'server') {
+        return new CustomServerAdapter(options);
+      }
       if (m === 'peerjs' || m === 'p2p') {
         return new PeerJSAdapter(options);
-      }
-      if (m === 'custom' || m === 'server') {
-        return new CustomServerAdapter(options);
       }
       return new LocalAdapter(options);
     }

@@ -1,0 +1,11 @@
+/*
+  Access-Control-Allow-Origin: *
+  Access-Control-Allow-Methods: GET, OPTIONS
+/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+/play.html
+  Cache-Control: no-cache, no-store, must-revalidate
+/js/version-manifest.js
+  Cache-Control: no-cache, no-store, must-revalidate
+/js/updater.js
+  Cache-Control: no-cache, no-store, must-revalidate

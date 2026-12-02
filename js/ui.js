@@ -1124,6 +1124,7 @@
     this._onlineState.continueSaveMeta = null;
     this._onlineState.continueCanStart = false;
     this._onlineState.myClaimedSlotIdx = -1;
+    this._onlineState.transportLabel = '';
     this._onlineState.saveSlotIdx = clampSaveSlotIdx(this._onlineState.saveSlotIdx);
     if (typeof this._onlineState.isPublic !== 'boolean') this._onlineState.isPublic = true;
     if (!Array.isArray(this._onlineState.recentRooms)) this._onlineState.recentRooms = [];
@@ -1264,6 +1265,7 @@
     if (patch.continueCanStart !== undefined) this._onlineState.continueCanStart = !!patch.continueCanStart;
     if (patch.myClaimedSlotIdx !== undefined) this._onlineState.myClaimedSlotIdx = (typeof patch.myClaimedSlotIdx === 'number' ? patch.myClaimedSlotIdx : -1);
     if (patch.myPeerId !== undefined) this._onlineState.myPeerId = String(patch.myPeerId || '');
+    if (patch.transportLabel !== undefined) this._onlineState.transportLabel = String(patch.transportLabel || '');
     if (this._onlineState.connected) {
       this._recentFetchSeq = (this._recentFetchSeq || 0) + 1;
       this._stopRecentRoomsPolling();
@@ -1746,10 +1748,24 @@
       }
     }
 
+    var activeTransport = String(st.transportLabel || '');
+    var isP2pMode = activeTransport.indexOf('P2P') >= 0;
+    var transportBadgeText = st.connected
+      ? (isP2pMode
+          ? 'P2P接続モード（PeerJS）'
+          : ('高速クラウドサーバー接続（Chromebook対応）' + (activeTransport ? ' [' + activeTransport + ']' : '')))
+      : '高速クラウドサーバー接続（Chromebook対応 / 自動P2P切替）';
+    var transportBadgeStyle = isP2pMode
+      ? 'background:#fef3c7;color:#92400e;border:1px solid #f59e0b;'
+      : 'background:#e0f2fe;color:#0369a1;border:1px solid #38bdf8;';
+
     body.innerHTML =
       '<div class="online-info-note">' +
-        '<strong>合言葉ルーム対戦:</strong> ' +
-        '同じ「合言葉」を入力するか、公開ルームの「参加する」だけで離れた友達と最大' + maxP + '人まで対戦できます（空き枠はCPUが担当します）。' +
+        '<div><strong>合言葉ルーム対戦:</strong> ' +
+        '同じ「合言葉」を入力するか、公開ルームの「参加する」だけで離れた友達と最大' + maxP + '人まで対戦できます（空き枠はCPUが担当します）。</div>' +
+        '<div id="online-transport-badge" class="online-transport-badge" style="display:inline-block;margin-top:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;' + transportBadgeStyle + '">' +
+          escapeHtml(transportBadgeText) +
+        '</div>' +
       '</div>' +
       rejoinModalHtml +
       '<div class="online-form-grid">' +
