@@ -5,3 +5,5 @@ assets/models/pack_models.py
 *.bak
 Thumbs.db
 .DS_Store
+
+.wrangler/

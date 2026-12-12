@@ -638,6 +638,13 @@
     $('btn-mode-online').onclick = function () {
       if (self._titleHandlers.onSelectOnline) self._titleHandlers.onSelectOnline();
     };
+    var serverSelect = $('title-online-server');
+    if (serverSelect && Momo.Network) {
+      serverSelect.value = Momo.Network.getServerChoice();
+      serverSelect.onchange = function () {
+        Momo.Network.setServerChoice(serverSelect.value);
+      };
+    }
     var onlineContBtn = $('btn-online-continue');
     if (onlineContBtn) {
       onlineContBtn.onclick = function () {
@@ -3749,7 +3756,7 @@
         self.closeModal(val);
       });
       self._applySpectatorBanner(box, mOpts);
-      var heading = box.querySelector('h2, h3, .modal-title, .modal-header-title');
+      var heading = box.querySelector('h2, h3, #modal-box-title, .modal-title, .modal-header-title');
       if (heading) {
         if (!heading.id) heading.id = 'modal-box-title';
         layer.setAttribute('aria-labelledby', heading.id);
@@ -3757,7 +3764,7 @@
           heading.insertAdjacentHTML('afterbegin', '<span class="mh-icon" aria-hidden="true">' + getIconSVG('peach', '#ff6296', 22) + '</span>');
         }
       }
-      if (!isSpectator) {
+      if (!isSpectator && !layer.contains(document.activeElement)) {
         self._focusFirstIn(layer);
       }
     });
@@ -5160,6 +5167,7 @@
           root.dataset.cut = cut.id;
           if (cut.party) root.classList.add('cine-celebrating');
           root.style.setProperty('--beat', Math.round(span) + 'ms');
+          if (kind === 'finale' && cut.id.indexOf('race-') !== 0) root.classList.add('cine-race-finished');
           shot.innerHTML = '<header><span class="cine-overline">' + escapeHtml(cut.label) +
             '</span><h2>' + escapeHtml(cut.title) + '</h2></header>' + (cut.body || '');
           dialog.textContent = cut.line || '';
@@ -5181,14 +5189,22 @@
         }
         return;
       }
+      if (kind === 'finale' && elapsed >= openAt + 1800 && !control.ready) {
+        control.ready = true;
+        button.textContent = '演出をスキップ';
+        button.classList.remove('hidden');
+      }
       scheduleNext();
     }
-    var control = { kind: kind, ready: false, close: close, skip: function () {} };
+    var control = { kind: kind, ready: false, close: close, skip: function () {
+      if (kind === 'finale' && control.ready) finish(true);
+    } };
     ui._ceremony = control;
     if (button) {
       button.onclick = function (event) {
         event.stopPropagation();
-        if (control.ready) ui.triggerCutinAdvance();
+        if (kind === 'finale') control.skip();
+        else if (control.ready) ui.triggerCutinAdvance();
       };
     }
     scheduleNext();
@@ -5274,31 +5290,45 @@
           '</div></div>';
       }).join('') + '</div>';
     }
-    var cuts = [{ at: 0, id: 'opening', label: years + '年間の大激闘 終了！', title: '最終順位発表',
-      line: '社長のみなさん、お待たせしました。いよいよ最終順位の発表です！' }];
-    for (var i = ranks.length - 1; i >= 1; i--) {
-      var row = ranks[i];
-      cuts.push({ at: 0.18 + (ranks.length - 1 - i) * 0.44 / Math.max(1, ranks.length - 1), id: 'place-' + (i + 1),
-        label: years + '年間の最終成績', title: '第' + (i + 1) + '位　' + row.name + '社長',
-        body: podium(i), line: '物件 ' + (row.propertyCount || 0) + '件、最終総資産は ' + formatMoney(row.totalAssets) + ' です！' });
-    }
-    cuts.push({ at: 0.60, id: 'anticipation', label: '最終順位発表', title: '優勝は…',
-      body: podium(1), line: 'いよいよ、総資産第1位の発表です！' });
     var winner = ranks[0];
-    cuts.push({ at: 0.69, id: 'champion', party: true, label: '優勝', title: winner.name + '社長',
+    var racers = ranks.slice().sort(function (a, b) { return a.idx - b.idx; });
+    var lanes = '<div class="cine-race-lanes">' +
+      racers.map(function (row) {
+        return '<div class="cine-race-lane' + (row.idx === winner.idx ? ' is-winner' : '') +
+          '" style="--company:' + sceneColor(row.idx) + '">' +
+          '<span>' + escapeHtml(row.name) + '社長</span><i aria-hidden="true"></i></div>';
+      }).join('') + '</div>';
+    var cuts = [
+      { at: 0, id: 'race-start', label: years + '年間の大激闘 終了！', title: '街のターミナルを出発',
+        line: 'すべての社長がそれぞれの線路を走ります。終着駅にたどり着くのは誰だ！？' },
+      { at: .085, id: 'race-suburb', label: '住宅街', title: '街並みを抜けて',
+        line: '屋根が続く住宅街を抜け、各社の列車が山あいに入ります。' },
+      { at: .17, id: 'race-kaiju', label: '峠の入口', title: '巨大な影が線路に！',
+        line: '山の怪獣が姿を現した！ 各社の列車が一斉にブレーキをかけます。' },
+      { at: .29, id: 'race-storm', label: '湖畔区間', title: '雷雲を突破せよ！',
+        line: '湖から強い風が吹きつけ、信号が赤に。列車は湖畔で風が弱まるのを待ちます。' },
+      { at: .46, id: 'race-gate', label: '山越え', title: '最後の分岐',
+        line: '線路を塞ぐ岩の番人。ひとつの進路だけが、いま開きます！' },
+      { at: .62, id: 'race-arrival', label: '終着駅', title: '一番列車が到着！',
+        line: '光の先で汽笛が鳴りました。優勝した社長は……！' }
+    ];
+    cuts.push({ at: .71, id: 'champion', party: true, label: '優勝', title: winner.name + '社長',
       body: '<div class="cine-champion-sum">' + getIconSVG('trophy', '#ffcc45', 32) +
         ' 最終総資産 ' + sceneMoney(winner.totalAssets) + '</div>' + podium(0),
       line: winner.name + '社長、優勝おめでとうございます！' });
-    var featured = (awards || []).filter(function (a) { return parseFloat(String(a.value).replace(/,/g,'')) > 0; }).slice(0,3);
+    var featured = (awards || []).filter(function (a) { return parseFloat(String(a.value).replace(/,/g,'')) > 0; }).slice(0, 3);
     if (featured.length) {
-      cuts.forEach(function(c){c.at *= .79;});
-      cuts.push({ at:.79, id:'highlights', label:'桃鉄事件簿', title:'旅のハイライト', party:true,
-        body:'<div class="cine-ranks">'+featured.map(function(a){return '<div class="cine-award-line"><b>'+escapeHtml(a.title)+'</b> '+escapeHtml(a.winner)+'社長　'+escapeHtml(a.value)+'</div>';}).join('')+'</div>',
-        line:featured[0].winner+'社長が「'+featured[0].title+'」に選ばれました！' });
+      cuts.push({ at: .88, id: 'highlights', label: '旅のハイライト', title: '活躍した社長たち',
+        body: '<div class="cine-ranks">' + featured.map(function (a) {
+          return '<div class="cine-award-line"><b>' + escapeHtml(a.title) + '</b> ' +
+            escapeHtml(a.winner) + '社長　' + escapeHtml(a.value) + '</div>';
+        }).join('') + '</div>',
+        line: featured[0].winner + '社長が「' + featured[0].title + '」に選ばれました！' });
     }
-    playCeremony(ui, 'finale', screen, '', cuts, 5400 + ranks.length * 600 + (featured.length ? 2200 : 0), onReveal, {
-      actorIdx: (ranks[0] ? ranks[0].idx : 0),
+    playCeremony(ui, 'finale', screen, lanes, cuts, prefersReducedMotion() ? 18000 : 30200, onReveal, {
+      actorIdx: winner.idx,
       ranks: ranks,
+      racers: racers,
       years: years
     });
   }
@@ -6924,78 +6954,87 @@
     this.setChatOpen(false);
     var root = document.createElement('section');
     root.className = 'transform-theatre';
-    root.setAttribute('role','status');
-    root.setAttribute('aria-label','貧乏神の変身');
+    root.dataset.phase = 'blackout';
+    root.setAttribute('aria-label', '貧乏神の変身');
+
+    var portrait = document.createElement('div');
+    portrait.className = 'transform-portrait';
+    portrait.setAttribute('aria-hidden', 'true');
     var result = document.createElement('div');
     result.className = 'transform-result';
+    result.setAttribute('role', 'status');
     var button = document.createElement('button');
     button.type = 'button';
     button.className = 'transform-skip hidden';
     button.textContent = 'つぎへ [Space]';
-    root.append(result, button);
+    root.append(portrait, result, button);
     app.appendChild(root);
+
     var reduced = prefersReducedMotion();
     var finalFormId = ev.charId || ('bomby_' + (ev.form || 'normal'));
-    var cutIns = ['bomby_normal', 'bomby_mini', 'bomby_king', finalFormId];
-    var feintLabels = ['貧乏神が…！？', 'ミニボンビー…！？', 'キングボンビー…！？'];
-    var current = -1;
-    var reducedDurations = [140, 520, 520, 560, 1200];
-    var normalDurations = [220, 820, 780, 860, 1650];
-    var durations = reduced ? reducedDurations : normalDurations;
-    var timer;
+    var returning = finalFormId === 'bomby_normal';
+    var forms = Momo.ContentData.BOMBIES;
+    var shadows = returning ? ['bomby_' + (ev.fromForm || 'mini')]
+      : ['bomby_normal', 'bomby_mini', 'bomby_king'].filter(function (id) { return id !== finalFormId; });
+    var timers = [];
+    var ready = false;
+    var closed = false;
     return new Promise(function (resolve) {
       function close() {
-        clearTimeout(timer);
+        if (closed) return;
+        closed = true;
+        timers.forEach(clearTimeout);
         if (Momo.EventStage) Momo.EventStage.dismiss(root);
         root.remove();
         self._transformation = null;
         self._notifyOverlayHidden();
         resolve(true);
       }
-      function advance() {
-        current++;
-        if (current === cutIns.length) { close(); return; }
-        var stepId = cutIns[current];
-        var isFinal = (current === 3);
-        var duration = durations[current + 1];
+      function skip() {
+        if (ready) close();
+      }
+      function reveal() {
+        root.dataset.phase = 'reveal';
+        var duration = reduced ? 1280 : 2200;
+        portrait.innerHTML = getCharSVGRaw(finalFormId, 320);
         if (Momo.EventStage) {
-          var stageType = isFinal
-            ? (stepId === 'bomby_king' ? 'king-reveal' : (stepId === 'bomby_destroy' ? 'destroy-reveal' : 'bomby_transform'))
-            : 'bomby';
-          Momo.EventStage.show(root, stageType, self._enrichStageData({
-            charId: stepId,
-            bombyType: stepId.replace(/^bomby_/, ''),
-            role: isFinal ? 'bomby_transform' : 'bomby_feint',
-            targetIdx: ev.targetIdx,
-            duration: duration
+          Momo.EventStage.show(root, 'bomby_transform', self._enrichStageData({
+            charId: finalFormId, bombyType: finalFormId.replace(/^bomby_/, ''),
+            role: 'bomby_transform', transformReveal: true,
+            targetIdx: ev.targetIdx, duration: duration / 1000
           }), 6);
         }
-        result.replaceChildren();
-        if (isFinal) {
-          root.classList.add('transform-revealed');
-          var title = document.createElement('strong');
-          title.textContent = ev.name || '貧乏神';
-          result.appendChild(title);
-          if (ev.quote) {
-            var quote = document.createElement('p'); quote.textContent = ev.quote; result.appendChild(quote);
-          }
-          button.textContent = 'つぎへ [Space]';
-          button.classList.remove('hidden');
-        } else {
-          var hint = document.createElement('strong');
-          hint.className = 'transform-feint-label';
-          hint.textContent = feintLabels[current] || 'へんしん…！？';
-          result.appendChild(hint);
+        var title = document.createElement('strong');
+        title.textContent = ev.name || '貧乏神';
+        result.appendChild(title);
+        if (ev.quote) {
+          var quote = document.createElement('p');
+          quote.textContent = ev.quote;
+          result.appendChild(quote);
         }
-        timer = setTimeout(advance, duration);
+        timers.push(setTimeout(function () {
+          ready = true;
+          button.classList.remove('hidden');
+        }, reduced ? 220 : 700));
+        timers.push(setTimeout(close, duration));
       }
-      function handleNext() {
-        if (current < 3) return;
-        close();
+      function glimpse(index) {
+        if (index === shadows.length) { reveal(); return; }
+        var id = shadows[index];
+        root.dataset.phase = 'glimpse';
+        var face = document.createElement('div');
+        face.innerHTML = getCharSVGRaw(id, 320);
+        portrait.replaceChildren(face);
+        var form = forms[id.replace(/^bomby_/, '')];
+        result.textContent = form ? form.name : '';
+        timers.push(setTimeout(function () {
+          result.textContent = '';
+          glimpse(index + 1);
+        }, reduced ? 340 : 630));
       }
-      button.onclick = handleNext;
-      self._transformation = { close: close, skip: handleNext };
-      timer = setTimeout(advance, durations[0]);
+      button.onclick = skip;
+      self._transformation = { close: close, skip: skip };
+      timers.push(setTimeout(function () { glimpse(0); }, reduced ? 140 : 280));
     });
   };
 
@@ -7215,11 +7254,12 @@
     this.setTurnColor(player.idx);
     var propResult = { done: true, heroEvents: [] };
     var bulkSelectedIds = [];
+    var spectator = !!(mirrorOpts && mirrorOpts.spectatorMode);
 
     return this._openModalPromise(function (box, finish) {
       var mLayer = $('modal-layer');
       if (mLayer) mLayer.classList.add('has-prop-3tier');
-      box.classList.add('is-prop-3tier', 'is-prop-compact-grid');
+      box.classList.add('is-prop-3tier', 'is-prop-list');
       var statusNote = '';
       var selectedPid = null;
       var cardRefs = {};
@@ -7229,13 +7269,14 @@
       function buildPromptText(pr, infoPrice, canBuyProp, canStealProp, isMineProp, isUnownedProp) {
         if (!pr) return '';
         if (canStealProp) {
-          return '「' + pr.name + '」を ' + infoPrice + ' で 100倍乗っ取り！ [Space / Enter / クリック]';
+          return '「' + pr.name + '」を ' + infoPrice + ' で100倍乗っ取れます。';
         }
         if (isMineProp) {
           return '「' + pr.name + '」は すでに 所有しています！';
         }
-        if (isUnownedProp && canBuyProp) {
-          return '「' + pr.name + '」を ' + infoPrice + ' で 購入！ [Space / Enter / クリック]';
+        if (!isUnownedProp) return '「' + pr.name + '」は 他の社長が所有しています。';
+        if (canBuyProp) {
+          return '「' + pr.name + '」を ' + infoPrice + ' で購入できます。';
         }
         return '「' + pr.name + '」は 持ち金が 足りません…';
       }
@@ -7247,7 +7288,6 @@
         return pr && (Number(pr.price) || 0) > 0;
       });
       var stName = (initInfo && initInfo.name) || nodeId;
-      var colCount = initProps.length <= 4 ? 2 : (initProps.length <= 6 ? 2 : 3);
 
       var cardsHtml = '';
       for (var i = 0; i < initProps.length; i++) {
@@ -7279,7 +7319,7 @@
           '<span class="prop-top-money" id="prop-top-money"></span>' +
         '</div>' +
         '<div id="prop-mono-slot"></div>' +
-        '<div class="prop-table-panel prop-cards-grid" data-cols="' + colCount + '" style="grid-template-columns:repeat(' + colCount + ',minmax(0,1fr));">' +
+        '<div class="prop-table-panel prop-buy-list" aria-label="駅の物件" tabindex="-1">' +
           (cardsHtml || '<div style="padding:12px;">購入可能な物件がありません。</div>') +
         '</div>' +
         '<div id="prop-bulk-slot"></div>' +
@@ -7309,6 +7349,7 @@
       var badge100xEl = $('prop-top-100x-badge');
       var monoSlotEl = $('prop-mono-slot');
       var bulkSlotEl = $('prop-bulk-slot');
+      var list = box.querySelector('.prop-buy-list');
       var msgEl = $('prop-msg-text');
 
       function setSelection(pid, focusBtn) {
@@ -7323,14 +7364,16 @@
         if (msgEl && promptByPid[pid]) {
           msgEl.textContent = statusNote || promptByPid[pid];
         }
-        if (focusBtn && cardRefs[pid].btn && !cardRefs[pid].btn.disabled) {
-          try { cardRefs[pid].btn.focus({ preventScroll: true }); } catch (e) {}
+        if (focusBtn && !spectator) {
+          var row = cardRefs[pid];
+          row.wrap.scrollIntoView({ block: 'nearest' });
+          (row.btn.disabled ? list : row.btn).focus({ preventScroll: true });
         }
       }
 
       function executeBuy(pid) {
         var ref = cardRefs[pid];
-        if (!ref || !ref.btn || ref.btn.disabled) return;
+        if (spectator || !ref || !ref.btn || ref.btn.disabled) return;
         var mode = ref.btn.getAttribute('data-mode');
         var res = mode === 'takeover100x'
           ? engine.takeoverProperty100x(player.idx, nodeId, pid)
@@ -7348,11 +7391,11 @@
             }
           }
           if (res.heroEntranceEvent) propResult.heroEvents.push(res.heroEntranceEvent);
-          self.showToast(statusNote);
           self.updateHUD(engine.getState(), engine);
           updateInPlace(true);
         } else if (res && res.reason) {
-          self.showToast(res.reason);
+          statusNote = res.reason;
+          setSelection(pid, false);
         }
       }
 
@@ -7404,11 +7447,12 @@
           promptByPid[pr.id] = buildPromptText(pr, priceDisplay, canBuy, canSteal100, isMine, isUnowned);
 
           if (ref.chk) {
-            ref.chk.style.display = canBuy ? '' : 'none';
+            ref.chk.style.visibility = canBuy && !spectator ? '' : 'hidden';
+            ref.chk.disabled = spectator || !canBuy;
             ref.chk.checked = isBulkSel;
           }
           if (ref.btn) {
-            ref.btn.disabled = !actionable;
+            ref.btn.disabled = spectator || !actionable;
             ref.btn.setAttribute('data-mode', canSteal100 ? 'takeover100x' : 'buy');
             ref.btn.classList.toggle('is-unaffordable', !actionable && !isMine);
             ref.btn.classList.toggle('is-owned-mine', isMine);
@@ -7439,7 +7483,7 @@
           }
         }
 
-        if (bulkSlotEl) {
+        if (bulkSlotEl && !spectator) {
           var bulkQuote = typeof engine.getBulkBuyQuote === 'function' ? engine.getBulkBuyQuote(curPlayer.idx, nodeId) : null;
           if (unownedIds.length > 0 && bulkQuote && bulkQuote.items.length > 0) {
             bulkSlotEl.innerHTML =
@@ -7471,15 +7515,19 @@
             }
             var btnBulkExec = $('btn-bulk-exec');
             if (btnBulkExec) {
-              btnBulkExec.onclick = function () {
-                var bRes = engine.buyPropertiesBulk(player.idx, nodeId, bulkSelectedIds.slice());
+              btnBulkExec.onclick = async function () {
+                if (btnBulkExec.disabled) return;
+                btnBulkExec.disabled = true;
+                var bRes = await engine.buyPropertiesBulk(player.idx, nodeId, bulkSelectedIds.slice());
+                if (!btnBulkExec.isConnected || !self.isModalOpen()) return;
+                btnBulkExec.disabled = false;
                 if (bRes && bRes.ok) {
                   bulkSelectedIds = [];
                   statusNote = bRes.bought.length + '件をまとめて購入！';
                   if (bRes.boughtMomotaroLand) {
                     self.triggerImpactFX({ theme: 'gold', flash: 'gold', telop: '桃太郎ランド買収！！', sub: '全所持物件の収益率が永続 +5% アップ！！', speedlines: true, particles: 'confetti', shake: 'heavy', topBanner: true, duration: 2200 });
                   } else if (bRes.achievedMonopoly) {
-                    self.triggerImpactFX({ theme: 'gold', flash: 'gold', telop: stName + ' 独占達成！！', sub: bRes.monoBonusCard ? ('特別ボーナス「' + bRes.monoBonusCard.name + '」GET!') : 'プラス物件収益が2倍に！', speedlines: true, particles: 'confetti', topBanner: true, duration: 1800 });
+                    self.triggerImpactFX({ theme: 'gold', flash: 'gold', telop: stName + ' 独占達成！！', sub: 'プラス物件収益が2倍に！', speedlines: true, particles: 'confetti', topBanner: true, duration: 1800 });
                   }
                   if (Array.isArray(bRes.heroEvents)) {
                     for (var bhe = 0; bhe < bRes.heroEvents.length; bhe++) {
@@ -7528,18 +7576,21 @@
 
       // Space / Enter / Arrow keyboard navigation inside property buy modal
       var onPropKeyDown = function (e) {
-        if (!self.isModalOpen() || !box || !box.classList.contains('is-prop-compact-grid')) return;
+        if (spectator || !self.isModalOpen() || !box.classList.contains('is-prop-list')) return;
         if (self.isRouletteOpen && self.isRouletteOpen()) return;
         var k = e.key;
+        if (k === 'Escape' && document.activeElement.classList.contains('prop-bulk-chk')) {
+          e.preventDefault();
+          finish(propResult);
+          return;
+        }
         if (k === ' ' || k === 'Spacebar' || k === 'Enter') {
           var active = document.activeElement;
-          if (active && active.id === 'btn-prop-done') return;
+          if (active && (active.id === 'btn-prop-done' || active.classList.contains('prop-bulk-chk'))) return;
           if (active && (active.id === 'btn-bulk-select-all' || active.id === 'btn-bulk-exec')) return;
-          if (selectedPid && cardRefs[selectedPid] && cardRefs[selectedPid].btn && !cardRefs[selectedPid].btn.disabled) {
-            e.preventDefault();
-            e.stopPropagation();
-            executeBuy(selectedPid);
-          }
+          e.preventDefault();
+          e.stopPropagation();
+          if (selectedPid) executeBuy(selectedPid);
           return;
         }
         if (k === 'ArrowRight' || k === 'ArrowLeft' || k === 'ArrowDown' || k === 'ArrowUp') {
@@ -7547,7 +7598,7 @@
           e.preventDefault();
           var curI = propOrder.indexOf(selectedPid);
           if (curI < 0) curI = 0;
-          var delta = k === 'ArrowRight' ? 1 : (k === 'ArrowLeft' ? -1 : (k === 'ArrowDown' ? colCount : -colCount));
+          var delta = (k === 'ArrowDown' || k === 'ArrowRight') ? 1 : -1;
           var nextI = ((curI + delta) % propOrder.length + propOrder.length) % propOrder.length;
           statusNote = '';
           setSelection(propOrder[nextI], true);
@@ -7557,12 +7608,13 @@
 
       function cleanupModalHooks() {
         document.removeEventListener('keydown', onPropKeyDown, true);
-        if (box) box.classList.remove('is-prop-compact-grid');
+        if (box) box.classList.remove('is-prop-list');
       }
       self._modalCleanupFn = cleanupModalHooks;
 
-      $('btn-prop-done').onclick = function () { finish(propResult); };
-      self._applySpectatorBanner(box, mirrorOpts);
+      var done = $('btn-prop-done');
+      done.hidden = spectator;
+      done.onclick = function () { finish(propResult); };
       updateInPlace(true);
     }, propResult, mirrorOpts);
   };

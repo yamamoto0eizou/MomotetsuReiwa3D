@@ -305,6 +305,7 @@
       }
 
       if (Momo.UI.activeScreen === 'gameover' && typeof Momo.UI._gameoverConfirm === 'function') {
+        if (Momo.UI._ceremony) return;
         if (!target || !target.closest || !target.closest('#btn-gameover-title')) {
           Momo.UI._gameoverConfirm();
         }
@@ -632,6 +633,10 @@
       }
 
       if (screen === 'gameover') {
+        if (e.repeat && (key === 'Enter' || key === ' ')) {
+          e.preventDefault();
+          return;
+        }
         if ((key === 'Enter' || key === ' ') && typeof Momo.UI._gameoverConfirm === 'function') {
           e.preventDefault();
           Momo.UI._gameoverConfirm();
@@ -889,7 +894,9 @@
     try {
       var st = this.engine.exportState();
       if (!st || st.phase === 'game_over') return;
+      if (!this._onlineSaveId) this._onlineSaveId = Date.now().toString(36) + '-' + Math.random().toString(36).slice(2);
       var payload = {
+        saveId: this._onlineSaveId,
         passphrase: passStr,
         hostName: this._onlineHostName || (st.players && st.players[this._localSlotIdx] ? st.players[this._localSlotIdx].name : 'ホスト社長'),
         hostSlotIdx: this._localSlotIdx,
@@ -905,7 +912,25 @@
       if (typeof localStorage !== 'undefined' && localStorage) {
         localStorage.setItem(ONLINE_SAVE_KEY, JSON.stringify(payload));
       }
+      this._broadcastEvent({ type: 'ONLINE_AUTOSAVE', save: payload });
     } catch (e) {}
+  };
+
+  AppController.prototype._storeGuestOnlineSave = function (save) {
+    var net = Momo.Network;
+    if (!this._onlineMode || this._isOnlineHost || !net || !save || !save.passphrase ||
+        !save.state || !Array.isArray(save.state.players) || !Number.isFinite(save.savedAt)) return;
+    if (typeof save.saveId !== 'string' || !save.saveId) return;
+    var slots = net.listOnlineSaves();
+    var match = slots.find(function (slot) { return slot.data && slot.data.saveId === save.saveId; });
+    var selected = match || slots.find(function (slot) { return slot.empty; });
+    if (!selected) {
+      var rolling = slots.filter(function (slot) { return slot.data && slot.data.guestAutosave; });
+      selected = rolling.sort(function (a, b) { return a.savedAt - b.savedAt; })[0];
+    }
+    if (!selected || (match && match.savedAt >= save.savedAt)) return;
+    net.saveOnlineSlot(selected.slotIdx, Object.assign({}, save, { guestAutosave: true }),
+      match ? undefined : '対戦「' + save.passphrase + '」');
   };
 
   AppController.prototype._loadOnlineSession = function (slotIdxOpt) {
@@ -1017,6 +1042,7 @@
     if (!saved || !saved.passphrase || !saved.state) return;
     var self = this;
     this._onlinePassphrase = saved.passphrase;
+    this._onlineSaveId = saved.saveId || '';
     this._onlineHostName = saved.hostName || 'ホスト社長';
     this.openOnlineLobby();
     var adapter = Momo.Network.createAdapter('auto');
@@ -1079,6 +1105,7 @@
 
   AppController.prototype._rejoinOnlineRoom = function (info) {
     if (!info || !info.passphrase) return;
+    if (info.serverChoice) Momo.Network.setServerChoice(info.serverChoice);
     if (typeof Momo.UI.hideOnlineRejoinPopup === 'function') {
       Momo.UI.hideOnlineRejoinPopup();
     }
@@ -1621,15 +1648,24 @@
         if (evt.resumed && self._isOnlineHost && self.engine) {
           var resumedSt = self.engine.getState();
           var resumedP = resumedSt && resumedSt.players ? resumedSt.players[evt.member.slotIdx] : null;
-          if (resumedP) {
+          if (resumedP && resumedP.isCPU &&
+              (resumedSt.currentPlayerIdx === evt.member.slotIdx ||
+                (self._inEndTurnPersonalPhase && self._turnActorIdx === evt.member.slotIdx))) {
+            // Give control back at the next turn boundary after the running CPU work completes.
+            if (!self._deferredOnlineRejoin || self._deferredOnlineRejoin.token !== self._gameToken) {
+              self._deferredOnlineRejoin = { token: self._gameToken, slots: new Set() };
+            }
+            self._deferredOnlineRejoin.slots.add(evt.member.slotIdx);
+          } else if (resumedP) {
             resumedP.isHuman = true;
             resumedP.isCPU = false;
           }
           delete self._lastActionBySlot[evt.member.slotIdx];
           self.netAdapter.resumeGuest(evt.member.peerId, self.engine.exportState());
-          self._broadcastState({ event:'resumed', playerIdx: evt.member.slotIdx });
+          self._broadcastState({ event: 'resumed', playerIdx: evt.member.slotIdx,
+            recipientSlot: evt.member.slotIdx, recovery: true });
           if (self.activeGameRunning()) {
-            Momo.UI.showToast((evt.member.name || (resumedP && resumedP.name) || 'プレイヤー') + 'が再参加しました（人間操作に復帰）');
+            Momo.UI.showToast((evt.member.name || (resumedP && resumedP.name) || 'プレイヤー') + 'が再参加しました');
           }
         }
         if (evt.type === 'member_left' && self._isOnlineHost && evt.member && typeof evt.member.slotIdx === 'number') {
@@ -1842,14 +1878,15 @@
             return;
           }
           if (evt.action.type === 'resync_request') {
-            if (self._activeRemoteModalMeta && self.engine && self.engine.getState() &&
-                self.engine.getState().currentPlayerIdx === self._activeRemoteModalMeta.slotIdx) {
+            if (!self.engine || !self._onlineMode || !Number.isInteger(evt.fromSlotIdx)) return;
+            var recovery = { recipientSlot: evt.fromSlotIdx, recovery: true };
+            if (self._activeRemoteModalMeta && self._activeRemoteModalMeta.slotIdx === evt.fromSlotIdx) {
               self._broadcastState(Object.assign(
                 { event: 'open_stop_modal', actorIdx: self._activeRemoteModalMeta.slotIdx },
-                self._activeRemoteModalMeta.meta || {}
+                self._activeRemoteModalMeta.meta || {}, recovery
               ));
             } else {
-              self._broadcastState({ event: 'resync' });
+              self._broadcastState(Object.assign({ event: 'resync' }, recovery));
             }
             return;
           }
@@ -2059,6 +2096,7 @@
         stopDirectory();
         self.engine = new Momo.Engine();
         self.engine.importState(cs.saveData.state);
+        self._onlineSaveId = cs.saveData.saveId || '';
         var stCont = self.engine.getState();
         if (stCont && Array.isArray(stCont.players)) {
           if (stCont.phase !== 'settlement' && stCont.phase !== 'game_over') {
@@ -2225,6 +2263,7 @@
           initOpts.startMoney = cfg.startMoney;
         }
         self.engine.initNewGame(initOpts);
+        self._onlineSaveId = '';
         var initSpeed = (Momo.UI && typeof Momo.UI.getMoveSpeedKey === 'function') ? Momo.UI.getMoveSpeedKey() : 'normal';
         if (typeof self.engine.setMoveSpeed === 'function') {
           self.engine.setMoveSpeed(initSpeed);
@@ -2354,6 +2393,7 @@
   };
 
   AppController.prototype._cancelPendingWaiters = function () {
+    if (this._pendingGuestBulkPurchase) this._pendingGuestBulkPurchase.finish({ ok: false });
     if (this._pendingHumanWaiter) {
       var w1 = this._pendingHumanWaiter;
       this._pendingHumanWaiter = null;
@@ -2847,6 +2887,27 @@
     this._actionWatchdog = setTimeout(requestSnapshot, 1200);
   };
 
+  AppController.prototype._requestGuestBulkPurchase = function (nodeId, propIds) {
+    var self = this;
+    if (!this.netAdapter || this._pendingGuestBulkPurchase) return Promise.resolve({ ok: false, reason: '購入結果を確認中です。' });
+    return new Promise(function (resolve) {
+      var request = {
+        token: self._gameToken,
+        seq: self._guestActionSeq + 1,
+        finish: function (result) {
+          clearTimeout(timer);
+          if (self._pendingGuestBulkPurchase === request) self._pendingGuestBulkPurchase = null;
+          resolve(result);
+        }
+      };
+      self._pendingGuestBulkPurchase = request;
+      var timer = setTimeout(function () {
+        request.finish({ ok: false, reason: '確認がタイムアウトしました。画面の所持物件を確認してください。' });
+      }, 7000);
+      self._sendGuestAction({ type: 'buy_bulk', nodeId: nodeId, propIds: propIds });
+    });
+  };
+
   AppController.prototype._broadcastState = function (meta) {
     if (this._onlineMode && this._isOnlineHost && this.netAdapter) {
       var isEndPersonal = !!(this._inEndTurnPersonalPhase && Number.isInteger(this._turnActorIdx));
@@ -2859,7 +2920,17 @@
       });
       m.turnEpoch = turnEpoch(exported);
       m.ack = Object.assign({}, this._lastActionBySlot);
-      m.commandOpen = this._remoteCommandOpen && exported.phase === 'idle';
+      m.commandOpen = !!(this._remoteCommandOpen && exported.phase === 'idle' &&
+        !isEndPersonal && m.waitingRemoteSlot === exported.currentPlayerIdx);
+      if (m.recovery) {
+        m.promptId = this._activePrompt ? this._activePrompt.promptId : null;
+        if (this._activePrompt && (this._activePrompt.actorIdx === m.recipientSlot || this._activePrompt.canAnyoneAdvance)) {
+          m.prompt = this._activePrompt.spec;
+        }
+        m.cutinId = this._activeCutin ? this._activeCutin.cutinId : null;
+        m.goal16Id = this._activeGoal16 ? this._activeGoal16.goal16Id : null;
+        m.rouletteId = this._pendingRouletteStop ? this._pendingRouletteStop.rouletteId : null;
+      }
       m.pathBusy = !!this._remotePathBusy;
       // 順序保証のためゲームイベントキュー経由の STATE_SYNC に一本化（メッセージ・サイコロアニメとの追い越し防止）
       this._broadcastEvent({ type: 'STATE_SYNC', state: exported, meta: m });
@@ -2896,7 +2967,8 @@
     if (this._onlineMode && this._isOnlineHost && this.netAdapter && typeof this.netAdapter.broadcastEvent === 'function') {
       var out = Object.assign({}, payload || {});
       if (!out.eventId) out.eventId = this._nextEventId();
-      this.netAdapter.broadcastEvent(out);
+      var slot = Number.isInteger(out.recipientSlot) ? out.recipientSlot : out.meta && out.meta.recipientSlot;
+      this.netAdapter.broadcastEvent(out, slot);
     }
   };
 
@@ -3136,23 +3208,26 @@
     var speaker = opts.speaker || '';
     var canLocalAdvance = !this._onlineMode || canAnyoneAdvance || actorIdx === this._localSlotIdx;
 
-    this._broadcastEvent({
+    var spec = {
       type: 'SHOW_MESSAGE',
       promptId: promptId,
       textOrParts: textOrParts,
-      effect:opts.effect || '',
+      effect: opts.effect || '',
       speaker: speaker,
       actorIdx: actorIdx,
       canAnyoneAdvance: canAnyoneAdvance
-    });
+    };
+    this._broadcastEvent(spec);
 
     if (typeof Momo.UI.showMessage !== 'function') return;
 
     var autoCloseMs = 0;
     if (opts.autoCloseMs && opts.autoCloseMs > 0) {
       autoCloseMs = opts.autoCloseMs;
-    } else if (opts.autoAdvance && this._isCpuAutoEnabled()) {
-      autoCloseMs = scaledSpeedMs(CPU_READ_MS, 100);
+    } else if ((opts.autoAdvance && this._isCpuAutoEnabled()) ||
+        (this._onlineMode && (actorIsCpu && actorIdx >= 0 || isSharedEvent && stMsg &&
+          stMsg.players.every(function (player) { return !player.isHuman || player.isCPU; })))) {
+      autoCloseMs = this._onlineMode ? scaledSpeedMs(CPU_READ_MS, 100) : 1000;
     }
 
     await new Promise(function (resolve) {
@@ -3160,6 +3235,7 @@
         promptId: promptId,
         actorIdx: actorIdx,
         canAnyoneAdvance: canAnyoneAdvance,
+        spec: spec,
         resolve: resolve
       };
       var msgPromise = Momo.UI.showMessage(textOrParts, {
@@ -3189,7 +3265,8 @@
   };
 
   AppController.prototype._isCpuAutoEnabled = function () {
-    return !this._onlineMode && !!(Momo.UI && typeof Momo.UI.getCpuAutoAdvance === 'function' && Momo.UI.getCpuAutoAdvance());
+    if (this._onlineMode) return this._isOnlineHost;
+    return !!(Momo.UI && typeof Momo.UI.getCpuAutoAdvance === 'function' && Momo.UI.getCpuAutoAdvance());
   };
 
   AppController.prototype._focusCameraSynced = function (nodeId, zoomLevel) {
@@ -3563,7 +3640,8 @@
       speaker: o.speaker || o.name || o.badge || '',
       actorIdx: typeof o.actorIdx === 'number' ? o.actorIdx : (typeof o.targetIdx === 'number' ? o.targetIdx : -1),
       sharedEvent: o.sharedEvent !== undefined ? !!o.sharedEvent : true,
-      canAnyoneAdvance: o.canAnyoneAdvance !== undefined ? !!o.canAnyoneAdvance : true
+      canAnyoneAdvance: o.canAnyoneAdvance !== undefined ? !!o.canAnyoneAdvance : true,
+      autoAdvance: !!o.autoAdvance
     });
     if (typeof Momo.UI.hideCharEntrance === 'function') Momo.UI.hideCharEntrance();
     this._broadcastEvent({ type: 'HIDE_OVERLAYS' });
@@ -3572,7 +3650,7 @@
   AppController.prototype._showSyncedMonthBanner = async function (token, month, quote, cpuReadMs) {
     if (token !== this._gameToken) return;
     if (!this._onlineMode && typeof Momo.UI.showMonthTransitionBanner === 'function') {
-      await Momo.UI.showMonthTransitionBanner(month, quote, cpuReadMs);
+      await Momo.UI.showMonthTransitionBanner(month, quote, cpuReadMs ? 1000 : 0);
       return;
     }
     this._broadcastEvent({ type: 'MONTH_BANNER', month: month, quote: quote || '' });
@@ -3602,13 +3680,24 @@
 
         var pIdx = state.currentPlayerIdx;
         var player = state.players[pIdx];
+        var rejoin = this._deferredOnlineRejoin;
+        if (rejoin && rejoin.token === token) {
+          rejoin.slots.forEach(function (slot) {
+            var returningPlayer = state.players[slot];
+            var returningMember = this._findOnlineMember(slot);
+            if (returningPlayer && returningMember && returningMember.connected !== false) {
+              returningPlayer.isHuman = true;
+              returningPlayer.isCPU = false;
+            }
+          }, this);
+          this._deferredOnlineRejoin = null;
+        }
         this._inEndTurnPersonalPhase = false;
         this._turnActorIdx = pIdx;
         this._remoteCommandOpen = false;
 
         this._clearBoardOverlays();
         this._syncVisuals(true);
-        this._saveOnlineSession();
         this._broadcastState({ event: 'turn_start', playerIdx: pIdx });
 
         if (player.sleepTurns > 0) {
@@ -3874,45 +3963,6 @@
       return out;
     }
 
-    if (cardId === 'bukken_tobi' || cardId === 'bukken_tobi_shuyu') {
-      var ownedSet = {};
-      var useOwnedOnly = false;
-      if (cardId === 'bukken_tobi') {
-        var ownKeys = Object.keys(st.propertyOwners || {});
-        for (var ok = 0; ok < ownKeys.length; ok++) {
-          var oInfo = st.propertyOwners[ownKeys[ok]];
-          if (oInfo && oInfo.ownerIdx === p.idx) {
-            for (var ni = 0; ni < nodes.length; ni++) {
-              var nd = nodes[ni];
-              if (nd && nd.id !== curId && nd.region !== 'galaxy' && nd.region !== 'bombiras' && Array.isArray(nd.properties)) {
-                for (var pi = 0; pi < nd.properties.length; pi++) {
-                  if (nd.properties[pi] && nd.properties[pi].id === ownKeys[ok]) {
-                    ownedSet[nd.id] = true;
-                    useOwnedOnly = true;
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
-      for (var bi = 0; bi < nodes.length; bi++) {
-        var bn = nodes[bi];
-        if (!bn || bn.type !== 'property' || bn.id === curId || !bn.name || bn.region === 'galaxy' || bn.region === 'bombiras') continue;
-        if (useOwnedOnly && !ownedSet[bn.id]) continue;
-        var regLabelB = formatRegionJa(bn.region);
-        var bName = (Momo.Util && typeof Momo.Util.formatNodeName === 'function') ? Momo.Util.formatNodeName(bn, bn.id) : bn.name;
-        out.push({
-          id: bn.id,
-          nodeId: bn.id,
-          name: bName,
-          sub: (useOwnedOnly ? '所有物件駅' : '物件駅') + (regLabelB ? ' / ' + regLabelB : ''),
-          distToGoal: this.engine.getShortestDistance(bn.id, goalId)
-        });
-      }
-      out.sort(function (a, b) { return (a.distToGoal || 999) - (b.distToGoal || 999); });
-      return out;
-    }
     return out;
   };
 
@@ -4152,6 +4202,9 @@
       canAnyoneAdvance: false
     });
     this._syncVisuals(true);
+    if (res.heroEntranceEvent && token === this._gameToken) {
+      await this._presentPropertyHeroRecruits(token, playerIdx, [res.heroEntranceEvent], false, false, player.nodeId);
+    }
     return { consumedTurn: true };
   };
 
@@ -4520,6 +4573,7 @@
             if (bankRes && bankRes.ok && bankRes.def) boughtName = bankRes.def.name;
           }
           this._syncVisuals(true);
+          if (boughtName) this._broadcastState({ event: 'shop_updated' });
           await this._showCpuMirroredStep(token, playerIdx, {
             kind: 'card_shop',
             shopCards: shopList,
@@ -4548,6 +4602,9 @@
             canAnyoneAdvance: true,
             autoAdvance: true
           });
+          if (cardRes.heroEntranceEvent && token === this._gameToken) {
+            await this._presentPropertyHeroRecruits(token, playerIdx, [cardRes.heroEntranceEvent], true, false, player.nodeId);
+          }
           return;
         }
       }
@@ -4648,6 +4705,12 @@
         }
 
         var act = evt.action || {};
+        if (act.turnEpoch && (act.turnEpoch !== turnEpoch(this.engine.getState()) ||
+            act.actionSeq <= (this._lastActionBySlot[guestIdx] || 0))) {
+          this._broadcastState({ event: 'action_rejected', rejectedSeq: act.actionSeq, rejectedSlot: guestIdx });
+          continue;
+        }
+        if (act.actionSeq) this._lastActionBySlot[guestIdx] = act.actionSeq;
         if (act.type === 'buy_prop') {
           var rb = this.engine.buyProperty(guestIdx, act.propId);
           if (rb && rb.ok && rb.heroEntranceEvent) queuedHeroEvents.push(rb.heroEntranceEvent);
@@ -4659,7 +4722,8 @@
             for (var bhk = 0; bhk < rbulk.heroEvents.length; bhk++) queuedHeroEvents.push(rbulk.heroEvents[bhk]);
           }
           this._syncVisuals(false);
-          this._broadcastState({ event: 'prop_updated' });
+          this._broadcastState({ event: 'prop_updated', bulkResult: rbulk,
+            bulkSeq: act.actionSeq, bulkSlot: guestIdx });
         } else if (act.type === 'takeover_100x') {
           var rt100 = this.engine.takeoverProperty100x ? this.engine.takeoverProperty100x(guestIdx, act.nodeId, act.propId) : null;
           if (rt100 && rt100.ok && rt100.heroEntranceEvent) queuedHeroEvents.push(rt100.heroEntranceEvent);
@@ -4693,6 +4757,9 @@
         } else if (act.type === 'use_prop_card') {
           var uProp = this.engine.useCard(guestIdx, act.cardUid, act.targetPayload || {});
           this._syncVisuals(false);
+          if (uProp && uProp.heroEntranceEvent) queuedHeroEvents.push(uProp.heroEntranceEvent);
+          this._broadcastState({ event: 'prop_card_used',
+            message: (uProp && (uProp.message || uProp.reason || uProp.cardName)) || '' });
           if (uProp && uProp.ok) {
             var gpCard = this.engine.getState().players[guestIdx];
             await this._showSyncedMessage(token, uProp.message || ((gpCard ? gpCard.name : '') + '社長は 「' + (uProp.cardName || 'カード') + '」を 使った！'), {
@@ -4701,7 +4768,6 @@
               canAnyoneAdvance: false
             });
           }
-          this._broadcastState({ event: 'prop_card_used', message: (uProp && (uProp.message || uProp.cardName)) || '' });
         } else if (act.type === 'buy_card') {
           this.engine.buyCardFromShop(guestIdx, act.cardId, act.replaceUid, act.cardUid || null);
           this._syncVisuals(false);
@@ -4732,6 +4798,52 @@
       if (this._activeRemoteModalMeta && this._activeRemoteModalMeta.slotIdx === guestIdx) {
         this._activeRemoteModalMeta = null;
       }
+    }
+  };
+
+  AppController.prototype._presentPropertyHeroRecruits = async function (token, playerIdx, propHeroEvents, isCPU, isRemoteHuman, stationId) {
+    var player = this.engine.getState().players[playerIdx];
+    for (var hi = 0; hi < propHeroEvents.length && token === this._gameToken; hi++) {
+      var he = propHeroEvents[hi];
+      var hStId = he.stationId || stationId;
+      if (!isCPU && typeof Momo.UI.showHeroOfferModal === 'function') {
+        var heroObj = { id: he.charId || ('hero_' + hStId), name: he.name, trait: he.quote };
+        var acceptedH = true;
+        if (isRemoteHuman) {
+          this.engine.getState().phase = 'station_modal';
+          this._broadcastState({ event: 'open_stop_modal', modal: 'hero_offer', hero: heroObj, stationId: hStId });
+          var hChoice = await this._waitRemoteStopModal(token, playerIdx, { modal: 'hero_offer', hero: heroObj, stationId: hStId });
+          if (token !== this._gameToken) return;
+          acceptedH = !hChoice || hChoice.modalChoice !== false;
+          this.engine.getState().phase = 'idle';
+        } else {
+          acceptedH = await this._runMirroredModal(playerIdx, { kind: 'hero_offer', actorIdx: playerIdx, actorName: player.name, hero: heroObj }, function () {
+            return Momo.UI.showHeroOfferModal(heroObj, player.name);
+          });
+        }
+        if (token !== this._gameToken) return;
+        if (!acceptedH) {
+          if (this.engine.rejectHero) this.engine.rejectHero(playerIdx, hStId);
+          if (this.engine.dismissHero) this.engine.dismissHero(playerIdx, hStId);
+          this._syncVisuals(true);
+          this._broadcastState({ event: 'hero_rejected' });
+          continue;
+        }
+      }
+      var hJoinVfx = { theme: 'gold', flash: 'gold', telop: (he.name || '歴史ヒーロー') + ' 仲間入り！！', sub: '強力な歴史パワーが味方についた！', speedlines: true, particles: 'confetti', topBanner: true, duration: 1700 };
+      Momo.UI.triggerImpactFX(hJoinVfx);
+      this._broadcastEvent({ type: 'VFX', opts: hJoinVfx });
+      await this._showSyncedCharEntrance(token, {
+        charId: he.charId || ('hero_' + hStId),
+        targetIdx: playerIdx,
+        badge: '歴史ヒーロー加入！',
+        title: he.name || '歴史ヒーロー',
+        quote: he.quote || ((he.name || '歴史ヒーロー') + ' が仲間になった！'),
+        speaker: he.name || '歴史ヒーロー',
+        focusNodeId: hStId,
+        kind: 'good',
+        autoAdvance: isCPU
+      });
     }
   };
 
@@ -4829,6 +4941,7 @@
             if (!cancelled) {
               var uRes = this.engine.useCard(playerIdx, pick.cardUid, payload);
               if (uRes && uRes.ok) {
+                if (uRes.heroEntranceEvent) heroEvents.push(uRes.heroEntranceEvent);
                 this._syncVisuals(true);
                 this._broadcastState({ event: 'prop_card_used', message: uRes.message || uRes.cardName });
                 await this._showSyncedMessage(token, uRes.message || (p.name + '社長は 「' + (uRes.cardName || 'カード') + '」を 使った！'), {
@@ -4995,8 +5108,7 @@
         badge: ge.isDoubleGoal ? '海外目標2倍！' : '目的地一番乗り！',
         title: ge.stationName + ' に到着！',
         text: player.name + '社長が援助金 ' + Momo.Util.formatMoney(ge.bonus) + ' を獲得！' +
-          (ge.streak >= 2 ? ('【' + ge.streak + '連続到着ボーナス＋副賞GET！】') : '') +
-          (ge.isLastPlaceArrival ? '【最下位大逆転ボーナスカード進呈！】' : ''),
+          (ge.streak >= 2 ? ('【' + ge.streak + '連続到着ボーナス！】') : ''),
         moneyDelta: ge.bonus,
         kind: 'good',
         autoCloseMs: (isCPU && this._isCpuAutoEnabled()) ? 2400 : 0,
@@ -5016,9 +5128,14 @@
       await this._showSyncedMessage(token, [
         { t: player.name + '社長が 目的地「' + ge.stationName + '」に 一番乗り！ 援助金 ' },
         { t: Momo.Util.formatMoney(ge.bonus), tone: 'plus' },
-        { t: ' を獲得！ 次の目的地は「' + ge.newGoalName + '」に 決定！' }
+        { t: ' を獲得！ 次の目的地は「' + ge.newGoalName + '」に 決定！' },
+        { t: ge.bonusCard && ge.bonusCard.uid ? '\n到着の副賞「' + ge.bonusCard.name + '」を獲得！' : '' }
       ], { speaker: speakerLabel, actorIdx: playerIdx, sharedEvent: true, canAnyoneAdvance: true, autoAdvance: isCPU });
       if (token !== this._gameToken) return;
+      if (ge.bonusCard && ge.bonusCard.overflow && token === this._gameToken) {
+        await this._resolveCardDrawOverflow(token, playerIdx, ge.bonusCard.id, ge.bonusCard.def, isCPU, isRemoteHuman, speakerLabel, isCPU);
+        if (token !== this._gameToken) return;
+      }
 
       // Big character entrance for Bomby attaching to farthest player from arrived goal
       var attachEv = null;
@@ -5077,12 +5194,30 @@
           await this._showSyncedMessage(token, 'スーパーカード駅！ 超レア「' + scName + '」を 手に入れた！', { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU });
         }
       } else if (evItem.type === 'shuyu_refill') {
-        await this._showSyncedMessage(token, '周遊駅に到着！ 周遊系カードの使用回数が回復した！（' + (evItem.refilled || []).join('・') + '）', { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU });
+        var refillMessage = evItem.refilled && evItem.refilled.length
+          ? '周遊駅：' + evItem.refilled.join('・')
+          : '周遊駅：今回は支給・回復できるカードがありませんでした。';
+        await this._showSyncedMessage(token, refillMessage, { speaker: speakerLabel, actorIdx: playerIdx, canAnyoneAdvance: isCPU, autoAdvance: isCPU });
       } else if (evItem.type === 'hermit_milestone') {
         var hmVfx = { theme: 'gold', flash: 'gold', telop: '記念仙人 祝福！！', sub: evItem.title, speedlines: true, particles: 'sparkle', topBanner: true, duration: 1800 };
         Momo.UI.triggerImpactFX(hmVfx);
         this._broadcastEvent({ type: 'VFX', opts: hmVfx });
-        await this._showSyncedCutin(token, { sceneType: 'hermit_cutin', charId: 'hermit', badge: '記念仙人', title: evItem.title, text: evItem.text, moneyDelta: evItem.cash || 0, kind: 'good', autoCloseMs: 1600 });
+        var hermitAutoMs = (isCPU && this._isCpuAutoEnabled()) ? 1600 : 0;
+        await this._showSyncedCutin(token, {
+          sceneType: 'hermit_cutin',
+          charId: 'hermit',
+          badge: '記念仙人',
+          title: evItem.title,
+          text: evItem.text,
+          moneyDelta: evItem.cash || 0,
+          kind: 'good',
+          autoCloseMs: hermitAutoMs,
+          waitForClick: hermitAutoMs === 0,
+          isCPU: isCPU
+        });
+        if (evItem.card && evItem.card.overflow && token === this._gameToken) {
+          await this._resolveCardDrawOverflow(token, playerIdx, evItem.card.id, evItem.card.def, isCPU, isRemoteHuman, speakerLabel, isCPU);
+        }
       }
     }
 
@@ -5471,46 +5606,7 @@
         if (token !== this._gameToken) return;
         this._syncVisuals(true);
       }
-      for (var hi = 0; hi < propHeroEvents.length && token === this._gameToken; hi++) {
-        var he = propHeroEvents[hi];
-        var hStId = he.stationId || stopRes.node.id;
-        if (!isCPU && typeof Momo.UI.showHeroOfferModal === 'function') {
-          var heroObj = { id: he.charId || ('hero_' + hStId), name: he.name, trait: he.quote };
-          var acceptedH = true;
-          if (isRemoteHuman) {
-            this.engine.getState().phase = 'station_modal';
-            this._broadcastState({ event: 'open_stop_modal', modal: 'hero_offer', hero: heroObj, stationId: hStId });
-            var hChoice = await this._waitRemoteStopModal(token, playerIdx, { modal: 'hero_offer', hero: heroObj, stationId: hStId });
-            acceptedH = !hChoice || hChoice.modalChoice !== false;
-            this.engine.getState().phase = 'idle';
-          } else {
-            acceptedH = await this._runMirroredModal(playerIdx, { kind: 'hero_offer', actorIdx: playerIdx, actorName: player.name, hero: heroObj }, function () {
-              return Momo.UI.showHeroOfferModal(heroObj, player.name);
-            });
-          }
-          if (!acceptedH) {
-            if (this.engine.rejectHero) this.engine.rejectHero(playerIdx, hStId);
-            if (this.engine.dismissHero) this.engine.dismissHero(playerIdx, hStId);
-            this._syncVisuals(true);
-            this._broadcastState({ event: 'hero_rejected' });
-            continue;
-          }
-        }
-        var hJoinVfx = { theme: 'gold', flash: 'gold', telop: (he.name || '歴史ヒーロー') + ' 仲間入り！！', sub: '強力な歴史パワーが味方についた！', speedlines: true, particles: 'confetti', topBanner: true, duration: 1700 };
-        Momo.UI.triggerImpactFX(hJoinVfx);
-        this._broadcastEvent({ type: 'VFX', opts: hJoinVfx });
-        await this._showSyncedCharEntrance(token, {
-          charId: he.charId || ('hero_' + hStId),
-          targetIdx: playerIdx,
-          badge: '歴史ヒーロー加入！',
-          title: he.name || '歴史ヒーロー',
-          quote: he.quote || ((he.name || '歴史ヒーロー') + ' が仲間になった！'),
-          speaker: he.name || '歴史ヒーロー',
-          focusNodeId: hStId,
-          kind: 'good',
-          autoAdvance: isCPU
-        });
-      }
+      await this._presentPropertyHeroRecruits(token, playerIdx, propHeroEvents, isCPU, isRemoteHuman, stopRes.node.id);
     } else if (nodeType === 'card_shop' && stopRes.shopCards && stopRes.shopCards.length > 0) {
       await this._showSyncedMessage(token, player.name + '社長は カード売場「' + nodeName + '」に 止まった！', {
         speaker: speakerLabel,
@@ -5731,6 +5827,9 @@
     var endRes = this.engine.endTurn();
     if (!endRes || token !== this._gameToken) return 'stop';
 
+    var bombyEntrance = (endRes.events || []).find(function (event) {
+      return event.type === 'char_entrance' && event.role === 'bomby_transform';
+    });
     var hasPersonalEndTurn = !!(
       endRes.bombyResult ||
       (Array.isArray(endRes.passiveResults) && endRes.passiveResults.length > 0) ||
@@ -5743,26 +5842,22 @@
     try {
       this._inEndTurnPersonalPhase = hasPersonalEndTurn;
       this._turnActorIdx = hasPersonalEndTurn ? prevIdx : this.engine.getState().currentPlayerIdx;
+      if (bombyEntrance) {
+        var reveal = Momo.UI.showBombyTransformFX(bombyEntrance);
+        this._broadcastEvent({ type: 'BOMBY_TRANSFORM_FEINT', entranceEvent: bombyEntrance });
+        await reveal;
+        if (token !== this._gameToken) return 'stop';
+      }
       this._syncVisuals(false);
       this._broadcastState({ event: 'end_turn' });
 
       if (endRes.bombyResult) {
         var br = endRes.bombyResult;
-        var formId = br.transformedTo || br.form || 'normal';
+        var formId = br.form || 'normal';
         var bDef = (Momo.ContentData.BOMBIES && Momo.ContentData.BOMBIES[formId]) || { name: '貧乏神' };
-        var titleTxt = br.transformedTo ? (bDef.name + ' に大変身！！') : (bDef.name + ' の悪行！');
+        var titleTxt = bDef.name + ' の悪行！';
         var descTxt = br.text || '';
         var holderP = this.engine.getState().players[prevIdx];
-
-        if (br.entranceEvent) {
-          var entEv = Object.assign({ targetIdx: prevIdx, form: formId }, br.entranceEvent);
-          this._broadcastEvent({ type: 'BOMBY_TRANSFORM_FEINT', entranceEvent: entEv, autoCloseMs: isCPU ? 1100 : 1800 });
-          if (typeof Momo.UI.showBombyTransformFX === 'function') {
-            await Momo.UI.showBombyTransformFX(entEv, this.renderer, isCPU ? 1200 : 2000);
-          }
-          if (token !== this._gameToken) return 'stop';
-          this._syncVisuals(false);
-        }
 
         if (br.interactiveQuiz && token === this._gameToken) {
           var isRemoteQuizActor = !isCPU && this._onlineMode && this._isOnlineHost && holderP && holderP.isHuman && prevIdx !== this._localSlotIdx;
@@ -6023,16 +6118,45 @@
           var rv = { theme: 'gold', flash: 'white', telop: evObj.race.name, sub: '優勝：' + evObj.winnerName + '社長（+' + Momo.Util.formatMoney(evObj.prize) + '）', speedlines: true, particles: 'confetti', topBanner: true, duration: 1850 };
           Momo.UI.triggerImpactFX(rv);
           this._broadcastEvent({ type: 'VFX', opts: rv });
-          await this._showSyncedCutin(token, { sceneType: 'race_cutin', charId: 'shocker_ono', badge: 'ショッカーO野 実況', title: evObj.race.name, text: '1着 ' + evObj.winnerName + '社長！賞金 ' + Momo.Util.formatMoney(evObj.prize) + ' 獲得！', autoCloseMs: 1700 });
+          var topStanding = evObj.standings && evObj.standings[0];
+          var prizeCard = topStanding && topStanding.prizeCard;
+          var prizeCardObj = topStanding && topStanding.prizeCardObj;
+          var raceWinIdx = (typeof evObj.winnerIdx === 'number' && evObj.winnerIdx >= 0) ? evObj.winnerIdx : (topStanding ? topStanding.playerIdx : -1);
+          var raceWinPlayer = (raceWinIdx >= 0 && this.engine.getState().players[raceWinIdx]) ? this.engine.getState().players[raceWinIdx] : null;
+          var raceWinHuman = !!(raceWinPlayer && raceWinPlayer.isHuman && !raceWinPlayer.isCPU);
+          var raceWaitClick = raceWinHuman || !this._isCpuAutoEnabled();
+          await this._showSyncedCutin(token, {
+            sceneType: 'race_cutin',
+            charId: 'shocker_ono',
+            badge: 'ショッカーO野 実況',
+            title: evObj.race.name,
+            text: '1着 ' + evObj.winnerName + '社長！賞金 ' + Momo.Util.formatMoney(evObj.prize) + ' 獲得！' + (prizeCard ? '\n副賞「' + prizeCard + '」' : ''),
+            autoCloseMs: raceWaitClick ? 0 : 1700,
+            waitForClick: raceWaitClick,
+            isCPU: !raceWinHuman
+          });
+          if (prizeCardObj && prizeCardObj.overflow && raceWinPlayer && token === this._gameToken) {
+            var raceWinIsRemote = !!(this._onlineMode && this._isOnlineHost && raceWinHuman && raceWinIdx !== this._localSlotIdx);
+            var raceSpeaker = raceWinPlayer.name + '社長' + (!raceWinHuman ? ' (CPU)' : '');
+            await this._resolveCardDrawOverflow(token, raceWinIdx, prizeCardObj.id, prizeCardObj.def, !raceWinHuman, raceWinIsRemote, raceSpeaker, !raceWinHuman);
+          }
         }
       }
     }
 
     if (endRes.seasonalEvent && endRes.seasonalEvent.event) {
       var seasonal = endRes.seasonalEvent;
+      var hasHumanInMatch = (this.engine.getState().players || []).some(function (pl) { return pl && pl.isHuman && !pl.isCPU; });
+      var seasonalWaitClick = !!(seasonal.cardName && (hasHumanInMatch || !this._isCpuAutoEnabled()));
       await this._showSyncedCutin(token, {
-        sceneType:'season_news_cutin', badge:'季節ニュース', title:seasonal.event.name,
-        text:seasonal.text, moneyDelta:seasonal.amount, autoCloseMs:2900
+        sceneType: 'season_news_cutin',
+        badge: '季節ニュース',
+        title: seasonal.event.name,
+        text: seasonal.text,
+        moneyDelta: seasonal.amount,
+        autoCloseMs: seasonalWaitClick ? 0 : 2900,
+        waitForClick: seasonalWaitClick,
+        isCPU: !seasonalWaitClick
       });
       if (token !== this._gameToken) return 'stop';
     }
@@ -6096,7 +6220,8 @@
       this._broadcastEvent({
         type: 'SETTLEMENT',
         settlementData: endRes.settlementData,
-        isFinal: isFinal
+        isFinal: isFinal,
+        autoCloseMs: cpuReadMs
       });
       await Momo.UI.showSettlementScreen(endRes.settlementData, isFinal, cpuReadMs);
       if (token !== this._gameToken) return 'stop';
@@ -6462,11 +6587,19 @@
 
   AppController.prototype._enqueueGuestGameEvent = function (payload) {
     if (!payload) return;
+    if (payload.type === 'STATE_SYNC' && payload.meta &&
+        Number.isInteger(payload.meta.recipientSlot) && payload.meta.recipientSlot !== this._localSlotIdx) return;
     if (payload.eventId) {
       if (this._seenEventSet[payload.eventId]) return;
       this._recordSeenEventId(payload.eventId);
     }
     var self = this;
+
+    // Saving must not wait for a spectator's presentation queue.
+    if (payload.type === 'ONLINE_AUTOSAVE') {
+      this._storeGuestOnlineSave(payload.save);
+      return;
+    }
 
     // Immediate non-blocking control signals so queued SHOW_MESSAGE / ROULETTE_START never deadlock
     if (payload.type === 'CHAT_MSG') {
@@ -6564,37 +6697,54 @@
       return;
     }
 
-    // resync / resumed のときは滞留キューやオーバーレイを即解除して正規状態を即時反映（デッドロック防止）
-    if (payload.type === 'STATE_SYNC' && payload.meta && (payload.meta.event === 'resync' || payload.meta.event === 'resumed')) {
-      if (typeof Momo.UI.isMessageOpen === 'function' && Momo.UI.isMessageOpen()) Momo.UI.hideMessage();
-      if (typeof Momo.UI.isCutinOpen === 'function' && Momo.UI.isCutinOpen()) Momo.UI.dismissCutin();
-      if (typeof Momo.UI.isGoalNewsOpen === 'function' && Momo.UI.isGoalNewsOpen()) Momo.UI.dismissGoalNewsRoulette();
-      if (typeof Momo.UI.dismissGoal16Roulette === 'function') Momo.UI.dismissGoal16Roulette();
-      if (typeof Momo.UI.isRouletteOpen === 'function' && Momo.UI.isRouletteOpen() && typeof Momo.UI.hideRoulette === 'function') {
-        Momo.UI.hideRoulette();
+    // A recovery reply can release an obsolete prompt that is blocking this guest's queue.
+    // Keep queued movement, live prompts and every other client's presentation intact.
+    var meta = payload.type === 'STATE_SYNC' && payload.meta;
+    var replayPrompt = null;
+    if (meta && meta.recovery && meta.syncSeq > this._lastGuestSyncSeq) {
+      if (Momo.UI.isMessageOpen() && Momo.UI.getMessagePromptId() !== meta.promptId) Momo.UI.hideMessage();
+      if (Momo.UI.isCutinOpen() && Momo.UI.getCutinId() !== meta.cutinId && !meta.cutinId) Momo.UI.dismissCutin();
+      if (meta.commandOpen && !meta.goal16Id && Momo.UI.isGoalNewsOpen()) Momo.UI.dismissGoalNewsRoulette();
+      if (this._currentGuestRouletteId && this._currentGuestRouletteId !== meta.rouletteId &&
+          Momo.UI.isRouletteOpen()) Momo.UI.hideRoulette();
+      if (meta.prompt && (!Momo.UI.isMessageOpen() || Momo.UI.getMessagePromptId() !== meta.promptId)) {
+        replayPrompt = meta.prompt;
       }
-      if (typeof Momo.UI.hideCharEntrance === 'function') Momo.UI.hideCharEntrance();
-      if (typeof Momo.UI.hideMonthTransitionBanner === 'function') Momo.UI.hideMonthTransitionBanner();
-      this._guestAnimActive = false;
-      this._currentGuestRouletteId = null;
-      this._guestOptimisticQueue = [];
-      this._queuedGuestMoveInput = null;
-      this._clearSpectatorViewSync();
-      this._guestEventQueue = Promise.resolve();
-      if (payload.state) {
-        this._onGuestStateSync({ state: payload.state, meta: payload.meta, fromGameEvent: true });
-      }
-      return;
     }
 
+    var token = this._gameToken;
+    var queue = this._queuedGuestEvents;
+    if (!queue || queue.token !== token) {
+      queue = this._queuedGuestEvents = { token: token, steps: new Map(), prompts: new Set() };
+    }
+    var promptId = payload.type === 'SHOW_MESSAGE' && payload.promptId;
+    if (promptId) {
+      if (queue.prompts.has(promptId)) return;
+      queue.prompts.add(promptId);
+    }
+    if (payload.type === 'TRAIN_STEP') {
+      queue.steps.set(payload.playerIdx, (queue.steps.get(payload.playerIdx) || 0) + 1);
+    }
     this._guestEventQueue = this._guestEventQueue.then(function () {
-      return self._handleGuestGameEvent(payload);
-    }).catch(function () {
-      /* keep guest queue alive */
+      if (token !== self._gameToken) return;
+      var stepsAhead = 0;
+      if (payload.type === 'TRAIN_STEP') {
+        stepsAhead = queue.steps.get(payload.playerIdx) - 1;
+        queue.steps.set(payload.playerIdx, stepsAhead);
+      }
+      return self._handleGuestGameEvent(payload, stepsAhead, token);
+    }).catch(function (err) {
+      console.warn('[Momo] Guest event failed:', payload.type, err);
+    }).finally(function () {
+      if (promptId) queue.prompts.delete(promptId);
     });
+    if (replayPrompt && !queue.prompts.has(meta.promptId)) {
+      delete this._dismissedPrompts[meta.promptId];
+      this._enqueueGuestGameEvent(replayPrompt);
+    }
   };
 
-  AppController.prototype._handleGuestGameEvent = async function (payload) {
+  AppController.prototype._handleGuestGameEvent = async function (payload, stepsAhead, token) {
     if (!payload || !this.engine) return;
     var self = this;
 
@@ -6650,7 +6800,7 @@
           stDice.lastDiceValues = diceVals.slice();
           stDice.currentPlayerIdx = payload.playerIdx;
         }
-        if (payload.playerIdx === this._localSlotIdx) {
+        if (payload.playerIdx === this._localSlotIdx && dp && !dp.isCPU) {
           this._guestActionLock = false;
           this._awaitingActionSeq = 0;
           clearTimeout(this._actionWatchdog);
@@ -6697,13 +6847,13 @@
       if (this.renderer && !alreadyAtDest) {
         this._guestAnimActive = true;
         try {
-          var qLen = this._guestEventQueue ? this._guestEventQueue.length : 0;
-          var guestStepOpts = qLen > 0 ? { speedScale: qLen >= 3 ? 0.35 : 0.55 } : null;
+          var guestStepOpts = stepsAhead > 0 ? { speedScale: stepsAhead >= 3 ? 0.35 : 0.55 } : null;
           await this.renderer.animateTrainStep(payload.playerIdx, payload.fromNodeId, payload.toNodeId, payload.undone, guestStepOpts);
         } finally {
-          this._guestAnimActive = false;
+          if (token === undefined || token === this._gameToken) this._guestAnimActive = false;
         }
       }
+      if (token !== undefined && token !== this._gameToken) return;
       if (stStep && this.renderer) {
         if (!this._magnifierActive && !this._overviewActive && payload.toNodeId) {
           this.renderer.setCameraFocus(payload.toNodeId, 1.0);
@@ -6749,7 +6899,7 @@
     }
 
     if (payload.type === 'BOMBY_TRANSFORM_FEINT' && payload.entranceEvent && typeof Momo.UI.showBombyTransformFX === 'function') {
-      await Momo.UI.showBombyTransformFX(payload.entranceEvent, this.renderer, payload.autoCloseMs || 1600);
+      await Momo.UI.showBombyTransformFX(payload.entranceEvent);
       this._flushPendingGuestTurnUI();
       return;
     }
@@ -6954,7 +7104,7 @@
       }
       if (Momo.UI.isCutinOpen()) Momo.UI.dismissCutin();
       if (typeof Momo.UI.hideMessage === 'function') Momo.UI.hideMessage();
-      var settleRes = Momo.UI.showSettlementScreen(payload.settlementData, !!payload.isFinal, 0);
+      var settleRes = Momo.UI.showSettlementScreen(payload.settlementData, !!payload.isFinal, payload.autoCloseMs || 0);
       if (settleRes && typeof settleRes.then === 'function') {
         settleRes.then(function () {
           self._flushPendingGuestTurnUI();
@@ -6985,6 +7135,12 @@
     this._guestStuckCommandSince = 0;
   };
 
+  AppController.prototype._guestCommandVisible = function () {
+    var menu = document.getElementById('command-menu');
+    return !!(menu && menu.getClientRects().length && getComputedStyle(menu).visibility === 'visible' &&
+      !menu.classList.contains('is-spectator-cmd') && Momo.UI._lastControlMode === 'command');
+  };
+
   AppController.prototype._startGuestWatchdog = function () {
     var self = this;
     this._stopGuestWatchdog();
@@ -7005,7 +7161,20 @@
       var isRemoteModalPhase = !!(st && ['property', 'card_shop', 'airport', 'selling', 'station_modal'].indexOf(st.phase) !== -1);
       var isMyActor = !!(st && (st.currentPlayerIdx === self._localSlotIdx ||
         (self._inEndTurnPersonalPhase && self._turnActorIdx === self._localSlotIdx)));
-      if (!st || !isMyActor || busyAnim || self._commandBusy || self._guestActionLock) {
+      var actor = st && st.players[self._localSlotIdx];
+      if (busyAnim && isMyActor && actor && !actor.isCPU &&
+          (Momo.UI.isMessageOpen() || Momo.UI.isRouletteOpen() || Momo.UI.isCutinOpen() || Momo.UI.isGoalNewsOpen())) {
+        var overlayNow = Date.now();
+        if (!self._guestBlockingOverlaySince) self._guestBlockingOverlaySince = overlayNow;
+        if (overlayNow - self._guestBlockingOverlaySince >= 7000 &&
+            overlayNow - (self._lastGuestWatchdogResyncAt || 0) >= 7000 && self.netAdapter) {
+          self._lastGuestWatchdogResyncAt = overlayNow;
+          self.netAdapter.sendAction({ type: 'resync_request' });
+        }
+      } else {
+        self._guestBlockingOverlaySince = 0;
+      }
+      if (!st || !isMyActor || !actor || actor.isCPU || busyAnim || self._commandBusy || self._guestActionLock) {
         self._guestStuckCommandSince = 0;
         return;
       }
@@ -7014,36 +7183,24 @@
           self._guestStuckCommandSince = 0;
           return;
         }
-        var cmdWrap = document.getElementById('hud-command-wrap');
-        var cmdMenu = document.getElementById('command-menu');
-        var cmdVisible = !!(
-          cmdWrap && !cmdWrap.classList.contains('hidden') &&
-          cmdMenu && !cmdMenu.classList.contains('hidden') &&
-          !cmdMenu.classList.contains('is-spectator-cmd') &&
-          Momo.UI._lastControlMode === 'command' &&
-          self._guestCommandTurn === st.turnNumber
-        );
-        if (cmdVisible) {
+        if (self._guestCommandTurn === st.turnNumber && self._guestCommandVisible()) {
           self._guestStuckCommandSince = 0;
           return;
         }
-        var now = Date.now();
-        if (!self._guestStuckCommandSince) {
-          self._guestStuckCommandSince = now;
-          return;
-        }
-        if (now - self._guestStuckCommandSince > 1200) {
-          self._inEndTurnPersonalPhase = false;
-          self._turnActorIdx = st.currentPlayerIdx;
-          self._guestCommandTurn = st.turnNumber;
-          self._syncVisuals(false);
-          Momo.UI.setTurnControlMode('command');
-          if (self.netAdapter && typeof self.netAdapter.sendAction === 'function' &&
-              (now - (self._lastGuestWatchdogResyncAt || 0)) >= 2000) {
-            self._lastGuestWatchdogResyncAt = now;
-            self.netAdapter.sendAction({ type: 'resync_request' });
+        if (self._guestCommandTurn === st.turnNumber) {
+          self._lastGuestUiSig = '';
+          self._refreshGuestTurnUI();
+          if (self._guestCommandVisible()) {
+            self._guestStuckCommandSince = 0;
+            return;
           }
-          self._guestStuckCommandSince = now;
+        }
+        var now = Date.now();
+        if (!self._guestStuckCommandSince) self._guestStuckCommandSince = now;
+        if (now - self._guestStuckCommandSince >= 1200 &&
+            now - (self._lastGuestWatchdogResyncAt || 0) >= 2000 && self.netAdapter) {
+          self._lastGuestWatchdogResyncAt = now;
+          self.netAdapter.sendAction({ type: 'resync_request' });
         }
         return;
       }
@@ -7157,40 +7314,32 @@
       this.renderer.setOnlineMode(true);
     }
     var incoming = evt.meta || {};
+    var purchase = this._pendingGuestBulkPurchase;
+    if (purchase && purchase.token === this._gameToken && incoming.bulkSlot === this._localSlotIdx &&
+        incoming.bulkSeq === purchase.seq) {
+      purchase.finish(incoming.bulkResult || { ok: false, reason: '購入結果を確認できませんでした。' });
+    }
     this._inEndTurnPersonalPhase = !!incoming.inEndTurnPersonalPhase;
     this._turnActorIdx = Number.isInteger(incoming.actorIdx)
       ? incoming.actorIdx
       : evt.state.currentPlayerIdx;
-    var isMyIdle = evt.state.currentPlayerIdx === this._localSlotIdx && evt.state.phase === 'idle';
-    var isTurnCommandSync = (
-      incoming.event === 'remote_turn_ready' ||
-      incoming.commandOpen ||
-      (incoming.waitingRemoteSlot === this._localSlotIdx &&
-        incoming.event !== 'stop_resolved' &&
-        !(incoming.event === 'card_used' && incoming.nonTurnEnding === false))
-    );
-    if (isMyIdle && isTurnCommandSync) {
-      this._guestCommandTurn = evt.state.turnNumber;
+    var isMyIdle = evt.state.currentPlayerIdx === this._localSlotIdx && evt.state.phase === 'idle' &&
+      !this._inEndTurnPersonalPhase && this._turnActorIdx === this._localSlotIdx;
+    var localPlayer = evt.state.players[this._localSlotIdx];
+    this._guestCommandTurn = isMyIdle && localPlayer && !localPlayer.isCPU && incoming.commandOpen === true &&
+      incoming.waitingRemoteSlot === this._localSlotIdx ? evt.state.turnNumber : null;
+    if (this._guestCommandTurn !== null) {
       if (Momo.UI._propMenuSpectator) Momo.UI.closePropertyStationMenu();
       if (Momo.UI._spectatorMode) Momo.UI.closeModal(null);
-      if (typeof Momo.UI.hideSpectatorCommandPeek === 'function') Momo.UI.hideSpectatorCommandPeek();
-    } else if (
-      incoming.event === 'turn_start' ||
-      incoming.event === 'end_turn' ||
-      incoming.event === 'end_turn_post' ||
-      incoming.event === 'stop_resolved' ||
-      evt.state.phase !== 'idle' ||
-      (incoming.event === 'card_used' && !(isMyIdle && incoming.waitingRemoteSlot === this._localSlotIdx && incoming.nonTurnEnding))
-    ) {
-      if (!(isMyIdle && incoming.event === 'resync' && incoming.waitingRemoteSlot === this._localSlotIdx)) {
-        this._guestCommandTurn = null;
-      }
+      Momo.UI.hideSpectatorCommandPeek();
+      if (Momo.UI._monthBannerOpen) Momo.UI.hideMonthTransitionBanner();
+      var entrance = document.getElementById('char-entrance-layer');
+      if (entrance && !entrance.classList.contains('hidden')) Momo.UI.hideCharEntrance();
     }
-    if (!incoming.pathBusy && (!this._awaitingActionSeq || !incoming.ack ||
-        (incoming.ack[this._localSlotIdx] || 0) >= this._awaitingActionSeq ||
-        (incoming.rejectedSlot === this._localSlotIdx && incoming.rejectedSeq === this._awaitingActionSeq) ||
-        incoming.event === 'turn_start' ||
-        (incoming.event === 'resync' && (incoming.commandOpen || incoming.waitingRemoteSlot === this._localSlotIdx)))) {
+    var acknowledged = incoming.ack && (incoming.ack[this._localSlotIdx] || 0) >= this._awaitingActionSeq;
+    var rejected = incoming.rejectedSlot === this._localSlotIdx && incoming.rejectedSeq === this._awaitingActionSeq;
+    if (!incoming.pathBusy && (!this._awaitingActionSeq || acknowledged || rejected ||
+        incoming.event === 'turn_start' || incoming.recovery)) {
       this._guestActionLock = false;
       this._awaitingActionSeq = 0;
       clearTimeout(this._actionWatchdog);
@@ -7291,7 +7440,7 @@
     var arrowsShowing = !!(this.renderer && Array.isArray(this.renderer._arrowItems) && this.renderer._arrowItems.length > 0);
     var forceArrows = !!(meta && meta.forceArrows);
     if (!openingModal && !forceArrows && pIdx === this._localSlotIdx && this._lastGuestUiSig === uiSig) {
-      if ((st.phase === 'idle' && Momo.UI._lastControlMode === 'command') ||
+      if ((st.phase === 'idle' && this._guestCommandVisible()) ||
           (st.phase === 'moving' && Momo.UI._lastControlMode === 'moving' && arrowsShowing)) {
         return;
       }
@@ -7313,7 +7462,7 @@
       Momo.UI.hideReachablePanel();
     }
 
-    if (pIdx !== this._localSlotIdx) {
+    if (pIdx !== this._localSlotIdx || (p && p.isCPU)) {
       if (st.phase !== 'moving' && typeof Momo.UI.hideDiceRollBanner === 'function') {
         Momo.UI.hideDiceRollBanner();
       }
@@ -7635,9 +7784,7 @@
                       return r;
                     },
                     buyPropertiesBulk: function (i, stId, propIds) {
-                      var r = self.engine.buyPropertiesBulk ? self.engine.buyPropertiesBulk(i, stId, propIds) : { ok: false };
-                      if (r && r.ok && self.netAdapter) self._sendGuestAction({ type: 'buy_bulk', nodeId: stId, propIds: propIds });
-                      return r;
+                      return self._requestGuestBulkPurchase(stId, propIds);
                     },
                     takeoverProperty100x: function (i, stId, propId) {
                       var r = self.engine.takeoverProperty100x ? self.engine.takeoverProperty100x(i, stId, propId) : { ok: false };

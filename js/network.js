@@ -10,8 +10,26 @@
   var LEGACY_ONLINE_SAVE_KEY = 'momo.online.save.v1';
   var ONLINE_SAVE_SLOT_COUNT = 5;
   var REJOIN_TTL_MS = 24 * 60 * 60 * 1000;
-  var DEFAULT_CLOUD_HTTP_BASE = 'https://yamamoto0128.netlify.app';
-  var DEFAULT_CLOUD_WS_URL = 'wss://yamamoto0128.netlify.app/api/ws';
+
+  var SERVER_CHOICE_KEY = 'momo.online.server';
+  var LEGACY_SERVER_URL = 'https://yamamoto0128.netlify.app';
+  var serverChoice = null;
+
+  function getServerChoice() {
+    if (serverChoice === null) {
+      serverChoice = 'cloudflare';
+      try {
+        if (global.localStorage.getItem(SERVER_CHOICE_KEY) === 'legacy') serverChoice = 'legacy';
+      } catch (e) {}
+    }
+    return serverChoice;
+  }
+
+  function setServerChoice(value) {
+    if (value !== 'legacy' && value !== 'cloudflare') return;
+    serverChoice = value;
+    try { global.localStorage.setItem(SERVER_CHOICE_KEY, value); } catch (e) {}
+  }
 
   function stripTrailingSlash(url) {
     return String(url || '').replace(/\/+$/, '');
@@ -29,9 +47,13 @@
     }
     if (explicitHttp || explicitWs) {
       return {
-        httpBase: stripTrailingSlash(explicitHttp || DEFAULT_CLOUD_HTTP_BASE),
-        wsUrl: explicitWs || DEFAULT_CLOUD_WS_URL
+        httpBase: stripTrailingSlash(explicitHttp),
+        wsUrl: explicitWs
       };
+    }
+
+    if ((opts.serverChoice || getServerChoice()) === 'legacy') {
+      return { httpBase: LEGACY_SERVER_URL, wsUrl: LEGACY_SERVER_URL.replace(/^http/, 'ws') + '/api/ws' };
     }
 
     var loc = global.location;
@@ -43,7 +65,7 @@
         hostname === '127.0.0.1' ||
         hostname === 'localhost' ||
         hostname === 'netlify.app' ||
-        hostname.slice(-12) === '.netlify.app'
+        hostname.endsWith('.netlify.app') || hostname.endsWith('.workers.dev')
       );
       if (search.indexOf('noCloudOrigin') < 0 && host && isCloudOrLocalHost) {
         var origin = stripTrailingSlash(loc.origin || (loc.protocol + '//' + host));
@@ -55,10 +77,12 @@
       }
     }
 
-    return {
-      httpBase: DEFAULT_CLOUD_HTTP_BASE,
-      wsUrl: DEFAULT_CLOUD_WS_URL
-    };
+    var configured = Momo.Updater && Momo.Updater.getConfiguredBaseUrl && Momo.Updater.getConfiguredBaseUrl();
+    if (configured) {
+      var base = new URL(configured).origin;
+      return { httpBase: base, wsUrl: base.replace(/^http/i, 'ws') + '/api/ws' };
+    }
+    return { httpBase: '', wsUrl: '' };
   }
 
   function _xhrJson(method, url, bodyObj, timeoutMs) {
@@ -180,6 +204,7 @@
       playerName: String(info.playerName || '').trim(),
       slotIdx: typeof info.slotIdx === 'number' ? info.slotIdx : 0,
       isHost: !!info.isHost,
+      serverChoice: info.serverChoice || getServerChoice(),
       resumeTicket: String(info.resumeTicket !== undefined ? info.resumeTicket : (existing && existing.resumeTicket) || ''),
       clientId: String(info.clientId !== undefined ? info.clientId : (existing && existing.clientId) || ''),
       tabId: String(info.tabId || getTabInstanceId() || ''),
@@ -459,7 +484,12 @@
     return this.touchHumanActivity();
   };
 
+  function isTurnProgress(payload) {
+    return payload && payload.type === 'STATE_SYNC' && payload.meta && payload.meta.event === 'turn_start';
+  }
+
   BaseNetworkAdapter.prototype._emit = function (evt) {
+    if (evt.type === 'game_event' && isTurnProgress(evt.payload)) this._resetIdleExpireTimer();
     if (typeof this._onEvent === 'function') {
       try {
         this._onEvent(evt);
@@ -651,6 +681,7 @@
 
   LocalAdapter.prototype.broadcastEvent = function (payload) {
     if (!this._connected) return false;
+    if (isTurnProgress(payload)) this._resetIdleExpireTimer();
     if (payload && (payload.type === 'CHAT' || payload.type === 'chat' || (payload.isHuman === true && payload.isCpu !== true))) {
       this.touchHumanActivity();
     }
@@ -1658,8 +1689,9 @@
     return true;
   };
 
-  PeerJSAdapter.prototype.broadcastEvent = function (payload) {
+  PeerJSAdapter.prototype.broadcastEvent = function (payload, recipientSlot) {
     if (!this._connected || !this._isHost) return false;
+    if (isTurnProgress(payload)) this._resetIdleExpireTimer();
     if (payload && (payload.type === 'CHAT' || payload.type === 'chat' || (payload.isHuman === true && payload.isCpu !== true))) {
       this.touchHumanActivity();
     }
@@ -1667,6 +1699,12 @@
       type: 'GAME_EVENT',
       payload: payload
     };
+    if (Number.isInteger(recipientSlot)) {
+      var guest = Object.values(this._guestConns).find(function (entry) {
+        return entry.connected && entry.slotIdx === recipientSlot;
+      });
+      return !!guest && this._sendToGuest(guest.conn, msg);
+    }
     this._broadcastToGuests(msg);
     return true;
   };
@@ -2217,6 +2255,25 @@
         }
         return;
       }
+      if (t === 'GUEST_RECONNECTED') {
+        var rejoinedPeer = String(env.guestPeerId || '');
+        var returningGuest = this._guestConns[rejoinedPeer];
+        if (returningGuest && !returningGuest.connected) {
+          returningGuest.connected = true;
+          var members = this._rebuildHostMembers(this._roomHostName);
+          this._broadcastToGuests({ type: 'lobby_update', members: members });
+          this._emit({ type: 'member_joined', resumed: this._started,
+            member: { slotIdx: returningGuest.slotIdx, peerId: rejoinedPeer, name: returningGuest.name,
+              clientId: returningGuest.clientId, isHost: false, connected: true, appVersion: returningGuest.appVersion },
+            members: members });
+          this._emit({ type: 'lobby_update', members: members });
+        } else if (!returningGuest && !this._started && rejoinedPeer) {
+          this._handleHostGuestJoinPayload(rejoinedPeer, {
+            clientId: env.clientId, name: env.playerName, appVersion: env.appVersion
+          });
+        }
+        return;
+      }
       if (t === 'GUEST_DISCONNECTED') {
         var dropPid = String(env.guestPeerId || env.peerId || env.fromPeerId || '');
         this._handleGuestDropById(dropPid);
@@ -2440,7 +2497,7 @@
     if (nonce !== this._sessionNonce || this._closingIntentionally || !this._connected) return;
     if (attempt > 4) {
       _xhrJson('POST', this.httpBase + '/api/rooms', {
-        action: 'poll',
+        action: 'reconnect',
         roomId: this._roomId,
         role: this._isHost ? 'host' : 'guest',
         peerId: this._peerId,
@@ -3163,15 +3220,21 @@
     });
   };
 
-  CustomServerAdapter.prototype.broadcastEvent = function (payload) {
+  CustomServerAdapter.prototype.broadcastEvent = function (payload, recipientSlot) {
     if (!this._connected || !this._isHost) return false;
+    if (isTurnProgress(payload)) this._resetIdleExpireTimer();
     if (payload && (payload.type === 'CHAT' || payload.type === 'chat' || (payload.isHuman === true && payload.isCpu !== true))) {
       this.touchHumanActivity();
     }
-    return this._broadcastToGuests({
-      type: 'GAME_EVENT',
-      payload: payload
-    });
+    var msg = { type: 'GAME_EVENT', payload: payload };
+    if (Number.isInteger(recipientSlot)) {
+      var guests = this._guestConns;
+      var peerId = Object.keys(guests).find(function (key) {
+        return guests[key].connected && guests[key].slotIdx === recipientSlot;
+      });
+      return this._sendToGuest(peerId, msg);
+    }
+    return this._broadcastToGuests(msg);
   };
 
   CustomServerAdapter.prototype.disconnect = function () {
@@ -3287,9 +3350,12 @@
     this._delegate = cloud;
     return cloud.createRoom(passphrase, playerName, onEvent, createOpts).then(function (res) {
       if (res && res.ok) return res;
-      if (res && res.fallbackEligible && typeof global.Peer === 'function') {
-        var p2p = self._switchToPeerFallback();
-        return p2p.createRoom(passphrase, playerName, onEvent);
+      if (res && res.fallbackEligible && self._delegate === cloud) {
+        if (self.options && self.options.serverChoice === 'legacy' && typeof global.Peer === 'function') {
+          var p2p = self._switchToPeerFallback();
+          return p2p.createRoom(passphrase, playerName, onEvent);
+        }
+        cloud._emit({ type: 'error', code: res.code, message: res.error });
       }
       return res;
     });
@@ -3303,9 +3369,12 @@
     this._delegate = cloud;
     return cloud.joinRoom(passphrase, playerName, onEvent, joinOpts).then(function (res) {
       if (res && res.ok) return res;
-      if (res && res.fallbackEligible && typeof global.Peer === 'function') {
-        var p2p = self._switchToPeerFallback();
-        return p2p.joinRoom(passphrase, playerName, onEvent, joinOpts);
+      if (res && res.fallbackEligible && self._delegate === cloud) {
+        if (self.options && self.options.serverChoice === 'legacy' && typeof global.Peer === 'function') {
+          var p2p = self._switchToPeerFallback();
+          return p2p.joinRoom(passphrase, playerName, onEvent, joinOpts);
+        }
+        cloud._emit({ type: 'error', code: res.code, message: res.error });
       }
       return res;
     });
@@ -3335,8 +3404,8 @@
     return this._delegate ? this._delegate.broadcastState(state, meta) : false;
   };
 
-  HybridAutoAdapter.prototype.broadcastEvent = function (payload) {
-    return this._delegate ? this._delegate.broadcastEvent(payload) : false;
+  HybridAutoAdapter.prototype.broadcastEvent = function (payload, recipientSlot) {
+    return this._delegate ? this._delegate.broadcastEvent(payload, recipientSlot) : false;
   };
 
   HybridAutoAdapter.prototype.touchHumanActivity = function () {
@@ -3363,8 +3432,8 @@
    */
   var RoomDirectory = (function () {
     var DIR_PEER_ID = 'momo-reiwa-lobby-dir-v1';
-    var LOCAL_KEY = 'momo.recentRooms.v1';
-    var BC_NAME = 'momo-reiwa-recent-rooms-v1';
+    var LOCAL_KEY = 'momo.recentRooms.v2.';
+    var BC_NAME = 'momo-reiwa-recent-rooms-v2';
     var ROOM_TTL_MS = 120000;
     var HEARTBEAT_MS = 15000;
     var PEER_TIMEOUT_MS = 2500;
@@ -3469,7 +3538,7 @@
       var raw = '';
       try {
         if (typeof global.localStorage !== 'undefined' && global.localStorage) {
-          raw = global.localStorage.getItem(LOCAL_KEY) || '';
+          raw = global.localStorage.getItem(LOCAL_KEY + getServerChoice()) || '';
         }
       } catch (e) { return []; }
       if (!raw) return [];
@@ -3489,7 +3558,7 @@
       var pruned = pruneRoomList(list).slice(0, 24);
       try {
         if (typeof global.localStorage !== 'undefined' && global.localStorage) {
-          global.localStorage.setItem(LOCAL_KEY, JSON.stringify(pruned));
+          global.localStorage.setItem(LOCAL_KEY + getServerChoice(), JSON.stringify(pruned));
         }
       } catch (e) {}
       return pruned;
@@ -3516,7 +3585,7 @@
         _bc = new global.BroadcastChannel(BC_NAME);
         _bc.onmessage = function (ev) {
           var d = ev && ev.data;
-          if (!d || typeof d !== 'object') return;
+          if (!d || typeof d !== 'object' || d.serverChoice !== getServerChoice()) return;
           if (d.type === 'dir_register' && d.room) {
             var rec = sanitizeRoom(d.room);
             if (rec) {
@@ -3537,7 +3606,7 @@
     function postChannel(payload) {
       var ch = ensureChannel();
       if (!ch) return;
-      try { ch.postMessage(payload); } catch (e) {}
+      try { ch.postMessage(Object.assign({ serverChoice: getServerChoice() }, payload)); } catch (e) {}
     }
 
     function attachUnloadGuard() {
@@ -3837,10 +3906,12 @@
 
     function registerOrPromote(record) {
       if (!record) return Promise.resolve(false);
+      var legacy = getServerChoice() === 'legacy';
       return cloudDirRequest('POST', { action: 'announce', room: record }, 3000).then(function (cloudRes) {
         if (cloudRes && cloudRes.ok && cloudRes.data && cloudRes.data.ok !== false) {
           return true;
         }
+        if (!legacy) return false;
         return sendBrokerRpc({ type: 'dir_register', room: record }, null, PEER_TIMEOUT_MS).then(function (res) {
           if (res && res.ok) return true;
           if (!_activeAnnouncement || _activeAnnouncement.roomId !== record.roomId) return false;
@@ -3949,11 +4020,13 @@
     function fetchRecentRooms(timeoutMs) {
       ensureChannel();
       var localRooms = readLocalRooms();
+      var legacy = getServerChoice() === 'legacy';
       var cloudTimeout = Math.min((typeof timeoutMs === 'number' && timeoutMs > 0) ? timeoutMs : 3000, 3000);
       return cloudDirRequest('GET', null, cloudTimeout).then(function (cloudRes) {
         if (cloudRes && cloudRes.ok && cloudRes.data && Array.isArray(cloudRes.data.rooms)) {
           return pruneRoomList(cloudRes.data.rooms.concat(localRooms));
         }
+        if (!legacy) return localRooms;
         return sendBrokerRpc({ type: 'dir_list' }, 'dir_rooms', timeoutMs || PEER_TIMEOUT_MS).then(function (res) {
           var remoteRooms = (res && res.ok && Array.isArray(res.rooms)) ? res.rooms : [];
           return pruneRoomList(remoteRooms.concat(localRooms));
@@ -4190,9 +4263,9 @@
   }
 
   Momo.Network = {
-    DEFAULT_CLOUD_HTTP_BASE: DEFAULT_CLOUD_HTTP_BASE,
-    DEFAULT_CLOUD_WS_URL: DEFAULT_CLOUD_WS_URL,
     _resolveCloudEndpoints: _resolveCloudEndpoints,
+    getServerChoice: getServerChoice,
+    setServerChoice: setServerChoice,
     BaseNetworkAdapter: BaseNetworkAdapter,
     LocalAdapter: LocalAdapter,
     PeerJSAdapter: PeerJSAdapter,
@@ -4216,7 +4289,8 @@
         if (isCloudBypassedForQa() && !(options && options.forceCloud)) {
           return new PeerJSAdapter(options);
         }
-        return new HybridAutoAdapter(options);
+        var selected = Object.assign({ serverChoice: getServerChoice() }, options);
+        return new HybridAutoAdapter(selected);
       }
       if (m === 'cloud' || m === 'custom' || m === 'server') {
         return new CustomServerAdapter(options);

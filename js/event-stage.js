@@ -849,8 +849,256 @@
     // 3. FINALE STAGE (Lit stadium dais, 4 stepped podiums, spotlight sweep, Peach Trophy, multi-burst aerial fireworks)
     // -------------------------------------------------------------------------
     } else if (group === 'finale') {
-      createDais();
       var fRanks = getEngineRankings(data);
+      var race = new T.Group();
+      var podiumStage = new T.Group();
+      scene.add(race);
+      var racers = data.racers || [];
+      var width = Math.max(1, racers.length) * 1.65;
+      var gateZ = -11.5;
+      var trackColor = 0xa3c3d0;
+      var sleeperColor = 0x614e63;
+      var laneMeshes = [];
+      prop('box', 0x383745, 0, -.19, -11.7, width + 2.1, .35, 38, race);
+      // The landscape batches share the stage's primitive geometry and materials.
+      var scenery = {
+        city: { mesh: new T.Group(), sky: 0xb2cddd, ground: 0x687e83 },
+        homes: { mesh: new T.Group(), sky: 0xa3c7d9, ground: 0x689358 },
+        lake: { mesh: new T.Group(), sky: 0x99b0ca, ground: 0x587963 },
+        hills: { mesh: new T.Group(), sky: 0xdcb7a0, ground: 0x788658 }
+      };
+      var landscapeCuts = {
+        'race-start': scenery.city, 'race-suburb': scenery.homes, 'race-kaiju': scenery.homes,
+        'race-storm': scenery.lake, 'race-gate': scenery.hills, 'race-arrival': scenery.hills
+      };
+      var raceGround = prop('box', 0xffffff, 0, -0.68, -17, width + 62, .65, 78, race, true);
+      raceGround.material = owned(raceGround.material.clone());
+      function landscapeParts(land, shape, poses, shades, luminous) {
+        land.mesh.add(instances(shape, 0xffffff, poses, luminous, shades));
+      }
+
+      var towers = [], towerShades = [], windows = [], windowShades = [];
+      var houses = [], houseShades = [], roofs = [], roofShades = [];
+      var homeFrames = [], frontGardens = [], streetMarks = [];
+      var trees = [], trunks = [], mountains = [], mountainShades = [], reflections = [];
+      var facade = [0x4b7893, 0x8bb2bb, 0xc99d88, 0x6789ac, 0xc1bdac];
+      var paint = [0xf0e3be, 0xffc69a, 0xacc7d2, 0xe4ebd2];
+      var roofPaint = [0x905746, 0x475e7b, 0x475e65, 0xa2714c];
+      [-1, 1].forEach(function (side) {
+        var edge = width / 2;
+        prop('box', 0x555965, side * (edge + 2.85), -.29, -12, 2.1, .11, 43, scenery.city.mesh);
+        prop('box', 0xd5c6a9, side * (edge + 1.65), -.24, -12, .36, .17, 43, scenery.city.mesh);
+        prop('box', 0xbfb8a3, side * (edge + 2.25), -.28, -10, 1.16, .12, 39, scenery.homes.mesh);
+        for (var mark = 0; mark < 15; mark++) {
+          streetMarks.push([side * (edge + 2.85), -.228, 7 - mark * 2.7, .07, .014, .84]);
+        }
+        for (var block = 0; block < 9; block++) {
+          var z = 8 - block * 4.15;
+          var x = side * (edge + 5.2 + (block % 2) * 2.5);
+          var h = 2.4 + ((block * 13 + side + 17) % 9) * .62;
+          towers.push([x, h / 2 - .32, z, 2.35, h, 2.45]);
+          towerShades.push(facade[block % facade.length]);
+          for (var floor = .65; floor < h - .32; floor += .56) {
+            windows.push([x, floor - .28, z + 1.237, 1.84, .17, .028],
+              [x - side * 1.185, floor - .28, z, .028, .17, 1.82]);
+            windowShades.push(block % 3 === 0 ? 0xffe5a6 : 0xb2d9f0, 0x9abdd4);
+          }
+          var houseX = side * (edge + 4.25 + block % 3 * .32);
+          var houseZ = z + side * .51;
+          houses.push([houseX, .17, houseZ, 1.55, 1.03, 1.34]);
+          houseShades.push(paint[block % paint.length]);
+          roofs.push([houseX, .82, houseZ, 1.12, .78, 1.12, Math.PI / 4]);
+          roofShades.push(roofPaint[block % roofPaint.length]);
+          homeFrames.push([houseX - side * .781, .34, houseZ - .29, .025, .31, .33],
+            [houseX, .35, houseZ + .68, .31, .29, .024], [houseX + .53, -.06, houseZ + .68, .22, .49, .025]);
+          frontGardens.push([houseX, -.32, houseZ, 2.06, .08, 1.82]);
+          if (block % 2 === 0) {
+            var rearX = houseX + side * 2.3;
+            houses.push([rearX, .28, houseZ - .64, 1.6, 1.25, 1.46]);
+            houseShades.push(paint[(block + 1) % paint.length]);
+            roofs.push([rearX, .99, houseZ - .64, 1.16, .74, 1.16, Math.PI / 4]);
+            roofShades.push(roofPaint[(block + 1) % roofPaint.length]);
+            homeFrames.push([rearX, .48, houseZ + .102, .46, .36, .024]);
+          }
+          var treeX = side * (edge + 3.07);
+          trees.push([treeX, .93, houseZ + 1.17, .47, .66, .46]);
+          trunks.push([treeX, .18, houseZ + 1.17, .13, 1.02, .13]);
+        }
+        for (var ridge = 0; ridge < 14; ridge++) {
+          var depth = 7 - ridge * 3.2;
+          var slopeHeight = 2.5 + (ridge * 7 % 13) * .38;
+          mountains.push([side * (edge + 9.1 + ridge % 3 * 2.8), slopeHeight * .38 - .32,
+            depth, 6.5 + ridge % 4, slopeHeight, 5.9, ridge * .48]);
+          mountainShades.push([0x698776, 0x75966a, 0x51756c][ridge % 3]);
+        }
+      });
+      landscapeParts(scenery.city, 'box', towers, towerShades);
+      landscapeParts(scenery.city, 'box', windows, windowShades, true);
+      scenery.city.mesh.add(instances('box', 0xe6d3a5, streetMarks, true));
+      landscapeParts(scenery.homes, 'box', houses, houseShades);
+      geo.houseRoof = owned(new T.ConeGeometry(1, 1, 4));
+      landscapeParts(scenery.homes, 'houseRoof', roofs, roofShades);
+      scenery.homes.mesh.add(instances('box', 0x537981, homeFrames, true));
+      scenery.homes.mesh.add(instances('box', 0x86a56a, frontGardens, true));
+      scenery.homes.mesh.add(instances('ball', 0x3f7651, trees, false));
+      landscapeParts(scenery.homes, 'cone', mountains.filter(function (v) { return v[2] < -16; }), mountainShades);
+      scenery.homes.mesh.add(instances('box', 0x685341, trunks, false));
+      landscapeParts(scenery.hills, 'cone', mountains, mountainShades);
+      scenery.hills.mesh.add(instances('cone', 0x487851, trees.map(function (v) {
+        return [v[0] * 1.25, .8, v[2], .65, 2.14, .65];
+      }), false));
+      prop('box', 0x377f9d, width / 2 + 9.9, -.28, -14, 15.5, .10, 45, scenery.lake.mesh, true);
+      prop('box', 0x57a4ac, width / 2 + 2.82, -.219, -14, 1.32, .025, 44, scenery.lake.mesh, true);
+      prop('box', 0xc3ad7a, width / 2 + 1.97, -.24, -14, .57, .15, 44, scenery.lake.mesh, true);
+      prop('box', 0x89664f, width / 2 + 3.75, -.14, -2.8, 4.12, .13, .88, scenery.lake.mesh);
+      scenery.lake.mesh.add(instances('box', 0x6a5145,
+        [[width / 2 + 5.5, .07, -2.42, .13, .50, .13], [width / 2 + 5.5, .07, -3.18, .13, .50, .13]], false));
+      for (var glint = 0; glint < 28; glint++) {
+        reflections.push([width / 2 + 3.2 + (glint * 11 % 17) * .72, -.181,
+          4.5 - glint * 1.39, .55 + glint % 4 * .25, .012, .05 + glint % 3 * .033]);
+      }
+      scenery.lake.mesh.add(instances('box', 0xbddde3, reflections, true));
+      landscapeParts(scenery.lake, 'cone', mountains.filter(function (v) { return v[0] < 0; })
+        .concat(mountains.filter(function (v) { return v[2] < -26; }).map(function (v) {
+          return [v[0] + 4, v[1], v[2] - 6.5, v[3] * 1.4, v[4] * 1.2, v[5], v[6]];
+        })), mountainShades);
+      var clouds = [];
+      for (var puff = 0; puff < 16; puff++) {
+        clouds.push([-32 + puff * 4.4, 5.8 + puff % 3 * .42,
+          -43 - (puff % 4) * 1.4, 3.9 + puff % 3, .36, 1.5]);
+      }
+      race.add(instances('ball', 0xe9f1f1, clouds, true));
+      Object.keys(scenery).forEach(function (key) { race.add(scenery[key].mesh); });
+
+      var pathLamps = [];
+      for (var side = -1; side <= 1; side += 2) {
+        for (var lamp = 0; lamp < 11; lamp++) {
+          pathLamps.push([side * (width / 2 + 0.76), 0.21, 6.4 - lamp * 1.76, 0.20, 0.14, 0.28]);
+        }
+      }
+      race.add(instances('box', 0x78dffe, pathLamps, true));
+      var sleeperCount = 41;
+      var tracks = new T.InstancedMesh(geo.box, owned(new T.MeshStandardMaterial({ roughness: 0.78 })), racers.length * (sleeperCount + 2));
+      race.add(tracks);
+      owned(tracks);
+      var trackPose = new T.Object3D();
+      var trackTint = new T.Color();
+      var railIndex = 0;
+      function trackPart(x, z, sx, sz, tint) {
+        var rail = sz > 1;
+        trackPose.position.set(x, rail ? 0.10 : 0.035, z);
+        trackPose.scale.set(sx, rail ? 0.09 : 0.08, sz);
+        trackPose.updateMatrix();
+        tracks.setMatrixAt(railIndex, trackPose.matrix);
+        tracks.setColorAt(railIndex++, trackTint.setHex(tint));
+      }
+      var winnerX = 0;
+      racers.forEach(function (row, i) {
+        var x = (i - (racers.length - 1) / 2) * 1.65;
+        if (row.idx === data.actorIdx) winnerX = x;
+        trackPart(x - 0.38, -11.2, .12, 37, trackColor);
+        trackPart(x + 0.38, -11.2, .12, 37, trackColor);
+        for (var tie = 0; tie < sleeperCount; tie++) trackPart(x, 6.9 - tie * 0.89, 1.30, 0.19, sleeperColor);
+        var color = getPlayerHexNum(row.idx);
+        var engine = train(row.idx, x, 0.15, 6.1, 1.28) ||
+          prop('box', color, x, 0.38, 6.1, 0.85, 0.52, 1.22);
+        engine.rotation.y = Math.PI;
+        race.add(engine);
+        prop('box', color, x, 0.16, 7.15, 1.35, 0.19, 0.30, race, true);
+        var signal = prop('ball', 0xff6657, x + 0.59, 0.8, -9.30, 0.16, 0.16, 0.16, race, true);
+        signal.material = owned(signal.material.clone());
+        prop('box', 0x314b60, x + 0.59, 0.39, -9.30, 0.10, 0.78, 0.10, race);
+        laneMeshes.push({ engine: engine, signal: signal, order: i, winner: row.idx === data.actorIdx });
+      });
+      var terminus = new T.Group();
+      race.add(terminus);
+      prop('box', 0x293959, 0, 2.32, gateZ, width + 0.22, 0.62, 0.72, terminus);
+      prop('box', 0x71d8e5, 0, 2.56, gateZ + 0.36, width + 0.4, 0.09, 0.13, terminus, true);
+      prop('box', 0x304764, 0, 2.64, gateZ - 1.35, width + 0.9, 0.18, 3.05, terminus);
+      prop('box', 0xf5ca71, 0, 2.13, gateZ - 1.25, width + 0.2, 0.055, 2.45, terminus, true);
+      prop('box', 0x6d859a, 0, 1.54, gateZ - 2.49, width + .80, 1.10, .18, terminus);
+      prop('box', 0x395064, 0, .48, gateZ - 2.91, width + 1.1, .46, 1.55, terminus);
+      var stationWindows = [];
+      for (var pane = -width / 2 + .49; pane < width / 2; pane += .82) {
+        stationWindows.push([pane, 1.57, gateZ - 2.386, .67, .53, .023]);
+      }
+      terminus.add(instances('box', 0xe3c38c, stationWindows, true));
+      [-1, 1].forEach(function (side) {
+        prop('box', 0x293959, side * width / 2, 1.00, gateZ, 0.45, 2.4, 0.68, terminus);
+      });
+      var exitLamp = prop('box', 0xffd564, winnerX, 0.19, gateZ, 1.30, 0.20, 0.82, race, true);
+      var kaiju = cloneSubjectForm('king');
+      if (kaiju) {
+        kaiju.scale.multiplyScalar(0.75);
+        kaiju.position.set(-width * 0.44, 0, -2);
+        race.add(kaiju);
+      }
+      var rockGeometry = owned(new T.DodecahedronGeometry(1, 0));
+      var rock = new T.Group();
+      race.add(rock);
+      rock.position.set(winnerX < 0 ? width * 0.42 : -width * 0.42, 0, -7.2);
+      prop(rockGeometry, 0x534a86, 0, 1.3, 0, 1.35, 1.62, 1.14, rock);
+      prop(rockGeometry, 0x8972bf, -0.66, 0.65, 0.32, 0.71, 0.94, 0.63, rock);
+      [-1, 1].forEach(function (eye) {
+        prop(rockGeometry, 0x71d8e5, eye * 0.33, 1.68, 0.89, 0.22, 0.14, 0.17, rock, true);
+      });
+      var storm = new T.Group();
+      race.add(storm);
+      for (var cloud = 0; cloud < 5; cloud++) {
+        prop('ball', cloud % 2 ? 0x433461 : 0x362f51, (cloud - 2) * width / 5,
+          3.4 + Math.sin(cloud) * 0.28, -3.6, width / 4.6, 0.52, 0.71, storm);
+      }
+      var lightning = new T.Group();
+      storm.add(lightning);
+      prop('box', 0xaeebff, 0.24, 2.76, -3.07, 0.09, 1.2, 0.09, lightning, true).rotation.z = -0.50;
+      prop('box', 0xaeebff, 0.12, 1.97, -3.07, 0.09, 0.70, 0.09, lightning, true).rotation.z = 0.65;
+      var raceActive = false;
+      var raceArrival = false;
+      var previousRaceCut;
+      var raceView;
+      motion(function (t, p, cut) {
+        raceActive = !!cut && cut.indexOf('race-') === 0;
+        raceArrival = cut === 'race-arrival';
+        race.visible = raceActive;
+        podiumStage.visible = !raceActive;
+        if (cut !== previousRaceCut) {
+          previousRaceCut = cut;
+          raceView = landscapeCuts[cut];
+          Object.keys(scenery).forEach(function (key) { scenery[key].mesh.visible = scenery[key] === raceView; });
+          scene.background.setHex(raceView ? raceView.sky : colors[0]);
+          scene.fog.color.copy(scene.background);
+          if (raceView) raceGround.material.color.setHex(raceView.ground);
+        }
+        if (!raceActive) return;
+        terminus.visible = cut === 'race-gate' || raceArrival;
+        if (kaiju) {
+          kaiju.visible = cut === 'race-kaiju';
+          kaiju.position.y = reduced ? 0 : Math.min(0, (p - 0.13) * 9 - 0.48);
+          kaiju.rotation.y = reduced ? 0.4 : Math.sin(t * 1.2) * 0.28;
+        }
+        storm.visible = cut === 'race-storm';
+        lightning.visible = !reduced && Math.sin(t * 3.1) > 0.70;
+        rock.visible = cut === 'race-gate' || raceArrival;
+        exitLamp.visible = raceArrival;
+        laneMeshes.forEach(function (lane) {
+          // Hold position as each obstacle strikes, then regain speed on the available track.
+          var progress = 1.85 * Math.min(p, .19) +
+            1.9 * Math.max(0, Math.min(p, .33) - .23) +
+            1.7 * Math.max(0, Math.min(p, .57) - .42);
+          if (reduced) progress = { 'race-start': 0.08, 'race-suburb': 0.21, 'race-kaiju': 0.29, 'race-storm': 0.48,
+            'race-gate': 0.73, 'race-arrival': 0.91 }[cut] || 0;
+          var stopAt = 0.57 + (lane.order % 4) * 0.048;
+          var distance = Math.min(progress * (0.97 + lane.order % 3 * 0.027), lane.winner ? 0.76 : stopAt);
+          if (lane.winner && raceArrival) {
+            var approach = Math.min(1, Math.max(0, (p - 0.62) / 0.075));
+            distance = reduced ? 1 : 0.74 + 0.26 * (1 - Math.pow(1 - approach, 2));
+          }
+          lane.engine.position.z = 6.1 - 18.35 * distance;
+          lane.signal.material.color.setHex(lane.winner && raceArrival ? 0x61ffb1 : 0xff6657);
+        });
+      });
+      var baseline = new Set(scene.children);
+      createDais();
       var fCount = Math.max(2, Math.min(4, fRanks.length || 4));
       var podiumOrder = [2, 0, 1, 3]; // matches .cine-podium visual order left-to-right: 3rd, 1st, 2nd, 4th
       var podiumXs = [-2.35, -0.78, 0.78, 2.35];
@@ -934,6 +1182,7 @@
       var spotCurX = 0;
 
       motion(function (t, p, cut) {
+        if (raceActive) return;
         cupGroup.rotation.y = reduced ? 0.35 : t * 1.05;
         cupGroup.position.y = 0.65 + Math.sin(t * 1.8) * 0.12;
 
@@ -988,14 +1237,75 @@
           sh.mesh.instanceMatrix.needsUpdate = true;
         }
       });
-      camY = 2.8;
-      startX = 2.2;
-      endX = -0.5;
-      camZ = 10.6;
+      scene.children.slice().forEach(function (child) {
+        if (!baseline.has(child)) podiumStage.add(child);
+      });
+      scene.add(podiumStage);
+      customCam = function (cam, t, p, aspect) {
+        var portrait = Math.max(1, 1.12 / aspect);
+        cam.fov = raceActive ? 43 : 35;
+        if (raceActive) {
+          var sweep = reduced ? 0 : Math.sin(t * 0.46) * .8;
+          var onLake = raceView === scenery.lake;
+          var inTown = raceView === scenery.city || raceView === scenery.homes;
+          if (raceArrival && !reduced) {
+            cam.position.set(winnerX + 5.7 * portrait, 4.6 * portrait, -1.4 + 2.1 * (1 - p));
+            cam.lookAt(winnerX * 0.7, 0.5, -9.7);
+          } else {
+            var chase = reduced ? 0 : Math.min(8.3, p * 17);
+            var suburb = previousRaceCut === 'race-suburb';
+            var bank = onLake ? -3.5 : suburb ? 1.8 : 3.9;
+            var height = (suburb ? 4.7 : inTown ? 6.8 : 8.3) + width * .26;
+            cam.position.set(bank + sweep, height * portrait, (18.6 - chase) * portrait);
+            cam.lookAt(onLake ? 1.4 : 0, -.18, 1.3 - chase);
+          }
+        } else {
+          cam.position.set(2.2 - 2.7 * p, 3.0, 10.6 * portrait - 0.9 * p);
+          cam.lookAt(0, 0.7, 0);
+        }
+      };
 
     // -------------------------------------------------------------------------
     // 4. BOMBY / KING-REVEAL / DESTROY-REVEAL STAGE
     // -------------------------------------------------------------------------
+    } else if (group === 'bomby' && data.transformReveal) {
+      var revealForm = detectBombyForm(kind, data);
+      var returning = revealForm === 'normal';
+      var glow = returning ? 0x8fe4ca : 0xb896fa;
+      var revealModel = cloneSubjectForm(revealForm);
+      var platform = new T.Group();
+      scene.add(platform);
+      prop('cylinder', 0x251d3e, 0, -0.20, 0, 2.25, 0.40, 2.25, platform);
+      var platformRing = prop('ring', glow, 0, 0.02, 0, 1.97, 1.97, 0.63, platform, true);
+      platformRing.rotation.x = -Math.PI / 2;
+      var arcs = new T.Group();
+      scene.add(arcs);
+      for (var shard = 0; shard < 10; shard++) {
+        var angle = shard * TAU / 10;
+        var streak = prop('box', glow, Math.cos(angle) * 2.35, 0.48 + (shard % 3) * 0.35,
+          Math.sin(angle) * 2.35, 0.06, 0.28 + (shard % 3) * 0.13, 0.06, arcs, true);
+        streak.rotation.z = -.27;
+      }
+      if (revealModel) {
+        var revealScale = revealModel.scale.x;
+        motion(function (t, p) {
+          var rise = reduced ? 1 : 1 - Math.pow(1 - Math.min(1, p / .33), 3);
+          revealModel.scale.setScalar(revealScale * (.32 + .68 * rise));
+          revealModel.position.y = .04 + .24 * (1 - rise);
+          revealModel.rotation.y = reduced ? .14 : -.54 + .68 * rise;
+          arcs.rotation.y = reduced ? .1 : t * .52;
+          arcs.scale.setScalar(.70 + .30 * rise);
+          animateClonedSubParts(revealModel, t);
+        });
+      }
+      scene.background.setHex(0x0d0920);
+      scene.fog.color.copy(scene.background);
+      camY = 2.05;
+      camZ = revealForm === 'destroy' ? 7.9 : 8.0;
+      startX = 1.45;
+      endX = .25;
+      target.set(0, 1.05, 0);
+
     } else if (group === 'bomby') {
       var form = detectBombyForm(kind, data);
       var transforming = !!(data.role === 'bomby_transform' || kind === 'king-reveal' || kind === 'destroy-reveal');
@@ -2166,7 +2476,7 @@
     } else if (prio !== 5 && d.autoCloseMs > 0) {
       ttlMs = Math.min(MAX_TTL_TIER_A, Math.max(2400, d.autoCloseMs + 900));
     } else {
-      ttlMs = MAX_TTL_TIER_A;
+      ttlMs = kind === 'finale' ? Math.max(MAX_TTL_TIER_A, d.duration * 1000 + 1000) : MAX_TTL_TIER_A;
     }
 
     var entry = {

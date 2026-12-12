@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/build-netlify.mjs"
+    "build": "node scripts/build-netlify.mjs",
+    "build:updates": "node scripts/build-updates.mjs",
+    "publish:cloudflare": "npm run build:updates -- --publish && npx --yes wrangler@4.170.0 deploy"
   },
   "dependencies": {
     "@netlify/blobs": "latest",

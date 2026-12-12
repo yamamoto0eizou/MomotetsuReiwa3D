@@ -1612,9 +1612,9 @@
   // --- おいどん 全7種の太っ腹アクション ---
   var OIDON_ACTIONS = [
     { id: 'oidon_5dice_money', name: 'サイコロ5個ご祝儀', desc: 'サイコロ5個を振って出た目に応じたお小遣いをくれるでごわす！' },
-    { id: 'oidon_free_props_multi', name: '物件1〜5件無料贈呈', desc: '日本中の未購入物件を1〜5件タダで買ってプレゼントするでごわす！' },
+    { id: 'oidon_free_props_multi', name: '物件1〜2件無料贈呈', desc: '日本中の未購入物件を1〜2件タダで買ってプレゼントするでごわす！' },
     { id: 'oidon_free_station_all', name: '1駅全物件独占プレゼント', desc: 'なんと1駅ぶんの全物件をまとめて無料で買ってやるでごわす！' },
-    { id: 'oidon_1dice_reroll', name: '1マス移動＆再発動', desc: 'サイコロ1個だけ進ませて、さらにもう1回おいどんパワー発動でごわす！' },
+    { id: 'oidon_1dice_reroll', name: '追加サイコロ＆再発動', desc: 'サイコロ1個だけ進ませて、さらにもう1回おいどんパワー発動でごわす！' },
     { id: 'oidon_super_card_world', name: 'スーパーカード大盤振る舞い', desc: '今月は全国のカード駅を強化し、さらに極上S級カードを1枚進呈でごわす！' },
     { id: 'oidon_freeze_rivals', name: '他社長みんな足止め', desc: '他の社長全員を次のターン動けなくしてやったでごわす！今のうちに走るでごわす！' },
     { id: 'oidon_goal_warp_farewell', name: '目的地ワープ＆感動のお別れ', desc: '社長を直接目的地まで運んでやるでごわす！おいどんの旅はここまででごわすな…！' }
@@ -1664,10 +1664,10 @@
     { id: 'boom_commerce',   title: '駅前再開発オープン！',       type: 'industry_bonus', category: '商業', mult: 0.5, desc: '全国の「商業」物件に来店客殺到！特別配当！' },
     { id: 'boom_railway',    title: '全国ダイヤ改正大成功！',     type: 'industry_bonus', category: '鉄道', mult: 0.75, desc: '全国の「鉄道」物件利用者が急増！鉄道オーナー大儲け！' },
     { id: 'japan_no1_event', title: '日本一業種王 表彰式！',      type: 'japan_no1',      desc: '特定業種で日本一多くの物件を持つ社長に豪華な表彰賞金！' },
-    { id: 'sakura_front',    title: '桜前線 満開ニュース！',      type: 'sakura_front',   desc: '春の桜前線北上！該当地域の青マス収入アップ＆観光大盛況！' },
+    { id: 'sakura_front',    title: '桜前線 満開ニュース！',      type: 'sakura_front',   desc: '春の桜前線北上！青マス収入アップ＆観光物件に臨時配当のチャンス！' },
     { id: 'autumn_front',    title: '紅葉前線 見頃到来！',        type: 'autumn_front',   desc: '列島が紅に染まる！観光客急増で各地の観光業に恵み！' },
     { id: 'typhoon_alert',   title: '大型台風 上陸警報！',        type: 'typhoon',        desc: '交通網が乱れ一部社長の資金に修繕費ダメージ…！' },
-    { id: 'heavy_snow_alert',title: '記録的豪雪 ニュース！',      type: 'blizzard',       desc: '北国・山沿いで豪雪！除雪費が発生するが冬景色観光も注目！' }
+    { id: 'heavy_snow_alert',title: '記録的豪雪 ニュース！',      type: 'blizzard',       desc: '北国・山沿いで豪雪！一部の社長に除雪費が発生！' }
   ];
 
   // --- 記念仙人マイルストーン ---

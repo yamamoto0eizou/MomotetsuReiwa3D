@@ -3,17 +3,15 @@
 
   var Momo = (global.Momo = global.Momo || {});
 
-  var CURRENT_VERSION = '2026.11.30.15';
-  var PRIMARY_CLOUD_BASE_URL = 'https://yamamoto0128.netlify.app/';
-  var SECONDARY_MIRROR_BASE_URL = 'https://yamamoto0eizou.github.io/MomotetsuReiwa3D/';
-  var NETLIFY_PLAY_URL = 'https://yamamoto0128.netlify.app/play.html';
-  var REMOTE_BASE_URLS = [
-    PRIMARY_CLOUD_BASE_URL,
-    SECONDARY_MIRROR_BASE_URL
-  ];
-  var LOCAL_MANIFEST_URL = './js/version-manifest.js';
+  var CURRENT_VERSION = '2026.12.12.1';
+  var DEFAULT_UPDATE_BASE_URL = 'https://momo-railway.chatter-heart.workers.dev/';
+  var UPDATE_SERVER_STORAGE_KEY = 'momo.updateServer';
   var REQUEST_TIMEOUT_MS = 5000;
   var FILE_DOWNLOAD_TIMEOUT_MS = 30000;
+  var ZIP_DOWNLOAD_TIMEOUT_MS = 120000;
+  var ZIP_FOLDER = 'MomotetsuReiwa3D/';
+  var MAX_ZIP_BYTES = 64 * 1024 * 1024;
+  var MAX_UNPACKED_BYTES = 128 * 1024 * 1024;
   var AUTO_CHECK_DELAY_MS = 1200;
   var AUTO_CHECK_INTERVAL_MS = 180000;
   var FOCUS_CHECK_COOLDOWN_MS = 30000;
@@ -56,53 +54,42 @@
   }
 
   function normalizeRemoteBaseUrl(raw) {
-    var trimmed = String(raw == null ? '' : raw).trim();
-    if (!trimmed) return '';
-    return trimmed.replace(/\/+$/, '') + '/';
-  }
-
-  function getSameOriginBaseUrl() {
-    if (!isHttpOriginProtocol() || !global.location || !global.location.href) return '';
     try {
-      return normalizeRemoteBaseUrl(new URL('./', global.location.href).href);
+      var url = new URL(String(raw || '').trim());
+      var loopback = url.hostname === 'localhost' || url.hostname === '127.0.0.1';
+      if ((url.protocol !== 'https:' && !(loopback && url.protocol === 'http:')) ||
+          url.username || url.password || url.search || url.hash) return '';
+      return url.href.replace(/\/+$/, '') + '/';
     } catch (e) {
       return '';
     }
   }
 
-  function getOrderedMirrorBaseUrls() {
-    var list = [];
-    function pushUnique(url) {
-      var norm = normalizeRemoteBaseUrl(url);
-      if (norm && list.indexOf(norm) < 0) list.push(norm);
-    }
+  function getSameOriginBaseUrl() {
+    if (!isHttpOriginProtocol()) return '';
+    return normalizeRemoteBaseUrl(new URL('./', global.location.href).href);
+  }
 
-    if (_remoteBaseOverride !== null) {
-      var ov = normalizeRemoteBaseUrl(_remoteBaseOverride);
-      if (!ov) return [];
-      pushUnique(ov);
-    }
-
-    var sameOrigin = getSameOriginBaseUrl();
-    if (sameOrigin) pushUnique(sameOrigin);
-    for (var i = 0; i < REMOTE_BASE_URLS.length; i++) {
-      pushUnique(REMOTE_BASE_URLS[i]);
-    }
-    return list;
+  function getConfiguredBaseUrl() {
+    if (_remoteBaseOverride !== null) return _remoteBaseOverride;
+    try {
+      var configured = normalizeRemoteBaseUrl(global.localStorage.getItem(UPDATE_SERVER_STORAGE_KEY));
+      if (configured) return configured;
+    } catch (e) {}
+    return normalizeRemoteBaseUrl(DEFAULT_UPDATE_BASE_URL);
   }
 
   function getRemoteBaseUrl() {
-    if (_remoteBaseOverride !== null) {
-      return normalizeRemoteBaseUrl(_remoteBaseOverride);
-    }
-    if (_activeRemoteBase) return normalizeRemoteBaseUrl(_activeRemoteBase);
-    var mirrors = getOrderedMirrorBaseUrls();
-    return mirrors.length > 0 ? mirrors[0] : PRIMARY_CLOUD_BASE_URL;
+    return _activeRemoteBase || getConfiguredBaseUrl() || getSameOriginBaseUrl();
   }
 
-  function setRemoteBaseUrl(url) {
-    _remoteBaseOverride = url == null ? null : String(url);
+  function setRemoteBaseUrl(url, remember) {
+    _remoteBaseOverride = url == null ? null : normalizeRemoteBaseUrl(url);
     _activeRemoteBase = null;
+    _latestManifest = null;
+    if (remember && _remoteBaseOverride) {
+      try { global.localStorage.setItem(UPDATE_SERVER_STORAGE_KEY, _remoteBaseOverride); } catch (e) {}
+    }
     return getRemoteBaseUrl();
   }
 
@@ -441,12 +428,18 @@
     }
   }
 
-  function downloadArrayBufferXhr(url) {
+  function downloadArrayBufferXhr(url, archiveSize) {
     return new Promise(function (resolve, reject) {
       var xhr = new global.XMLHttpRequest();
       xhr.open('GET', url, true);
       xhr.responseType = 'arraybuffer';
-      xhr.timeout = FILE_DOWNLOAD_TIMEOUT_MS;
+      xhr.timeout = archiveSize ? ZIP_DOWNLOAD_TIMEOUT_MS : FILE_DOWNLOAD_TIMEOUT_MS;
+      if (archiveSize) {
+        xhr.onprogress = function (event) {
+          if (event.loaded > archiveSize) xhr.abort();
+        };
+        xhr.onabort = function () { reject(new Error('更新ZIPのサイズが配信情報と一致しません。')); };
+      }
       xhr.onload = function () {
         if (xhr.status >= 200 && xhr.status < 300 && xhr.response) {
           resolve(xhr.response);
@@ -460,54 +453,39 @@
     });
   }
 
-  function writeFileToDirHandle(rootHandle, relPath, arrayBuffer) {
-    var clean = String(relPath || '').replace(/^\/+/, '');
-    var parts = clean.split('/').filter(Boolean);
-    if (parts.length === 0) return Promise.reject(new Error('Empty path'));
-    var fileName = parts.pop();
-
-    var dirPromise = Promise.resolve(rootHandle);
+  async function resolveFileLocation(rootHandle, relPath, create) {
+    var parts = relPath.split('/');
+    var name = parts.pop();
+    var dir = rootHandle;
     for (var i = 0; i < parts.length; i++) {
-      (function (seg) {
-        dirPromise = dirPromise.then(function (curDir) {
-          return curDir.getDirectoryHandle(seg, { create: true });
-        });
-      })(parts[i]);
+      dir = await dir.getDirectoryHandle(parts[i], { create: create });
     }
+    return { dir: dir, name: name };
+  }
 
-    return dirPromise.then(function (targetDir) {
-      return targetDir.getFileHandle(fileName, { create: true });
-    }).then(function (fileHandle) {
-      return fileHandle.createWritable();
-    }).then(function (writable) {
-      return writable.write(arrayBuffer).then(function () {
-        return writable.close();
-      });
-    });
+  async function writeFileToDirHandle(rootHandle, relPath, arrayBuffer) {
+    var target = await resolveFileLocation(rootHandle, relPath, true);
+    var handle = await target.dir.getFileHandle(target.name, { create: true });
+    var writable = await handle.createWritable();
+    try {
+      await writable.write(arrayBuffer);
+      await writable.close();
+    } catch (err) {
+      if (typeof writable.abort === 'function') await writable.abort().catch(function () {});
+      throw err;
+    }
+  }
+
+  async function readFileFromDirHandle(rootHandle, relPath) {
+    var target = await resolveFileLocation(rootHandle, relPath, false);
+    var handle = await target.dir.getFileHandle(target.name);
+    return handle.getFile();
   }
 
   function readTextFromDirHandle(rootHandle, relPath) {
-    var clean = String(relPath || '').replace(/^\/+/, '');
-    var parts = clean.split('/').filter(Boolean);
-    if (parts.length === 0) return Promise.resolve(null);
-    var fileName = parts.pop();
-    var dirPromise = Promise.resolve(rootHandle);
-    for (var i = 0; i < parts.length; i++) {
-      (function (seg) {
-        dirPromise = dirPromise.then(function (curDir) {
-          return curDir.getDirectoryHandle(seg);
-        });
-      })(parts[i]);
-    }
-    return dirPromise.then(function (targetDir) {
-      return targetDir.getFileHandle(fileName);
-    }).then(function (fileHandle) {
-      return fileHandle.getFile();
-    }).then(function (file) {
+    return readFileFromDirHandle(rootHandle, relPath).then(function (file) {
       return file.text();
-    }).catch(function () {
-      return null;
-    });
+    }).catch(function () { return null; });
   }
 
   function verifyWrittenVersion(rootHandle, fileList, targetVer) {
@@ -549,53 +527,98 @@
     if (btnLocal) btnLocal.disabled = !!busy;
   }
 
-  function getDownloadMirrorCandidates() {
-    var out = [];
-    function add(u) {
-      var norm = normalizeRemoteBaseUrl(u);
-      if (norm && out.indexOf(norm) < 0) out.push(norm);
-    }
-    if (_activeRemoteBase) add(_activeRemoteBase);
-    add(getRemoteBaseUrl());
-    var ordered = getOrderedMirrorBaseUrls();
-    for (var i = 0; i < ordered.length; i++) {
-      add(ordered[i]);
-    }
-    for (var j = 0; j < REMOTE_BASE_URLS.length; j++) {
-      add(REMOTE_BASE_URLS[j]);
-    }
-    return out;
+  function releaseBase(serverBase, version) {
+    return serverBase + 'releases/' + encodeURIComponent(version) + '/';
   }
 
-  function downloadFileFromMirrors(relPath, targetVer, mirrorBases) {
-    var bases = Array.isArray(mirrorBases) && mirrorBases.length > 0 ? mirrorBases : getDownloadMirrorCandidates();
-    if (bases.length === 0) {
-      return Promise.reject(new Error('No download mirror available for ' + relPath));
-    }
-    var lastErr = null;
-    function tryAt(idx) {
-      if (idx >= bases.length) {
-        return Promise.reject(lastErr || new Error('All mirrors failed for ' + relPath));
+  function verifyDownload(buffer, expected) {
+    return global.crypto.subtle.digest('SHA-256', buffer).then(function (digest) {
+      var hex = Array.from(new Uint8Array(digest)).map(function (byte) {
+        return byte.toString(16).padStart(2, '0');
+      }).join('');
+      if (hex !== expected) throw new Error('配信ファイルの検証に失敗しました');
+      return buffer;
+    });
+  }
+
+  async function downloadRelease(manifest, files) {
+    var base = releaseBase(manifest.serverBase, manifest.version);
+    var archive = manifest.archive;
+    var unpacked;
+    if (archive) {
+      if (!global.fflate || typeof global.fflate.unzipSync !== 'function') {
+        throw new Error('ZIPを展開するためのファイルが見つかりません。');
       }
-      var base = bases[idx];
-      var fileUrl = base + relPath + '?v=' + encodeURIComponent(targetVer) + '&t=' + Date.now();
-      return downloadArrayBufferXhr(fileUrl).then(function (buf) {
-        _activeRemoteBase = base;
-        return buf;
-      }).catch(function (err) {
-        lastErr = err;
-        return tryAt(idx + 1);
-      });
+      setProgressMessage('更新ZIPをダウンロードしています…', false);
+      var buffer = await downloadArrayBufferXhr(base + 'game.zip', archive.size);
+      if (buffer.byteLength !== archive.size) throw new Error('更新ZIPのサイズが配信情報と一致しません。');
+      await verifyDownload(buffer, archive.sha256);
+      var names = new Set(files.map(function (file) { return ZIP_FOLDER + file; }));
+      var totalSize = 0;
+      unpacked = global.fflate.unzipSync(new Uint8Array(buffer), { filter: function (entry) {
+        if (!names.delete(entry.name)) throw new Error('更新ZIPに予期しないファイルがあります。');
+        totalSize += entry.originalSize;
+        if (totalSize > MAX_UNPACKED_BYTES) throw new Error('展開後の更新ZIPが大きすぎます。');
+        return true;
+      }});
+      if (names.size) throw new Error('更新ZIPに必要なファイルが含まれていません。');
     }
-    return tryAt(0);
+    var downloaded = [];
+    for (var i = 0; i < files.length; i++) {
+      var file = files[i];
+      var body = unpacked ? unpacked[ZIP_FOLDER + file] : await downloadArrayBufferXhr(base + file);
+      await verifyDownload(body, manifest.sha256[file]);
+      downloaded.push({ path: file, data: body });
+      setProgressMessage('更新ファイルを確認中 (' + downloaded.length + ' / ' + files.length + ')…', false);
+    }
+    return downloaded;
+  }
+
+  async function replaceRelease(rootHandle, files, targetVersion) {
+    // Save the current bytes before writing. A File object alone can become unreadable after replacement.
+    var backups = [];
+    for (var i = 0; i < files.length; i++) {
+      var path = files[i].path;
+      var original = await readFileFromDirHandle(rootHandle, path).catch(function (err) {
+        if (err.name !== 'NotFoundError') throw err;
+        return null;
+      });
+      backups.push(original ? await original.arrayBuffer() : null);
+    }
+
+    var attempted = 0;
+    try {
+      for (var j = 0; j < files.length; j++) {
+        attempted = j + 1;
+        await writeFileToDirHandle(rootHandle, files[j].path, files[j].data);
+      }
+      var verified = await verifyWrittenVersion(rootHandle, files.map(function (file) { return file.path; }), targetVersion);
+      if (!verified) throw new Error('上書き後にバージョンを確認できませんでした。');
+    } catch (err) {
+      var rollbackFailed = false;
+      for (var k = attempted - 1; k >= 0; k--) {
+        var old = backups[k];
+        var relPath = files[k].path;
+        try {
+          if (old) await writeFileToDirHandle(rootHandle, relPath, old);
+          else {
+            var target = await resolveFileLocation(rootHandle, relPath, false);
+            await target.dir.removeEntry(target.name);
+          }
+        } catch (rollbackErr) {
+          if (rollbackErr.name !== 'NotFoundError') rollbackFailed = true;
+        }
+      }
+      if (rollbackFailed) throw new Error('更新に失敗し、一部のファイルを復元できませんでした。更新をやり直してください。');
+      throw err;
+    }
   }
 
   function syncLocalFolder(manifest, opts) {
     if (_syncPromise) return _syncPromise;
     var options = opts || {};
     var interactive = options.interactive !== false;
-    var mirrorBases = getDownloadMirrorCandidates();
-    if (mirrorBases.length === 0) {
+    if (!getRemoteBaseUrl()) {
       return Promise.resolve({ ok: false, reason: 'no_remote_base' });
     }
 
@@ -606,14 +629,19 @@
         return res && res.manifest ? res.manifest : target;
       });
 
+    var initialPick = interactive ? openDirectoryPickerPreferGameDir(null).then(function (picked) {
+      return { picked: picked };
+    }) : null;
+    if (initialPick) initialPick.catch(function () {});
     _syncPromise = filesPromise.then(function (resolvedManifest) {
       if (!resolvedManifest || !Array.isArray(resolvedManifest.files) || resolvedManifest.files.length === 0) {
         setProgressMessage('最新ファイル一覧の取得に失敗しました。通信状況をご確認のうえ再度お試しください。', true);
         return { ok: false, reason: 'no_files_list' };
       }
 
-      var targetVer = String(resolvedManifest.version || CURRENT_VERSION);
-      var pickPromise = loadSavedDirHandle().then(function (savedHandle) {
+      var targetVer = resolvedManifest.version;
+      // The picker must be opened from the original click, before an IndexedDB round trip.
+      var pickPromise = initialPick || loadSavedDirHandle().then(function (savedHandle) {
         return ensureReadWritePermission(savedHandle, interactive).then(function (ok) {
           if (ok && savedHandle) {
             return resolveGameRootHandle(savedHandle).then(function (resolvedSaved) {
@@ -647,35 +675,14 @@
 
           var rootHandle = resolved.handle;
           return saveDirHandle(rootHandle).then(function () {
-            var fileList = resolvedManifest.files.slice();
+            var fileList = resolvedManifest.files.filter(function (file) { return file !== 'play.html'; });
+            fileList.push('play.html');
             var total = fileList.length;
-            var done = 0;
-            var activeMirrors = getDownloadMirrorCandidates();
             setDialogButtonsBusy(true);
-            setProgressMessage('ローカルフォルダを更新中 (0 / ' + total + ')...', false);
-
-            var seq = Promise.resolve();
-            for (var fi = 0; fi < fileList.length; fi++) {
-              (function (relPath) {
-                seq = seq.then(function () {
-                  return downloadFileFromMirrors(relPath, targetVer, activeMirrors).then(function (buf) {
-                    return writeFileToDirHandle(rootHandle, relPath, buf);
-                  }).then(function () {
-                    done++;
-                    setProgressMessage('ローカルフォルダを更新中 (' + done + ' / ' + total + ')：' + relPath, false);
-                  });
-                });
-              })(fileList[fi]);
-            }
-
-            return seq.then(function () {
-              return verifyWrittenVersion(rootHandle, fileList, targetVer);
-            }).then(function (verified) {
-              if (!verified) {
-                setDialogButtonsBusy(false);
-                setProgressMessage('上書き後のファイル検証で v' + targetVer + ' への反映を確認できませんでした。現在開いている「' + getTargetFolderDisplayName() + '」フォルダを選択して再度お試しください。', true);
-                return { ok: false, reason: 'verify_mismatch' };
-              }
+            return downloadRelease(resolvedManifest, fileList).then(function (downloaded) {
+              setProgressMessage('検証済みファイルを保存しています…', false);
+              return replaceRelease(rootHandle, downloaded, targetVer);
+            }).then(function () {
               setProgressMessage('更新完了（v' + targetVer + '）！最新版を読み込みます...', false);
               safeSessionSet(SESSION_AUTO_UPDATED_KEY, targetVer);
               if (Momo.UI && typeof Momo.UI.showToast === 'function') {
@@ -704,8 +711,8 @@
         }
         if (errName === 'SecurityError' || errName === 'UnsupportedError') {
           var guide = global.location && global.location.protocol === 'file:'
-            ? 'お使いのブラウザまたは file:// 環境ではフォルダへの直接書き込みが制限されています。下の「ブラウザ版（Netlify）を開く」から最新版をすぐに遊べます。'
-            : 'このブラウザではローカルフォルダの上書き更新に対応していません（Chrome / Edge 最新版をご使用ください）。';
+            ? 'お使いのブラウザまたは file:// 環境ではフォルダへの直接書き込みが制限されています。下の「更新ZIPをダウンロード」から新しいフォルダに展開できます。'
+            : 'このブラウザではローカルフォルダの上書き更新に対応していません。「更新ZIPをダウンロード」をお使いください。';
           setProgressMessage(guide, true);
           return { ok: false, reason: errName };
         }
@@ -736,7 +743,17 @@
   }
 
   function isUpdateManifest(manifest) {
-    return !!manifest && /^\d+(\.\d+){1,3}$/.test(String(manifest.version || ''));
+    if (!manifest || !/^\d{4}\.\d{1,2}\.\d{1,2}\.\d+$/.test(manifest.version) ||
+        !Array.isArray(manifest.files) || manifest.files.length > 160 ||
+        !manifest.files.includes('play.html') || !manifest.files.includes('js/updater.js') ||
+        !manifest.files.includes('js/version-manifest.js') || !manifest.sha256) return false;
+    if (manifest.archive && (!Number.isInteger(manifest.archive.size) || manifest.archive.size <= 0 ||
+        manifest.archive.size > MAX_ZIP_BYTES || !/^[0-9a-f]{64}$/.test(manifest.archive.sha256))) return false;
+    return new Set(manifest.files).size === manifest.files.length && manifest.files.every(function (file) {
+      return typeof file === 'string' && /^(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)+$/.test(file) &&
+        /^(play\.html$|index\.html$|(?:js|css|assets|vendor)\/)/.test(file) &&
+        /^[0-9a-f]{64}$/.test(manifest.sha256[file]);
+    });
   }
 
   function showUpdateDialog(manifest) {
@@ -767,9 +784,8 @@
         btnLocal.onclick = function () {
           safeSessionSet(SESSION_AUTO_UPDATED_KEY, version);
           try {
-            var reloadUrl = new URL(global.location.href);
+            var reloadUrl = new URL('play.html', manifest.serverBase);
             reloadUrl.searchParams.set('v', version);
-            reloadUrl.searchParams.set('t', String(Date.now()));
             global.location.href = reloadUrl.href;
           } catch (eReload) {
             global.location.reload();
@@ -786,31 +802,12 @@
           syncLocalFolder(manifest, { interactive: true });
         };
       }
-      var actionsRow = dialog.querySelector('.update-banner-actions') || (btnLocal && btnLocal.parentNode);
-      if (!btnOpenWeb && actionsRow && typeof doc.createElement === 'function') {
-        btnOpenWeb = doc.createElement('button');
-        btnOpenWeb.type = 'button';
-        btnOpenWeb.id = 'btn-update-open-web';
-        btnOpenWeb.textContent = 'ブラウザ版（Netlify）を開く';
-        if (btnCancel && btnCancel.parentNode === actionsRow) {
-          actionsRow.insertBefore(btnOpenWeb, btnCancel);
-        } else {
-          actionsRow.appendChild(btnOpenWeb);
-        }
-      }
       if (btnOpenWeb) {
         btnOpenWeb.hidden = false;
-        btnOpenWeb.textContent = 'ブラウザ版（Netlify）を開く';
-        btnOpenWeb.onclick = function () {
-          try {
-            if (typeof global.open === 'function') {
-              global.open(NETLIFY_PLAY_URL, '_blank', 'noopener');
-            } else if (global.location) {
-              global.location.href = NETLIFY_PLAY_URL;
-            }
-          } catch (eOpen) {}
-        };
+        btnOpenWeb.textContent = '更新ZIPをダウンロード';
+        btnOpenWeb.href = releaseBase(manifest.serverBase, version) + 'game.zip';
       }
+
     }
 
     function postponeUpdate() {
@@ -864,7 +861,7 @@
           return resolveGameRootHandle(savedHandle).then(function (resolved) {
             if (!resolved || !resolved.found) return;
             return syncLocalFolder(manifest, { interactive: false }).then(function (syncRes) {
-              if (!syncRes || !syncRes.ok) {
+              if (!syncRes || (!syncRes.ok && !syncRes.error)) {
                 setProgressMessage('自動上書きを完了できませんでした。下の「ローカルフォルダを上書き更新」ボタンからお試しください。', true);
               }
             });
@@ -885,83 +882,27 @@
     return handleManifest(manifest, options);
   }
 
-  function loadManifestFromUrl(manifestUrl, sourceLabel) {
-    var doc = global.document;
-    return new Promise(function (resolve) {
-      var script = doc.createElement('script');
-      var previousCallback = global.__momoOnVersionManifest;
-      var previousManifest = global.__MOMO_LATEST_MANIFEST__;
-      var received = null;
-      var settled = false;
-      var timeout = setTimeout(function () { finish(null); }, REQUEST_TIMEOUT_MS);
-
-      function finish(manifest) {
-        if (settled) return;
-        settled = true;
-        clearTimeout(timeout);
-        global.__momoOnVersionManifest = previousCallback;
-        if (script.parentNode) script.parentNode.removeChild(script);
-        if (!isUpdateManifest(manifest)) {
-          global.__MOMO_LATEST_MANIFEST__ = previousManifest;
-          resolve(null);
-          return;
-        }
-        resolve({ manifest: manifest, source: sourceLabel || 'local' });
-      }
-
-      global.__momoOnVersionManifest = function (manifest) {
-        received = manifest;
-      };
-      script.async = true;
-      script.src = manifestUrl + '?t=' + Date.now();
-      script.onload = function () {
-        var result = global.__MOMO_LATEST_MANIFEST__;
-        finish(received || (result !== previousManifest ? result : null));
-      };
-      script.onerror = function () { finish(null); };
-      (doc.head || doc.body || doc.documentElement).appendChild(script);
-    });
-  }
-
   function loadManifest() {
-    var mirrors = getOrderedMirrorBaseUrls();
-    if (mirrors.length === 0) {
-      return loadManifestFromUrl(LOCAL_MANIFEST_URL, 'local');
-    }
-
-    var sameOrigin = getSameOriginBaseUrl();
-    var shouldAlsoCheckCloud = isHttpOriginProtocol() &&
-      _remoteBaseOverride === null &&
-      sameOrigin &&
-      mirrors[0] === sameOrigin &&
-      sameOrigin !== PRIMARY_CLOUD_BASE_URL &&
-      mirrors.indexOf(PRIMARY_CLOUD_BASE_URL) >= 0;
-
-    function tryMirrorAt(idx) {
-      if (idx >= mirrors.length) {
-        return loadManifestFromUrl(LOCAL_MANIFEST_URL, 'local');
-      }
-      var base = mirrors[idx];
-      return loadManifestFromUrl(base + 'js/version-manifest.js', 'remote').then(function (res) {
-        if (!res || !res.manifest) {
-          return tryMirrorAt(idx + 1);
+    var base = getRemoteBaseUrl();
+    if (!base) return Promise.resolve(null);
+    return new Promise(function (resolve) {
+      var xhr = new global.XMLHttpRequest();
+      xhr.open('GET', base + 'version-manifest.json', true);
+      xhr.responseType = 'json';
+      xhr.timeout = REQUEST_TIMEOUT_MS;
+      xhr.onload = function () {
+        var manifest = xhr.response;
+        if (xhr.status >= 200 && xhr.status < 300 && isUpdateManifest(manifest)) {
+          _activeRemoteBase = base;
+          manifest.serverBase = base;
+          resolve({ manifest: manifest, source: 'remote' });
+        } else {
+          resolve(null);
         }
-        var picked = { manifest: res.manifest, source: 'remote', remoteBase: base };
-        if (idx === 0 && shouldAlsoCheckCloud) {
-          return loadManifestFromUrl(PRIMARY_CLOUD_BASE_URL + 'js/version-manifest.js', 'remote').then(function (cloudRes) {
-            if (cloudRes && cloudRes.manifest && compareVersions(cloudRes.manifest.version, picked.manifest.version) > 0) {
-              picked = { manifest: cloudRes.manifest, source: 'remote', remoteBase: PRIMARY_CLOUD_BASE_URL };
-            }
-            _activeRemoteBase = picked.remoteBase;
-            return picked;
-          });
-        }
-        _activeRemoteBase = picked.remoteBase;
-        return picked;
-      });
-    }
-
-    return tryMirrorAt(0);
+      };
+      xhr.onerror = xhr.ontimeout = function () { resolve(null); };
+      xhr.send();
+    });
   }
 
   function checkForUpdate(opts) {
@@ -1005,7 +946,6 @@
     var doc = global.document;
     if (!doc) return;
     hookTitleScreen();
-
     var versionTextEl = doc.getElementById('title-version-text');
     if (versionTextEl) {
       versionTextEl.textContent = 'v' + CURRENT_VERSION;
@@ -1016,15 +956,34 @@
       btnCheck._updaterBound = true;
       btnCheck.addEventListener('click', function () {
         if (btnCheck.disabled) return;
+        if (!getRemoteBaseUrl()) {
+          var server = global.prompt('更新サーバーの HTTPS URL を入力してください。');
+          if (!server || !normalizeRemoteBaseUrl(server)) return;
+          setRemoteBaseUrl(server, true);
+        }
         btnCheck.disabled = true;
         checkForUpdate({ manual: true, force: true }).then(function (res) {
-          btnCheck.disabled = false;
           if (!res || res.hasUpdate || !Momo.UI || typeof Momo.UI.showToast !== 'function') return;
           if (res.ok && res.source === 'remote') {
             Momo.UI.showToast('最新バージョンです（v' + CURRENT_VERSION + '）');
           } else {
-            Momo.UI.showToast('オンラインの更新情報を取得できませんでした（手元の v' + CURRENT_VERSION + ' で遊べます）');
+            var replacement = normalizeRemoteBaseUrl(global.prompt(
+              '更新情報を取得できませんでした。更新先を変更する場合は、配布元の HTTPS URL を入力してください。',
+              getRemoteBaseUrl()
+            ));
+            if (replacement && replacement !== getRemoteBaseUrl()) {
+              setRemoteBaseUrl(replacement, true);
+              return checkForUpdate({ manual: true, force: true });
+            } else {
+              Momo.UI.showToast('更新情報を取得できませんでした。現在のバージョンで遊べます。');
+            }
           }
+        }).catch(function () {
+          if (Momo.UI && typeof Momo.UI.showToast === 'function') {
+            Momo.UI.showToast('更新の確認に失敗しました。もう一度お試しください。');
+          }
+        }).finally(function () {
+          btnCheck.disabled = false;
         });
       });
     }
@@ -1055,11 +1014,9 @@
 
   Momo.Updater = {
     CURRENT_VERSION: CURRENT_VERSION,
-    REMOTE_BASE_URLS: REMOTE_BASE_URLS.slice(),
-    NETLIFY_PLAY_URL: NETLIFY_PLAY_URL,
     compareVersions: compareVersions,
     getRemoteBaseUrl: getRemoteBaseUrl,
-    getRemoteBaseUrls: getOrderedMirrorBaseUrls,
+    getConfiguredBaseUrl: getConfiguredBaseUrl,
     setRemoteBaseUrl: setRemoteBaseUrl,
     resolveGameRootHandle: resolveGameRootHandle,
     syncLocalFolder: syncLocalFolder,

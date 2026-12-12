@@ -214,12 +214,13 @@
     s.oidon.holderIdx = idx;
     s.oidon.turnsLeft = 3 + Math.floor(Math.random() * 2);
     s.oidon.visits = 0;
+    s.oidon.followupPending = false;
     s.oidon.used = {};
     s.oidon.activated = true;
   }
 
   var STATE_KEYS = [
-    'mode', 'totalYears', 'currentYear', 'currentMonth', 'turnNumber',
+    'mode', 'startMoney', 'totalYears', 'currentYear', 'currentMonth', 'turnNumber',
     'currentPlayerIdx', 'phase', 'goalNodeId', 'previousGoalNodeId', 'goalBonus',
     'players', 'propertyOwners', 'monopolies', 'bomby', 'unchis',
     'pendingSteps', 'stepHistory', 'pendingEventQueue', 'settlementData'
@@ -318,7 +319,7 @@
       minYears: mode === 'battle3' ? 3 : 1,
       maxYears: mode === 'battle3' ? 3 : 100,
       startMoney: mode === 'battle3' ? 10000 : 1000,
-      startCards: mode === 'battle3' ? ['kyuko_shuyu', 'buttobi'] : [],
+      startCards: ['kyuko_shuyu', 'buttobi'],
       incomeMult: mode === 'battle3' ? 2.0 : 1.0
     };
 
@@ -444,6 +445,7 @@
 
     this.state = {
       mode: mode,
+      startMoney: startMoney,
       isOnline: !!opts.isOnline,
       _activeSaveSlotIdx: initSlotIdx,
       moveSpeed: initMoveSpeed,
@@ -463,7 +465,8 @@
       bomby: {
         holderIdx: -1,
         form: 'normal',
-        turnsHeld: 0
+        turnsHeld: 0,
+        transformHistoryMonths: []
       },
       unchis: {},
       oidon: {
@@ -2443,15 +2446,23 @@
         bonus = roundToHundred(bonus * 1.15);
       }
 
-      // Check last-place arrival prior to bonus
+      // Check strict sole last-place arrival prior to bonus (tied players do not count)
       var lowestWorth = Infinity;
+      var highestWorth = -Infinity;
+      var lowestCount = 0;
       var playerWorth = this.getPlayerAssets(p.idx).totalAssets;
       var isLastPlaceArrival = false;
       for (var lw = 0; lw < this.state.players.length; lw++) {
         var wv = this.getPlayerAssets(this.state.players[lw].idx).totalAssets;
-        if (wv < lowestWorth) lowestWorth = wv;
+        if (wv < lowestWorth) {
+          lowestWorth = wv;
+          lowestCount = 1;
+        } else if (wv === lowestWorth) {
+          lowestCount++;
+        }
+        if (wv > highestWorth) highestWorth = wv;
       }
-      if (this.state.players.length > 1 && playerWorth <= lowestWorth) {
+      if (this.state.players.length > 1 && highestWorth > lowestWorth && playerWorth === lowestWorth && lowestCount === 1) {
         isLastPlaceArrival = true;
       }
 
@@ -2479,10 +2490,10 @@
         }
       }
 
-      // Bonus Prize Cards for Consecutive Streak or Last-Place Comeback
+      // Bonus Prize Cards for Consecutive Streak or Sole Last-Place Comeback
       var goalBonusCard = null;
       if (isLastPlaceArrival || this.state.goalStreak >= 2) {
-        goalBonusCard = this._grantRandomRarityCard && this._grantRandomRarityCard(p, ['S', 'A']) || null;
+        goalBonusCard = this._grantRandomRarityCard && this._grantRandomRarityCard(p, ['S', 'A', 'B']) || null;
       }
 
       // Kagoshima 1st Goal Arrival -> Oidon Activation!
@@ -2548,10 +2559,15 @@
       }
 
       var bombies = content.BOMBIES || {};
-      var attachForm = this.state.bomby.holderIdx >= 0 ? (this.state.bomby.form || 'normal') : 'normal';
+      var hadBomby = this.state.bomby.holderIdx >= 0;
+      var attachForm = hadBomby ? (this.state.bomby.form || 'normal') : 'normal';
       this.state.bomby.holderIdx = farthestIdx;
       this.state.bomby.form = attachForm;
       this.state.bomby.turnsHeld = 0;
+      if (!hadBomby) {
+        this.state.bomby.transformByMonth = monthNumber(this.state) + 23;
+        this.state.bomby.transformHistoryMonths = [];
+      }
 
       var bombyDef = bombies[attachForm] || bombies.normal || { id: attachForm, name: '貧乏神' };
       var bombyTarget = this.state.players[farthestIdx];
@@ -2631,6 +2647,7 @@
     var stationSeasonRates = this._getStationSeasonMultipliers(this.state.currentMonth);
     var econMult = this._getEconomyMult ? this._getEconomyMult() : 1.0;
     var seasonMult = stationSeasonRates.blueMult * econMult;
+    if (this.state.springNewsMonth === monthNumber(this.state)) seasonMult *= 1.25;
     var redSeasonMult = stationSeasonRates.redMult;
     var year = this.state.currentYear || 1;
     var modeMult = this.state.mode === 'battle3' ? 1.5 : 1.0;
@@ -3358,6 +3375,21 @@
         return { ok: false, reason: stBlockMsg, error: stBlockMsg };
       }
     }
+    if (p.buffs && p.buffs.oidonRollPending) {
+      return { ok: false, reason: 'おいどんの追加サイコロを先に振ってください。' };
+    }
+    var cardDiscount = { platinum: 0.1, gold_card: 0.5, silver_card: 0.7 }[def.id];
+    if (cardDiscount && p.propertyDiscount > 0 && p.propertyDiscount <= cardDiscount) {
+      return { ok: false, reason: '同じか、よりお得な物件割引が適用済みです。' };
+    }
+    if (def.id === 'dokusen_ouen') {
+      var station = getMapLookup().byId[p.nodeId];
+      var owners = this.state.propertyOwners;
+      var available = station && (station.properties || []).some(function (prop) {
+        return !owners[prop.id] && Math.round(prop.price * 0.5) <= p.money;
+      });
+      if (!available) return { ok: false, reason: '現在の駅に半額で買える未購入物件がありません。' };
+    }
     if (def.id === 'dubbing') {
       var hasCopyTarget = false;
       for (var di = 0; di < p.cards.length; di++) {
@@ -3388,9 +3420,6 @@
     var curId = p ? p.nodeId : null;
     var goalId = this.state.goalNodeId || null;
     var lookup = getMapLookup();
-    var util = getUtil();
-    var shuf = typeof util.shuffle === 'function' ? util.shuffle : function (a) { return a.slice(); };
-
     if (cardId === 'hoshi_tobi') {
       var shops = [];
       for (var hi = 0; hi < lookup.nodes.length; hi++) {
@@ -3416,61 +3445,55 @@
       var allProps = (Array.isArray(lookup.propertyNodes) && lookup.propertyNodes.length > 0)
         ? lookup.propertyNodes
         : lookup.nodes.filter(function (n) { return n && n.type === 'property'; });
-      var goalDists = goalId ? this.getDistances(goalId) : null;
-      var nonGoalPool = [];
-      var goalNodeObj = null;
+      var goalDists = this.getDistances(goalId);
+      var unchis = this.state.unchis || {};
+      var seed = 2166136261;
+      var key = [cardId, this.state.turnNumber, this.state.turnStepSeed, playerIdx, curId, goalId].join(':');
+      for (var k = 0; k < key.length; k++) seed = Math.imul(seed ^ key.charCodeAt(k), 16777619);
+      function next() {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 4294967296;
+      }
 
+      var pool = [];
+      var destination = null;
       for (var pi = 0; pi < allProps.length; pi++) {
-        var pn = allProps[pi];
-        if (!pn || pn.id === curId || pn.region === 'galaxy' || pn.region === 'bombiras') continue;
-        var dToGoal = goalDists ? goalDists[pn.id] : Infinity;
-        if (cardId === 'bukken_tobi' && goalDists) {
-          if (typeof dToGoal !== 'number' || !isFinite(dToGoal) || dToGoal > 60) continue;
-        }
-        if (pn.id === goalId) {
-          goalNodeObj = pn;
-        } else {
-          nonGoalPool.push({ node: pn, distToGoal: dToGoal });
-        }
+        var node = allProps[pi];
+        if (!node || node.id === curId || node.region === 'galaxy' || node.region === 'bombiras' ||
+            unchis[node.id] > 0 || !(goalDists[node.id] <= 60)) continue;
+        var isGoal = node.id === goalId;
+        var entry = {
+          id: node.id,
+          nodeId: node.id,
+          name: node.name || node.id,
+          region: node.region || '',
+          isGoal: isGoal,
+          distToGoal: goalDists[node.id]
+        };
+        if (isGoal) destination = entry;
+        else pool.push(entry);
       }
-      if (nonGoalPool.length < 6) {
-        // Fallback nationwide if <=60 pool is small
-        for (var fb = 0; fb < allProps.length; fb++) {
-          var fn = allProps[fb];
-          if (!fn || fn.id === curId || fn.id === goalId || fn.region === 'galaxy' || fn.region === 'bombiras') continue;
-          var already = nonGoalPool.some(function (x) { return x.node.id === fn.id; });
-          if (!already) nonGoalPool.push({ node: fn, distToGoal: goalDists ? goalDists[fn.id] : Infinity });
-        }
+      var includeGoal = destination && next() < 0.10;
+      var count = 6 + Math.floor(next() * 3) - (includeGoal ? 1 : 0);
+      for (var n = pool.length - 1; n > 0; n--) {
+        var j = Math.floor(next() * (n + 1));
+        var temp = pool[n];
+        pool[n] = pool[j];
+        pool[j] = temp;
       }
-
-      var desiredCount = 6 + Math.floor(Math.random() * 3); // 6 to 8 stations
-      var includeGoal = !!(goalNodeObj && Math.random() < 0.10); // ~10% chance to include goal
-      var shuffledNonGoal = shuf(nonGoalPool);
-      var picked = shuffledNonGoal.slice(0, includeGoal ? Math.max(1, desiredCount - 1) : desiredCount);
-      if (includeGoal && goalNodeObj) {
-        picked.push({ node: goalNodeObj, distToGoal: 0 });
-      }
-      picked = shuf(picked);
-
-      var out = [];
-      for (var oi = 0; oi < picked.length; oi++) {
-        var pnOut = picked[oi].node;
-        out.push({
-          id: pnOut.id,
-          nodeId: pnOut.id,
-          name: pnOut.name || pnOut.id,
-          region: pnOut.region || '',
-          isGoal: pnOut.id === goalId,
-          distToGoal: typeof picked[oi].distToGoal === 'number' ? picked[oi].distToGoal : this.getShortestDistance(pnOut.id, goalId)
-        });
-      }
-      out.sort(function (a, b) {
-        return (isFinite(a.distToGoal) ? a.distToGoal : 9999) - (isFinite(b.distToGoal) ? b.distToGoal : 9999);
-      });
-      return out;
+      var result = pool.slice(0, count);
+      if (includeGoal) result.push(destination);
+      return result.sort(function (a, b) { return a.distToGoal - b.distToGoal; });
     }
 
     return [];
+  };
+
+  Engine.prototype._pickPropertyWarpTarget = function (cardId, playerIdx, nodeId) {
+    var candidates = this.getWarpCandidatesForCard(cardId, playerIdx);
+    return nodeId
+      ? candidates.find(function (target) { return target.nodeId === nodeId; })
+      : pickRandom(candidates);
   };
 
   Engine.prototype.useCard = function (playerIdx, cardUid, targetPayload) {
@@ -3489,6 +3512,12 @@
     if (def.id === 'unchi') {
       unchiTarget = this.getUnchiTargets().find(function (node) { return node.id === payload.nodeId; });
       if (!unchiTarget) return { ok: false, reason: UNCHI_PLACEMENT_ERROR };
+    }
+
+    var propertyWarp = null;
+    if (def.id === 'bukken_tobi') {
+      propertyWarp = this._pickPropertyWarpTarget(def.id, playerIdx, payload.nodeId);
+      if (!propertyWarp) return { ok: false, reason: '移動できる物件駅を選んでください。' };
     }
 
     if (def.category === 'move') {
@@ -3594,28 +3623,7 @@
       return warpAndResolve(hDest || p.nodeId, '☆飛び');
     }
 
-    if (def.id === 'bukken_tobi') {
-      var bDest = null;
-      if (payload.nodeId && lookup.byId[payload.nodeId] && lookup.byId[payload.nodeId].type === 'property' && payload.nodeId !== p.nodeId) {
-        bDest = payload.nodeId;
-      } else {
-        var bCands = this.getWarpCandidatesForCard('bukken_tobi', p.idx);
-        if (bCands.length > 0) {
-          var bPick = pickRandom(bCands);
-          bDest = bPick ? bPick.nodeId : null;
-        }
-      }
-      if (!bDest) {
-        var allPropNodes = [];
-        for (var bi = 0; bi < lookup.nodes.length; bi++) {
-          if (lookup.nodes[bi].type === 'property' && lookup.nodes[bi].id !== p.nodeId) {
-            allPropNodes.push(lookup.nodes[bi].id);
-          }
-        }
-        bDest = pickRandom(allPropNodes) || p.nodeId;
-      }
-      return warpAndResolve(bDest, '物件飛び');
-    }
+    if (propertyWarp) return warpAndResolve(propertyWarp.nodeId, '物件飛び');
 
     if (def.id === 'kita_he') {
       var curNode = lookup.byId[p.nodeId];
@@ -3675,6 +3683,8 @@
         if (si !== p.idx) {
           this.state.players[si].nodeId = p.nodeId;
           this.state.players[si].prevNodeId = null;
+          this.state.players[si].zone = p.zone || 'earth';
+          this.state.players[si].bombirasTurns = p.zone === 'bombiras' ? p.bombirasTurns : 0;
         }
       }
       var curName = lookup.byId[p.nodeId] ? lookup.byId[p.nodeId].name : p.nodeId;
@@ -4539,20 +4549,14 @@
     var transformedTo = null;
     var transformedDef = null;
     var entranceEvent = null;
-    if (bomby.turnsHeld >= 2 && Math.random() < 0.28) {
+    if (bomby.turnsHeld >= 2 && Math.random() < 0.065) {
       var prevForm = bomby.form;
       var nextForm = 'normal';
+      var EVOLVED_FORMS_LEGACY = ['mini', 'pokon', 'big', 'king', 'destroy'];
       if (prevForm === 'normal') {
-        var r = Math.random();
-        if (r < 0.22) nextForm = 'mini';
-        else if (r < 0.44) nextForm = 'pokon';
-        else if (r < 0.66) nextForm = 'big';
-        else if (r < 0.88) nextForm = 'king';
-        else nextForm = 'destroy';
-      } else if (prevForm === 'mini' || prevForm === 'pokon') {
-        nextForm = Math.random() < 0.55 ? 'normal' : (Math.random() < 0.5 ? 'big' : 'king');
+        nextForm = EVOLVED_FORMS_LEGACY[Math.floor(Math.random() * EVOLVED_FORMS_LEGACY.length)];
       } else {
-        nextForm = Math.random() < 0.65 ? 'normal' : (prevForm === 'king' ? 'destroy' : 'king');
+        nextForm = Math.random() < 0.75 ? 'normal' : EVOLVED_FORMS_LEGACY[Math.floor(Math.random() * EVOLVED_FORMS_LEGACY.length)];
       }
       if (nextForm !== prevForm) {
         bomby.form = nextForm;
@@ -4841,6 +4845,23 @@
           amount = roundToHundred(1000 + year * 300);
           p.money += amount;
         }
+      } else if (hero.effectType === 'attack_rival_property') {
+        var rivalProperties = [];
+        var ownership = this.state.propertyOwners;
+        Object.keys(ownership).forEach(function (pid) {
+          var prop = getPropIndex()[pid];
+          if (ownership[pid].ownerIdx !== p.idx && prop && !prop.prop.isMomotaroLand) rivalProperties.push(prop);
+        });
+        var captured = pickRandom(rivalProperties);
+        if (captured) {
+          ownership[captured.prop.id] = { ownerIdx: p.idx, level: 1 };
+          this._recomputeMonopoliesAndOwnership();
+          msg = hero.name + ' が他社長の物件「' + captured.prop.name + '」を奪ってくれた！';
+        } else {
+          amount = roundToHundred(1000 + year * 450);
+          p.money += amount;
+          msg = hero.name + ' が軍資金を届けてくれた！';
+        }
       } else if (hero.effectType === 'winter_income') {
         var isWinter = month === 12 || month === 1 || month === 2 || month === 3;
         amount = roundToHundred((isWinter ? 2200 : 1000) + year * 400);
@@ -5002,12 +5023,19 @@
     }
     if (evt.type === 'all_card') {
       var cDef = this._pickCardWeighted(1, 3);
-      if (cDef) {
-        for (var pc = 0; pc < this.state.players.length; pc++) {
-          this._giveCard(this.state.players[pc], cDef.id, false);
-        }
+      if (!cDef) return null;
+      var recipients = [];
+      var fullBags = [];
+      for (var pc = 0; pc < this.state.players.length; pc++) {
+        var recipient = this.state.players[pc];
+        var granted = this._giveCard(recipient, cDef.id, false);
+        if (granted.ok) recipients.push(recipient.name + '社長');
+        else if (granted.overflow) fullBags.push(recipient.name + '社長');
       }
-      return { type: 'seasonal', event: evt, cardName: cDef ? cDef.name : '', text: evt.desc + '\n【影響】全社長に「' + (cDef ? cDef.name : 'カード') + '」を1枚支給' };
+      if (!recipients.length) return null;
+      var giftText = '【影響】' + recipients.join('・') + 'に「' + cDef.name + '」を1枚支給';
+      if (fullBags.length) giftText += '\nカード袋が満杯のため見送り：' + fullBags.join('・');
+      return { type: 'seasonal', event: evt, cardName: cDef.name, text: evt.desc + '\n' + giftText };
     }
     if (evt.type === 'minor_cost') {
       var cost = roundToHundred(500 + year * 200);
@@ -5027,7 +5055,7 @@
         if (entry && cats.indexOf(entry.prop.category) !== -1) {
           var own = owners[oKeys[ok]];
           var bonus = roundToHundred(entry.prop.price * entry.prop.rate * (own.level || 1) * 0.5);
-          if (this.state.players[own.ownerIdx]) {
+          if (bonus > 0 && this.state.players[own.ownerIdx]) {
             this.state.players[own.ownerIdx].money += bonus;
             catBonuses[own.ownerIdx] = (catBonuses[own.ownerIdx] || 0) + bonus;
           }
@@ -5037,9 +5065,8 @@
         var plC = this.state.players[Number(k)];
         return (plC ? plC.name : '') + '社長 +' + fmtNum(catBonuses[k]);
       }, this);
-      var catImpact = catList.length > 0
-        ? ('【影響】' + cats.join('・') + '系物件の臨時配当（' + catList.join(' / ') + '）')
-        : ('【影響】' + cats.join('・') + '系の物件を持つ社長がいないため、今回は全員変化なし');
+      if (!catList.length) return null;
+      var catImpact = '【影響】' + cats.join('・') + '系物件の臨時配当（' + catList.join(' / ') + '）';
       return { type: 'seasonal', event: evt, text: evt.desc + '\n' + catImpact };
     }
     return null;
@@ -5110,11 +5137,10 @@
       events.push(passiveResults[pr]);
     }
 
-    var bombyResult = this._runBombyEndTurn(p);
+    var entrance = this._advanceBombyForm(p);
+    var bombyResult = this._runBombyEndTurn(p, entrance);
+    if (entrance) events.push(entrance);
     if (bombyResult) {
-      if (bombyResult.entranceEvent) {
-        events.push(bombyResult.entranceEvent);
-      }
       events.push({ type: 'bomby', playerIdx: p.idx, result: bombyResult });
     }
 
@@ -5606,6 +5632,7 @@
     }
 
     this.state = restored;
+    this._ensureSwitchState();
     this._recomputeMonopoliesAndOwnership();
     this._syncAllPlayerFlags();
     return this.state;
@@ -5840,6 +5867,14 @@
     if (s.bomby) {
       if (typeof s.bomby.kingAppeared !== 'boolean') s.bomby.kingAppeared = false;
       if (s.bomby.timeBomb === undefined) s.bomby.timeBomb = null;
+      if (!Array.isArray(s.bomby.transformHistoryMonths)) s.bomby.transformHistoryMonths = [];
+      s.bomby.transformHistoryMonths = s.bomby.transformHistoryMonths.filter(function (m) {
+        return typeof m === 'number' && isFinite(m);
+      });
+    }
+    if (typeof s.startMoney !== 'number' || !isFinite(s.startMoney) || s.startMoney <= 0) {
+      var modeDefS = this._getModeDef ? this._getModeDef() : null;
+      s.startMoney = (modeDefS && typeof modeDefS.startMoney === 'number') ? modeDefS.startMoney : 1000;
     }
     if (!s.oidon || typeof s.oidon !== 'object') {
       s.oidon = { holderIdx: -1, turnsLeft: 0, visits: 0, used: {}, kagoshimaClaimed: false };
@@ -6016,7 +6051,7 @@
     };
   };
 
-  Engine.prototype._grantRandomRarityCard = function (player, allowedRarities) {
+  Engine.prototype._grantRandomRarityCard = function (player, allowedRarities, opts) {
     if (!player) return null;
     var c = (global.Momo && global.Momo.ContentData) || {};
     var all = Array.isArray(c.CARDS) ? c.CARDS : [];
@@ -6032,19 +6067,26 @@
       }
     }
     var pool = [];
+    var hasLowerThanS = false;
     for (var i = 0; i < all.length; i++) {
       var card = all[i];
       if (!card || card.category === 'devil' || card.isDevil || card.isAngel || card.id === 'michael') continue;
       if (!allowedRarities || rarityNums.indexOf(card.rarity) !== -1 || allowedRarities.indexOf(card.rarity) !== -1) {
         pool.push(card);
+        if (card.rarity < 5) hasLowerThanS = true;
       }
     }
     if (pool.length === 0) return null;
+    var sRankMult = (opts && typeof opts.sRankMult === 'number') ? opts.sRankMult : (hasLowerThanS ? 0.12 : 1.0);
     var picked = weightedItem(pool, function (card) {
-      if (typeof card.niceCardWeight === 'number') return Math.max(0.01, card.niceCardWeight);
-      if (typeof card.drawWeight === 'number') return Math.max(0.01, card.drawWeight);
-      if (typeof card.weight === 'number') return Math.max(0.01, card.weight);
-      return 1;
+      var w = 1;
+      if (typeof card.niceCardWeight === 'number') w = Math.max(0.01, card.niceCardWeight);
+      else if (typeof card.drawWeight === 'number') w = Math.max(0.01, card.drawWeight);
+      else if (typeof card.weight === 'number') w = Math.max(0.01, card.weight);
+      if (card.rarity === 5 && sRankMult < 1) {
+        w = Math.max(0.002, w * sRankMult);
+      }
+      return w;
     }) || pool[Math.floor(Math.random() * pool.length)];
     var res = this._giveCard ? this._giveCard(player, picked.id, false) : { ok: false };
     return {
@@ -6134,7 +6176,7 @@
       if (midPool.length > 0) picked = midPool[Math.floor(Math.random() * midPool.length)];
     }
     var targetId = picked ? picked.id : 'sapporo';
-    var yearFactor = mode === 'battle3' ? (4 + 0.2 * (year - 1)) : (1 + 0.2 * (year - 1));
+    var yearFactor = mode === 'battle3' ? (4 + 0.2 * (year - 1)) : (3 + 0.2 * (year - 1));
     var bonus = Math.round((10000 * yearFactor) / 100) * 100;
     if (picked && picked.isDoubleGoal) bonus *= 2;
     var roulette16 = this.getGoalRouletteCandidates(excludeNodeId, targetId);
@@ -6248,27 +6290,18 @@
     if (bought.length === 0) return { ok: false, reason: '資金不足などのため購入できませんでした。' };
     var nowMono = this.getStationMonopolyOwner ? this.getStationMonopolyOwner(nodeId) : -1;
     var achievedMono = (nowMono === playerIdx && prevMonoOwner !== playerIdx);
-    var monoBonusCard = null;
-    if (achievedMono) {
-      if (p.stats) {
-        var curMonoCount = this.getPlayerAssets(playerIdx).monopolyCount || 0;
-        if (curMonoCount > (p.stats.maxMonopolies || 0)) p.stats.maxMonopolies = curMonoCount;
-      }
-      if (Math.random() < 0.25) {
-        monoBonusCard = this._grantRandomRarityCard(p, ['A', 'B', 'S']);
-      }
+    if (achievedMono && p.stats) {
+      var curMonoCount = this.getPlayerAssets(playerIdx).monopolyCount || 0;
+      if (curMonoCount > (p.stats.maxMonopolies || 0)) p.stats.maxMonopolies = curMonoCount;
     }
     var boughtMomotaroLand = propIds.indexOf('oka_5') !== -1;
-    var hermitEv = this.checkHermitMilestone ? this.checkHermitMilestone(playerIdx) : null;
     return {
       ok: true,
       bought: bought,
       totalPaid: totalPaid,
       achievedMonopoly: achievedMono,
-      monoBonusCard: monoBonusCard,
       boughtMomotaroLand: boughtMomotaroLand,
-      heroEvents: heroEvents,
-      hermitEvent: hermitEv
+      heroEvents: heroEvents
     };
   };
 
@@ -6351,20 +6384,24 @@
     var c = (global.Momo && global.Momo.ContentData) || {};
     var byId = c.CARDS_BY_ID || {};
     var refilled = [];
+    var hasShuyu = false;
     for (var i = 0; i < p.cards.length; i++) {
       var card = p.cards[i];
       if (!card) continue;
       var def = byId[card.id];
       var maxU = (def && typeof def.uses === 'number') ? def.uses : 0;
       if (maxU > 1 || (def && def.isShuyu) || card.id.indexOf('shuyu') !== -1) {
-        var topU = Math.max(maxU, 4);
+        hasShuyu = true;
+        var topU = maxU > 1 ? maxU : 4;
+        if (card.usesLeft == null || card.usesLeft >= topU) continue;
         card.usesLeft = topU;
         refilled.push((def && def.name) || card.id);
       }
     }
-    if (refilled.length === 0) {
+    if (!hasShuyu) {
       var gift = this._giveCard(p, 'kyuko_shuyu', false);
       if (gift && gift.ok) refilled.push('急行周遊カード（新規進呈）');
+      else if (gift && gift.overflow) refilled.push('カード袋がいっぱいのため「急行周遊カード」を新規進呈できませんでした');
     }
     return refilled;
   };
@@ -6627,7 +6664,9 @@
       engine.state.pendingSteps = available;
       return result;
     }
-    if (p && !p.sleepTurns && !cardUidOpt && !isSpecialZone && moveLimit < 6) {
+    var oidonRoll = !!(p && p.buffs && p.buffs.oidonRollPending);
+    if (p && !p.sleepTurns && !cardUidOpt && !isSpecialZone && (moveLimit < 6 || oidonRoll)) {
+      if (oidonRoll) p.buffs.oidonRollPending = false;
       if (p.ecoDiceTurns > 0) {
         p.ecoDiceTurns -= 1;
         moveLimit = Math.min(moveLimit, 3);
@@ -6644,7 +6683,7 @@
       this.state.phase = steps ? 'moving' : 'idle';
       return {
         ok: true, skipped: !steps, diceValues: dice, totalSteps: steps,
-        forcedBy: 'limited_route', reason: steps ? '' : '進めるマスがないため、このターンは移動できません。'
+        forcedBy: oidonRoll ? 'oidon' : 'limited_route', reason: steps ? '' : '進めるマスがないため、このターンは移動できません。'
       };
     }
     if (p && customStepsOpt == null && !cardUidOpt) {
@@ -6836,33 +6875,16 @@
       if (found.id === 'buttobi_shuyu' || found.id === 'bukken_tobi_shuyu') {
         var md = (global.Momo && global.Momo.MapData) || {};
         var unchisMap = (this.state && this.state.unchis) || {};
-        var propPool = (Array.isArray(md.propertyNodes) && md.propertyNodes.length > 0)
-          ? md.propertyNodes
-          : (md.nodes || []).filter(function (n) { return n && n.type === 'property'; });
-        var candNodes = found.id === 'bukken_tobi_shuyu'
-          ? propPool.filter(function (n) { return n && n.id !== p.nodeId; })
-          : (md.nodes || []).filter(function (n) {
-              return n && !n.isAirRoute && n.id !== p.nodeId && n.region !== 'galaxy' && n.region !== 'bombiras' && !(unchisMap[n.id] > 0);
-            });
-        var target = null;
-        if (found.id === 'bukken_tobi_shuyu' && targetPayload && targetPayload.nodeId) {
-          for (var cti = 0; cti < candNodes.length; cti++) {
-            if (candNodes[cti] && candNodes[cti].id === targetPayload.nodeId) {
-              target = candNodes[cti];
-              break;
-            }
-          }
-        }
-        if (!target && found.id === 'bukken_tobi_shuyu') {
-          var shuyuCands = this.getWarpCandidatesForCard('bukken_tobi_shuyu', playerIdx);
-          if (shuyuCands.length > 0) {
-            var shuyuPick = shuyuCands[Math.floor(Math.random() * shuyuCands.length)];
-            var pickId = shuyuPick && (shuyuPick.id || shuyuPick.nodeId);
-            target = (md.byId && pickId && md.byId[pickId]) || null;
-          }
-        }
-        if (!target && candNodes.length) {
-          target = candNodes[Math.floor(Math.random() * candNodes.length)];
+        var target;
+        if (found.id === 'bukken_tobi_shuyu') {
+          var selected = this._pickPropertyWarpTarget(found.id, playerIdx, targetPayload && targetPayload.nodeId);
+          if (!selected) return { ok: false, reason: '移動できる物件駅を選んでください。' };
+          target = md.byId[selected.nodeId];
+        } else {
+          target = pickRandom((md.nodes || []).filter(function (n) {
+            return n && !n.isAirRoute && n.id !== p.nodeId && n.region !== 'galaxy' &&
+              n.region !== 'bombiras' && !(unchisMap[n.id] > 0);
+          }));
         }
         if (found.usesLeft == null) found.usesLeft = (fDef && fDef.uses) || 4;
         found.usesLeft -= 1;
@@ -6918,8 +6940,73 @@
   };
 
 
-  // --- 貧乏神 5形態変身（2段階フェイント含）＋本家Switch版全悪行 ---
-  Engine.prototype._runBombyEndTurn = function (p) {
+  // Count months and completed turns globally, so passing the visitor cannot reset its cycle.
+  Engine.prototype._advanceBombyForm = function (player) {
+    var state = this.state;
+    var bomby = state.bomby;
+    if (!bomby || bomby.holderIdx < 0) return null;
+    var holder = state.players[bomby.holderIdx];
+    if (!holder) return null;
+
+    var month = monthNumber(state);
+    var turn = state.turnNumber;
+    var limits = eventLimiter(state);
+    var pCount = Math.max(1, Array.isArray(state.players) ? state.players.length : 4);
+    if (!Array.isArray(bomby.transformHistoryMonths)) bomby.transformHistoryMonths = [];
+
+    var from = bomby.form || 'normal';
+    var to;
+    if (from !== 'normal') {
+      // Saves from older versions start their remaining lifetime when first loaded.
+      if (!Number.isInteger(bomby.revertByTurn)) bomby.revertByTurn = turn + pCount * 3;
+      if (turn + 1 < bomby.revertByTurn) return null;
+      to = 'normal';
+      bomby.revertByTurn = null;
+      limits.bombyTransformMonth = month + 7;
+    } else {
+      if (!Number.isInteger(bomby.transformByMonth)) bomby.transformByMonth = month + 23;
+      var lastTurnOfMonth = state.currentPlayerIdx === state.players.length - 1 && !(player.buffs && player.buffs.extraTurn);
+      var due = month >= bomby.transformByMonth;
+      if (holder.idx !== player.idx && !(due && lastTurnOfMonth)) return null;
+
+      var recentTransforms = 0;
+      for (var ti = 0; ti < bomby.transformHistoryMonths.length; ti++) {
+        if ((month - bomby.transformHistoryMonths[ti]) < 24) {
+          recentTransforms++;
+        }
+      }
+      var chance = recentTransforms === 0 ? 0.065 : 0.011;
+      var canRoll = month >= 4 && month >= limits.bombyTransformMonth &&
+        month >= limits.rareBeatMonth && bomby.turnsHeld >= 2;
+      if (!due && (!canRoll || Math.random() >= chance)) return null;
+
+      var EVOLVED_FORMS = ['mini', 'pokon', 'big', 'king', 'destroy'];
+      to = EVOLVED_FORMS[Math.floor(Math.random() * EVOLVED_FORMS.length)];
+      bomby.transformHistoryMonths.push(month);
+      bomby.transformHistoryMonths = bomby.transformHistoryMonths.filter(function (tm) {
+        return (month - tm) <= 48;
+      });
+      bomby.transformByMonth = month + 24;
+      bomby.revertByTurn = turn + pCount * 3 + 1;
+      if (to === 'king' || to === 'destroy') bomby.kingAppeared = true;
+    }
+
+    bomby.form = to;
+    bomby.turnsHeld = 0;
+    limits.rareBeatMonth = Math.max(limits.rareBeatMonth, month + 2);
+    var formDef = global.Momo.ContentData.BOMBIES[to];
+    return {
+      type: 'char_entrance',
+      charId: 'bomby_' + to,
+      name: formDef.name,
+      role: 'bomby_transform',
+      fromForm: from,
+      targetIdx: holder.idx,
+      quote: to === 'normal' ? 'いつもの貧乏神にもどった！' : formDef.transformQuote
+    };
+  };
+
+  Engine.prototype._runBombyEndTurn = function (p, entranceEvent) {
     this._ensureSwitchState();
     var bomby = this.state.bomby;
     if (!bomby || bomby.holderIdx !== p.idx) return null;
@@ -6930,77 +7017,40 @@
     var formDef = bombies[bomby.form] || bombies.normal || { id: 'normal', name: '貧乏神', actions: [] };
     bomby.turnsHeld = (bomby.turnsHeld || 0) + 1;
     if (p.stats) p.stats.bombyTurns = (p.stats.bombyTurns || 0) + 1;
+    var transformedTo = entranceEvent ? bomby.form : null;
 
     var timeBombMsg = '';
-    if (bomby.timeBomb && bomby.timeBomb.ownerIdx === p.idx) {
+    if (bomby.timeBomb) {
       bomby.timeBomb.countdown -= 1;
       if (bomby.timeBomb.countdown <= 0) {
         var tbDmg = roundToHundred(12000 + (this.state.currentYear || 1) * 4000);
         p.money -= tbDmg;
         if (p.stats) p.stats.bombyDamage = (p.stats.bombyDamage || 0) + tbDmg;
-        if (p.properties.length > 0) {
+        var destroyedProperty = p.properties.length > 0;
+        if (destroyedProperty) {
           var lostPid = p.properties[Math.floor(Math.random() * p.properties.length)];
           delete this.state.propertyOwners[lostPid];
           this._recomputeMonopoliesAndOwnership();
         }
         bomby.timeBomb = null;
-        timeBombMsg = '【時限爆弾 大爆発！！】' + p.name + ' に ' + tbDmg + '万円の被害＆物件吹き飛び！！';
+        timeBombMsg = '【時限爆弾 大爆発！！】' + p.name + ' に ' + tbDmg + '万円の被害' + (destroyedProperty ? '。物件1件も失った！' : '！');
       } else {
         timeBombMsg = '【時限爆弾 カウントダウン：あと ' + bomby.timeBomb.countdown + 'ターン】';
       }
     }
 
-    if (this._playerHasHeroAt(p.idx, 'kumamoto') && Math.random() < 0.35) {
+    var defender = '';
+    if (this._playerHasHeroAt(p.idx, 'okayama') && Math.random() < 0.28) {
+      defender = '吉備津彦・桃太郎のきびだんごパワー';
+    } else if (this._playerHasHeroAt(p.idx, 'kumamoto') && Math.random() < 0.35) {
+      defender = '加藤清正の熊本城守備';
+    }
+    if (defender) {
       return {
         form: bomby.form, formDef: formDef, blocked: true,
-        text: '加藤清正の熊本城守備で ' + formDef.name + ' の悪行を鉄壁ブロック！',
-        amountLost: 0, transformedTo: null, entranceEvent: null, timeBombMsg: timeBombMsg
+        text: (timeBombMsg ? timeBombMsg + '\n' : '') + defender + 'で ' + formDef.name + ' の悪行を防いだ！',
+        amountLost: 0, transformedTo: transformedTo, entranceEvent: entranceEvent, timeBombMsg: timeBombMsg
       };
-    }
-
-    var transformedTo = null;
-    var feintFrom = null;
-    var entranceEvent = null;
-    var limits = eventLimiter(this.state);
-    var monthNo = monthNumber(this.state);
-    var transformChance = p.money < 0 && bomby.form === 'normal' ? 0.13 : 0.085;
-    var canTransform = monthNo >= 4 && monthNo >= limits.bombyTransformMonth &&
-      monthNo >= limits.rareBeatMonth && bomby.turnsHeld >= 3 && Math.random() < transformChance;
-    if (canTransform) {
-      var prevForm = bomby.form;
-      var candidates = [];
-      if (prevForm === 'normal') {
-        candidates.push('mini', 'king');
-        if (p.money < 0) candidates.push('big', 'big');
-        if (bomby.kingAppeared && p.properties.length >= 5) candidates.push('pokon', 'pokon');
-        if (this.state.currentYear >= 2 || Math.random() < 0.35) candidates.push('destroy');
-      } else {
-        candidates.push('normal', 'normal');
-        if (p.money < 0) candidates.push('big');
-        if (bomby.kingAppeared && p.properties.length >= 5) candidates.push('pokon');
-        if (prevForm !== 'king') candidates.push('king');
-        if (prevForm === 'king') candidates.push('destroy');
-      }
-      var nextForm = candidates[Math.floor(Math.random() * candidates.length)] || 'normal';
-      if (nextForm !== prevForm) {
-        bomby.form = nextForm;
-        bomby.turnsHeld = 0;
-        eventLimiter(this.state).bombyTransformMonth = monthNumber(this.state) + 7;
-        eventLimiter(this.state).rareBeatMonth = monthNumber(this.state) + 2;
-        if (nextForm === 'king' || nextForm === 'destroy') bomby.kingAppeared = true;
-        if (nextForm === 'destroy') feintFrom = 'king';
-        transformedTo = nextForm;
-        formDef = bombies[nextForm] || formDef;
-        entranceEvent = {
-          type: 'char_entrance',
-          charId: 'bomby_' + nextForm,
-          name: formDef.name,
-          role: 'bomby_transform',
-          feintFrom: feintFrom,
-          targetIdx: p.idx,
-          quote: (formDef && formDef.transformQuote) || (formDef.name + ' に大変身！！')
-        };
-      }
     }
 
     var acts = Array.isArray(formDef.actions) && formDef.actions.length ? formDef.actions : [{ id: 'noop', name: 'おとなしくしていた', desc: '今月は何もしてこなかった！' }];
@@ -7019,8 +7069,24 @@
       if (pickedC) {
         amountLost = roundToHundred(pickedC.price * 2);
         p.money -= amountLost;
-        this._giveCard(p, pickedC.id, true);
-        detailText = '「' + pickedC.name + '」を定価の2倍（' + amountLost + '万円）で買ってきたなのねん！';
+        var displacedName = '';
+        if (Array.isArray(p.cards) && p.cards.length >= this._getMaxCards()) {
+          for (var dbi = 0; dbi < p.cards.length; dbi++) {
+            var dbDef = getCardDef(p.cards[dbi]);
+            if (!dbDef || !dbDef.isDevil) {
+              displacedName = (dbDef && dbDef.name) || p.cards[dbi].id;
+              break;
+            }
+          }
+        }
+        var dbGive = this._giveCard(p, pickedC.id, true);
+        if (dbGive && dbGive.replaced && displacedName) {
+          detailText = '「' + pickedC.name + '」を定価の2倍（' + amountLost + '万円）で買ってきたなのねん！（袋が満杯のため「' + displacedName + '」と入れ替わった！）';
+        } else if (dbGive && dbGive.overflow && !dbGive.ok) {
+          detailText = '「' + pickedC.name + '」を定価の2倍（' + amountLost + '万円）で買ってきたが、袋がデビル系で満杯だったなのねん！';
+        } else {
+          detailText = '「' + pickedC.name + '」を定価の2倍（' + amountLost + '万円）で買ってきたなのねん！';
+        }
       }
     } else if (actId === 'paid_lottery') {
       var fee = roundToHundred(1500 * scale);
@@ -7183,8 +7249,12 @@
       var bEnter = this.enterBombirasPlanet(p.idx);
       detailText = '「ボンビラス星ツアーへようこそ！！」所持カード' + (bEnter && bEnter.wipedCards ? (bEnter.wipedCards + '枚を没収され、') : 'を没収され、') + '極悪赤字の星『ボンビラス星』へ連行された！！';
     } else if (actId === 'king_time_bomb') {
-      bomby.timeBomb = { ownerIdx: p.idx, countdown: 3 };
-      detailText = '「時限爆弾」を仕掛けられた！！あと3ターン以内に誰かになすりつけないと大爆発！！';
+      if (bomby.timeBomb) {
+        detailText = '仕掛けられていた時限爆弾のカウントダウンが続いている！';
+      } else {
+        bomby.timeBomb = { countdown: 3 };
+        detailText = '「時限爆弾」を仕掛けられた！！あと3ターン以内に誰かになすりつけないと大爆発！！';
+      }
     } else if (actId === 'king_5_vs_10') {
       var kRoll = 0, pRoll = 0;
       for (var k5 = 0; k5 < 5; k5++) kRoll += 1 + Math.floor(Math.random() * 6);
@@ -7263,7 +7333,7 @@
     var outRes = {
       form: bomby.form, formDef: formDef, blocked: false,
       actionId: actId, actionName: action.name || '', text: fullText,
-      amountLost: amountLost, transformedTo: transformedTo, feintFrom: feintFrom,
+      amountLost: amountLost, transformedTo: transformedTo,
       entranceEvent: entranceEvent, interactiveQuiz: interactiveQuiz
     };
     if (typeof blackDiceExtra !== 'undefined' && blackDiceExtra) {
@@ -7328,18 +7398,24 @@
     }
     var actions = Array.isArray(c.OIDON_ACTIONS) ? c.OIDON_ACTIONS : [];
     var companion = this.state.oidon;
-    companion.visits = (companion.visits || 0) + 1;
-    companion.turnsLeft = Math.max(0, (companion.turnsLeft || 1) - 1);
+    var followup = companion.followupPending === true;
+    companion.followupPending = false;
+    if (followup && p.buffs) p.buffs.oidonRollPending = false;
+    if (!followup) {
+      companion.visits = (companion.visits || 0) + 1;
+      companion.turnsLeft = Math.max(0, (companion.turnsLeft || 1) - 1);
+    }
     var used = companion.used || (companion.used = {});
     var weights = { oidon_5dice_money:38, oidon_1dice_reroll:24, oidon_free_props_multi:18, oidon_super_card_world:(this.state && this.state.isOnline) ? 0 : 9,
       oidon_freeze_rivals:5, oidon_free_station_all:3, oidon_goal_warp_farewell:3 };
-    if (Math.random() >= .60) {
+    if (!followup && Math.random() >= .60) {
       if (companion.turnsLeft) return null;
       companion.holderIdx = -1;
       eventLimiter(this.state).oidonMonth = monthNumber(this.state) + 13;
       return { type:'oidon', playerIdx:p.idx, left:true, isFarewell:true, text:'おいどんは別れを告げて、旅に出た。' };
     }
     var act = weightedItem(actions, function (a) {
+      if (a.id === 'oidon_1dice_reroll' && (followup || (p.zone && p.zone !== 'earth'))) return 0;
       if (used[a.id] || (a.id === 'oidon_goal_warp_farewell' && companion.visits < 2)) return 0;
       return weights[a.id] || 0;
     }) || { id:'oidon_5dice_money' };
@@ -7413,10 +7489,10 @@
         text = 'もう空き物件がないので特大ご祝儀 ' + amount + '万円でごわす！！';
       }
     } else if (act.id === 'oidon_1dice_reroll') {
-      var d1 = 1 + Math.floor(Math.random() * 6);
-      amount = roundToHundred(d1 * 800 + year * 400);
-      p.money += amount;
-      text = 'おいどんがサイコロを振って追撃パワー！ ' + amount + '万円＋気合注入でごわす！';
+      p.buffs.extraTurn = true;
+      p.buffs.oidonRollPending = true;
+      companion.followupPending = true;
+      text = 'おいどんの助けでもう一度移動！サイコロ1個を振り、移動後にもう一度おいどんが手伝うでごわす！';
     } else if (act.id === 'oidon_super_card_world') {
       this.state.superCardMonth = true;
       var sc = this._grantRandomRarityCard(p, ['S', 'A']);
@@ -7481,7 +7557,7 @@
     }
 
     if (!isFarewell) {
-      if (this.state.oidon.turnsLeft <= 0) {
+      if (this.state.oidon.turnsLeft <= 0 && !companion.followupPending) {
         isFarewell = true;
         this.state.oidon.holderIdx = -1;
         text += '（おいどんは旅に出るでごわす！またどこかで！）';
@@ -7589,42 +7665,55 @@
     var props = assets.propertyCount || 0;
     var worth = assets.totalAssets || 0;
     var reward = null;
-    for (var gi = 0; gi < hm.goals.length; gi++) {
-      var gT = hm.goals[gi];
-      if (goals >= gT && claimed.goals.indexOf(gT) === -1) {
-        claimed.goals.push(gT);
-        reward = { kind: '目的地到着', threshold: gT + '回目', cash: roundToHundred(3000 + gT * 800), cardRarity: ['S', 'A'] };
-        break;
-      }
-    }
-    if (!reward) {
-      for (var pi = 0; pi < hm.properties.length; pi++) {
-        var pT = hm.properties[pi];
-        if (props >= pT && claimed.props.indexOf(pT) === -1) {
-          claimed.props.push(pT);
-          reward = { kind: '所持物件', threshold: pT + '件突破', cash: roundToHundred(2500 + pT * 120), cardRarity: ['A', 'B'] };
+      for (var gi = 0; gi < hm.goals.length; gi++) {
+        var gT = hm.goals[gi];
+        if (goals >= gT && claimed.goals.indexOf(gT) === -1) {
+          claimed.goals.push(gT);
+          reward = { kind: '目的地到着', threshold: gT + '回目', cash: roundToHundred(3000 + gT * 800), cardRarity: ['S', 'A', 'B'] };
           break;
         }
       }
-    }
-    if (!reward) {
-      var startCash = (this._getModeDef && this._getModeDef().startMoney) || 0;
-      for (var wi = 0; wi < hm.netWorth.length; wi++) {
-        var wT = hm.netWorth[wi];
-        if (wT <= startCash) continue;
-        if (worth >= wT && claimed.worth.indexOf(wT) === -1) {
-          claimed.worth.push(wT);
-          reward = { kind: '総資産', threshold: (wT >= 10000 ? (wT / 10000) + '億円' : wT + '万円') + '突破', cash: roundToHundred(wT * 0.08), cardRarity: ['S', 'A'] };
-          break;
+      if (!reward) {
+        for (var pi = 0; pi < hm.properties.length; pi++) {
+          var pT = hm.properties[pi];
+          if (props >= pT && claimed.props.indexOf(pT) === -1) {
+            claimed.props.push(pT);
+            reward = { kind: '所持物件', threshold: pT + '件突破', cash: roundToHundred(2500 + pT * 120), cardRarity: ['A', 'B'] };
+            break;
+          }
         }
       }
-    }
+      if (!reward) {
+        var startCash = (this.state && typeof this.state.startMoney === 'number' && this.state.startMoney > 0)
+          ? this.state.startMoney
+          : ((this._getModeDef && this._getModeDef().startMoney) || 0);
+        for (var wi = 0; wi < hm.netWorth.length; wi++) {
+          var wT = hm.netWorth[wi];
+          if (wT <= startCash) continue;
+          // Guard legacy saves missing state.startMoney so Turn 1 never triggers netWorth milestones when all start above wT
+          if (this.state.turnNumber <= this.state.players.length) {
+            var allAboveStart = true;
+            for (var aw = 0; aw < this.state.players.length; aw++) {
+              if (this.getPlayerAssets(this.state.players[aw].idx).totalAssets < wT) {
+                allAboveStart = false;
+                break;
+              }
+            }
+            if (allAboveStart) continue;
+          }
+          if (worth >= wT && claimed.worth.indexOf(wT) === -1) {
+            claimed.worth.push(wT);
+            reward = { kind: '総資産', threshold: (wT >= 10000 ? (wT / 10000) + '億円' : wT + '万円') + '突破', cash: roundToHundred(wT * 0.08), cardRarity: ['S', 'A', 'B'] };
+            break;
+          }
+        }
+      }
     if (!reward) return null;
     eventLimiter(this.state).hermitTurn = this.state.turnNumber;
     p.money += reward.cash;
     if (p.stats) p.stats.hermitCount = (p.stats.hermitCount || 0) + 1;
     var card = this._grantRandomRarityCard(p, reward.cardRarity);
-    return { type: 'hermit_milestone', playerIdx: p.idx, playerName: p.name, title: reward.kind + ' ' + reward.threshold + ' 記念！', cash: reward.cash, card: card, text: '記念仙人「一番乗りじゃ！祝・' + reward.kind + reward.threshold + '！お祝い金 ' + reward.cash + '万円' + (card ? '＆「' + card.name + '」' : '') + 'を授けようぞ！」' };
+    return { type: 'hermit_milestone', playerIdx: p.idx, playerName: p.name, title: reward.kind + ' ' + reward.threshold + ' 記念！', cash: reward.cash, card: card, text: '記念仙人「一番乗りじゃ！祝・' + reward.kind + reward.threshold + '！お祝い金 ' + reward.cash + '万円' + (card && card.uid ? '＆「' + card.name + '」' : '') + 'を授けようぞ！」' };
   };
 
   Engine.prototype.runShockerRace = function (raceId) {
@@ -7656,13 +7745,92 @@
     if (winner) {
       winner.money += firstPrize;
       if (winner.stats) winner.stats.raceWins = (winner.stats.raceWins || 0) + 1;
-      var rc = this._grantRandomRarityCard(winner, ['A', 'S']);
-      entries[0].prizeCard = rc ? rc.name : null;
+      var rc = this._grantRandomRarityCard(winner, ['S', 'A', 'B']);
+      entries[0].prizeCard = rc && rc.uid ? rc.name : null;
+      entries[0].prizeCardObj = rc || null;
     }
     if (entries[1] && this.state.players[entries[1].playerIdx]) this.state.players[entries[1].playerIdx].money += secondPrize;
     entries[0].prizeMoney = firstPrize;
     if (entries[1]) entries[1].prizeMoney = secondPrize;
-    return { type: 'shocker_race', race: race, standings: entries, winnerName: winner ? winner.name : '', prize: firstPrize };
+    return {
+      type: 'shocker_race',
+      race: race,
+      standings: entries,
+      winnerIdx: winner ? winner.idx : -1,
+      winnerName: winner ? winner.name : '',
+      prize: firstPrize
+    };
+  };
+
+  Engine.prototype._runNewsFlash = function (month, recentNews) {
+    var state = this.state;
+    var propertyIndex = getPropIndex();
+    var byIndustry = Object.create(null);
+    Object.keys(state.propertyOwners).forEach(function (id) {
+      var property = propertyIndex[id] && propertyIndex[id].prop;
+      var owner = state.propertyOwners[id];
+      var player = owner && state.players[owner.ownerIdx];
+      if (!property || !player || !property.category) return;
+      var industry = byIndustry[property.category] || (byIndustry[property.category] = {});
+      var share = industry[player.idx] || (industry[player.idx] = { count: 0, income: 0 });
+      share.count++;
+      share.income += Math.max(0, property.price * (Number(property.rate) || 0));
+    });
+    function hasPayout(category) {
+      return Object.values(byIndustry[category] || {}).some(function (entry) { return entry.income > 0; });
+    }
+    var industries = Object.keys(byIndustry);
+    var candidates = (getContent().NEWS_EVENTS || []).filter(function (news) {
+      if (recentNews.indexOf(news.id) !== -1) return false;
+      switch (news.type) {
+        case 'industry_bonus': return hasPayout(news.category);
+        case 'japan_no1': return industries.length > 0;
+        case 'sakura_front': return [3, 4, 5].indexOf(month) !== -1;
+        case 'autumn_front': return [9, 10, 11].indexOf(month) !== -1 && hasPayout('観光');
+        case 'typhoon': return month >= 7 && month <= 10;
+        case 'blizzard': return month === 12 || month <= 2;
+        default: return false;
+      }
+    });
+    var news = pickRandom(candidates);
+    if (!news) return null;
+    var year = state.currentYear;
+    var format = getUtil().formatMoney || function (n) { return n + '万円'; };
+    var affected = [];
+    function pay(player, amount) {
+      if (!amount) return;
+      player.money += amount;
+      affected.push(player.name + '社長 ' + (amount < 0 ? '-' : '+') + format(Math.abs(amount)));
+    }
+    var summary = '';
+    if (news.type === 'typhoon' || news.type === 'blizzard') {
+      var victim = pickRandom(state.players);
+      pay(victim, -roundToHundred(1200 * (1 + (year - 1) * 0.2)));
+      summary = news.type === 'typhoon' ? '修繕費' : '除雪費';
+    } else if (news.type === 'japan_no1') {
+      var category = pickRandom(industries);
+      var entries = byIndustry[category];
+      var best = Math.max.apply(null, Object.values(entries).map(function (entry) { return entry.count; }));
+      Object.keys(entries).forEach(function (idx) {
+        if (entries[idx].count === best) pay(state.players[idx], roundToHundred(2000 * (1 + (year - 1) * 0.2)));
+      });
+      summary = '「' + category + '」物件の保有件数1位に表彰賞金';
+    } else {
+      var industryName = news.type === 'industry_bonus' ? news.category : '観光';
+      var holdings = byIndustry[industryName] || {};
+      Object.keys(holdings).forEach(function (idx) {
+        pay(state.players[idx], Math.round(holdings[idx].income * (news.mult || 0.5)));
+      });
+      if (news.type === 'sakura_front') {
+        state.springNewsMonth = monthNumber(state);
+        summary = '今月は青マス収入が25%アップ';
+        if (affected.length) summary += '。観光物件に臨時配当';
+      } else {
+        summary = '「' + industryName + '」物件に臨時配当';
+      }
+    }
+    if (affected.length) summary += '（' + affected.join(' / ') + '）';
+    return { type: 'news_flash', news: news, affected: affected, effectSummary: '【影響】' + summary };
   };
 
   var _origEndTurn = Engine.prototype.endTurn;
@@ -7748,57 +7916,19 @@
       this.state.superCardMonth = false;
       var newM = this.state.currentMonth;
       var newY = this.state.currentYear;
-      var c = (global.Momo && global.Momo.ContentData) || {};
       var limits = eventLimiter(this.state), monthNo = monthNumber(this.state);
+      var newsResult;
       var raceEligible = [6, 9, 10].indexOf(newM) >= 0 && (newY >= 2 || (this.state.mode === 'battle3' && newM >= 9));
       var raceCooldownOk = (limits.raceYear == null) || ((newY - limits.raceYear) >= 2);
       if (monthNo >= limits.rareBeatMonth && raceEligible && raceCooldownOk && Math.random() < 0.06) {
         var race = this.runShockerRace();
         if (race) { res.events.push(race); limits.raceYear = newY; }
-      } else if (monthNo >= limits.rareBeatMonth && monthNo >= limits.newsMonth && Math.random() < 0.04) {
-        var newsPool = (c.NEWS_EVENTS || []).filter(function (news) { return limits.recentNews.indexOf(news.id) < 0; });
-        var nw = newsPool.length ? newsPool[Math.floor(Math.random() * newsPool.length)] : null;
-        if (nw) {
-          var newsResult = { type: 'news_flash', news: nw, affected: [], effectSummary: '' };
-          var md = (global.Momo && global.Momo.MapData) || {};
-          var fmtNw = (global.Momo && global.Momo.Util && typeof global.Momo.Util.formatMoney === 'function')
-            ? global.Momo.Util.formatMoney
-            : function (v) { return v + '万円'; };
-          if (nw.type === 'industry_bonus') {
-            for (var np = 0; np < this.state.players.length; np++) {
-              var pl = this.state.players[np];
-              var bonusSum = 0;
-              for (var op = 0; op < pl.properties.length; op++) {
-                var pInfo = md.getPropertyById ? md.getPropertyById(pl.properties[op]) : null;
-                if (pInfo && pInfo.category === nw.category) bonusSum += Math.round(pInfo.price * (pInfo.rate || 0.1) * (nw.mult || 0.5));
-              }
-              if (bonusSum > 0) { pl.money += bonusSum; newsResult.affected.push(pl.name + '社長 +' + fmtNw(bonusSum)); }
-            }
-            newsResult.effectSummary = newsResult.affected.length > 0
-              ? ('【影響】「' + (nw.category || '') + '」物件を持つ社長に臨時収入（' + newsResult.affected.join(' / ') + '）')
-              : ('【影響】「' + (nw.category || '') + '」物件を誰も持っていないため、今回は全員変化なし');
-          } else if (nw.type === 'typhoon' || nw.type === 'blizzard') {
-            var vic = this.state.players[Math.floor(Math.random() * this.state.players.length)];
-            if (vic) {
-              var dmg = roundToHundred(1200 * (1 + (newY - 1) * 0.2));
-              vic.money -= dmg;
-              newsResult.affected.push(vic.name + '社長 -' + fmtNw(dmg));
-              newsResult.effectSummary = '【影響】被害により ' + vic.name + '社長の所持金 -' + fmtNw(dmg);
-            }
-          } else {
-            var topPl = this.getPlayerRankings()[0];
-            if (topPl && this.state.players[topPl.idx]) {
-              var bCash = roundToHundred(2000 * (1 + (newY - 1) * 0.2));
-              this.state.players[topPl.idx].money += bCash;
-              newsResult.affected.push(this.state.players[topPl.idx].name + '社長 +' + fmtNw(bCash));
-              newsResult.effectSummary = '【影響】現在1位の ' + this.state.players[topPl.idx].name + '社長に特別賞金 +' + fmtNw(bCash);
-            }
-          }
-          res.events.push(newsResult);
-          limits.newsMonth = monthNo + 5;
-          limits.rareBeatMonth = monthNo + 2;
-          limits.recentNews = limits.recentNews.concat(nw.id).slice(-3);
-        }
+      } else if (monthNo >= limits.rareBeatMonth && monthNo >= limits.newsMonth && Math.random() < 0.04 &&
+          (newsResult = this._runNewsFlash(newM, limits.recentNews))) {
+        res.events.push(newsResult);
+        limits.newsMonth = monthNo + 5;
+        limits.rareBeatMonth = monthNo + 2;
+        limits.recentNews = limits.recentNews.concat(newsResult.news.id).slice(-3);
       } else if (monthNo >= limits.rareBeatMonth && monthNo >= limits.seasonMonth && (res.seasonalEvent = this._runMonthlyRandomEvent(newM))) {
         limits.seasonMonth = monthNo + 6;
         limits.rareBeatMonth = monthNo + 2;

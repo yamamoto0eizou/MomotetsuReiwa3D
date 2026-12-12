@@ -2,15 +2,16 @@
   'use strict';
 
   var manifest = {
-    version: '2026.11.30.15',
-    releasedAt: '2026-12-02T21:05:00+09:00',
-    notes: 'Netlify専用クラウドWebSocketサーバー＋HTTP中継フォールバック対応、Chromebook対応マルチミラー自動アップデート機能追加、オンライン接続バッジ表示および3年決戦通しプレイ安定化',
+    version: '2026.12.12.1',
+    releasedAt: '2026-12-12T18:30:00+09:00',
+    notes: 'いつもの桃鉄の初期カード統一・開始資金による1ターン目記念仙人誤発動修正・到着援助金引き上げ、イベントカード獲得通知の視認性・Sランク排出改善、貧乏神の全5形態均等進化（各20%）＆2年に1回確定変身（2回目以降は低確率）を実装',
     files: [
       'index.html',
       'css/style.css',
       'vendor/three.min.js',
       'vendor/GLTFLoader.js',
       'vendor/peerjs.min.js',
+      'vendor/fflate.min.js',
       'assets/art/bg_goal_news_studio.jpg',
       'assets/art/char_big_bomby.jpg',
       'assets/art/char_bomby.jpg',
