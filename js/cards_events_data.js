@@ -1593,6 +1593,45 @@
     ];
   }
 
+  // 演出の種類は結果に添えて配信する。受信側で抽選はしない。
+  var extraPranks = {
+    normal: [
+      ['over_baggage', '手荷物の追加料金', 'coins'],
+      ['lunch_train', '駅弁の貸し切り販売', 'coins'],
+      ['wrong_platform', 'まちがい乗り換え', 'wind']
+    ],
+    mini: [
+      ['mini_bank', 'こぶたの貯金箱', 'coins'],
+      ['mini_sweets', 'サイコロわたあめ', 'coins'],
+      ['mini_post', 'みんなに絵はがき', 'coins']
+    ],
+    pokon: [
+      ['pokon_headwind', '猛烈な向かい風', 'wind'],
+      ['pokon_punch', '周遊券に風穴', 'cards'],
+      ['pokon_spill', '小銭のつむじ風', 'coins']
+    ],
+    big: [
+      ['big_interest', 'ゾロ目で倍々利息', 'coins'],
+      ['big_mortgage', '借金のカタ', 'houses'],
+      ['big_weight', '超重量オーバー', 'brake']
+    ],
+    king: [
+      ['king_auction', '最高額物件を没収', 'houses'],
+      ['king_last_ride', '周遊はあと一回', 'cards'],
+      ['king_tribute', '王様への献上金', 'coins']
+    ],
+    destroy: [
+      ['destroy_block', '駅前一斉取り壊し', 'houses'],
+      ['destroy_fuel', 'カードを燃料に', 'cards'],
+      ['destroy_track', '線路の焼け跡', 'coins']
+    ]
+  };
+  Object.keys(extraPranks).forEach(function (form) {
+    extraPranks[form].forEach(function (row) {
+      BOMBIES[form].actions.push({ id: row[0], name: row[1], effect: row[2] });
+    });
+  });
+
   // --- 貧乏神 三大クイズ（本家風 地理・歴史・名物3択） ---
   var BOMBY_QUIZZES = [
     { q: '「桃太郎ランド」がある、きびだんごでも有名な都市はどこなのねん？', choices: ['岡山市', '倉敷市', '高松市'], answerIdx: 0, explain: '桃太郎ランドがあるのは岡山県岡山市！' },

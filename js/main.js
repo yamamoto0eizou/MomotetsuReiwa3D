@@ -5870,7 +5870,7 @@
         var br = endRes.bombyResult;
         var formId = br.form || 'normal';
         var bDef = (Momo.ContentData.BOMBIES && Momo.ContentData.BOMBIES[formId]) || { name: '貧乏神' };
-        var titleTxt = bDef.name + ' の悪行！';
+        var titleTxt = br.blocked ? '悪行を阻止！' : br.actionName || bDef.name + ' の悪行！';
         var descTxt = br.text || '';
         var holderP = this.engine.getState().players[prevIdx];
 
@@ -5930,8 +5930,11 @@
             blocked: !!br.blocked,
             blackDiceRolls: br.blackDiceRolls || null,
             diceSum: br.diceSum || 0,
+            actionId: br.actionId || '',
+            effect: isBlackDice ? '' : br.effect,
+            destination: br.destination || '',
             payload: { form: formId, blackDiceRolls: br.blackDiceRolls || null, diceSum: br.diceSum || 0 },
-            autoCloseMs: 1200,
+            autoCloseMs: br.effect === 'wind' ? 2800 : br.effect ? 1750 : 1200,
             isCPU: isCPU
           });
           if (token !== this._gameToken) return 'stop';

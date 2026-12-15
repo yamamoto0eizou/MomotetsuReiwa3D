@@ -1,7 +1,7 @@
 {
-  "version": "2026.12.15.2",
-  "releasedAt": "2026-12-15T22:59:00+09:00",
-  "notes": "「いつもの桃鉄」も到着金が4億円からに。対戦をブラウザ間の直接通信に統一し、3Dの駅舎・乗り物・風景、手札の同期とチャット、到着・結果発表、線路・物件画面、オンライン更新を改善しました。",
+  "version": "2026.12.15.3",
+  "releasedAt": "2026-12-15T23:12:00+09:00",
+  "notes": "貧乏神と変身先に18種類の悪行を追加。くしゃみで列車が飛ぶ演出や、物件・カード・お金の被害演出を追加しました。「いつもの桃鉄」も到着金が4億円からに。対戦をブラウザ間の直接通信に統一し、3Dの駅舎・乗り物・風景、手札の同期とチャット、到着・結果発表、線路・物件画面、オンライン更新を改善しました。",
   "files": [
     "index.html",
     "css/style.css",
@@ -94,28 +94,28 @@
     "css/style.css": "99c447e41dfd55c556d85cbc3b6bc6fd5d812817b1aef9b474f67ebc2e1855fd",
     "index.html": "309390c326a8f80870259995d379ba69bcfc0cd4ff3282bfb7306584b233b6ef",
     "js/ai.js": "7b09ac7f302d140058ff16abb83213a7b3c0f474725ce260cf2bf0e0a29acc9f",
-    "js/cards_events_data.js": "583b79b822fb29c3a4eba5533545b7ca8795b3a2ea8c958f3843c0bd1750067b",
+    "js/cards_events_data.js": "39332abd19d85a3147ae5c979b9d8cd69f8c9e602a7f498e70b5d0103f779a2c",
     "js/config.js": "632c125afd96faf9bcac5fd11f7362e997bbaa12135a3903a2d640ad12b65b9a",
     "js/diorama.js": "fab4d0c0e504fddd7a675929a730ef59101ff469c0306d0a78caeed54abc38d9",
-    "js/engine.js": "74d772feaad92222dfb7a4e428a455d2f13c5f5539f5203f1d2ba2fed810c1cd",
-    "js/event-stage.js": "4fed59d04059051d4503ecd185c7d9e2b8445aec13530fefea73b5df3b80c0df",
+    "js/engine.js": "fdb107b0a719fdb69c063ac6cf2d36508360f80c8944ca1fbde4cb5ecf089de5",
+    "js/event-stage.js": "556c646b5a7136707cf5978ae1ee9fb0bca728fab4fb9732e788dd89a5cdf8f6",
     "js/illustrations.js": "d9102eb60dcf4f32a890069ddb916deff0993c12b9657bf8d7098e594c240e64",
-    "js/main.js": "82657fcb28669dc405d8bcba5fbd2e2bdc6a06170294bbaa027ab41caf6492fa",
+    "js/main.js": "e9bffa95b1e5adaaddbc3650e5960a5a8845ba8983d7393dfd862e5765afd681",
     "js/map_data.js": "bc0f947ebbe4a7eff6df0f439aeb1c87481b86baf7692b81c64272ab451ac4a5",
     "js/map_decor_sprites.js": "3330f30dbc1f8f7fe70b4b0b4e12531ac3b5e6c04ab38927ef91d6554a2ef7f4",
     "js/network.js": "3e50f500e1cf1dc11495db7f362583e2bd5dc07825ed89d758afcce10ca1fa8f",
     "js/renderer3d.js": "619a96e9168a941189258073036de6235cbc0e3a1288c8061ea58e4155527c87",
     "js/ui.js": "365b7a718d3915458c4d239adea7f3b24d295b85388f8762062e2841e98629ea",
-    "js/updater.js": "aa714c98c7aa9d6630bac3a29fecaa6178cd9ac741a7f1184985e64ce9155796",
-    "js/version-manifest.js": "9990d2d3c37506cb9fdc308024c1f9b85465d4c051e21e10cf843ccd11feb91e",
-    "play.html": "dcffbb1b49d8be2d520f96619908be8ae25211208213dc1eb72ae058a7a24d64",
+    "js/updater.js": "dcc7769fafb4e68c6bcc8657653d2cf39cffc88d6730316fa3e49fd22cb53fc0",
+    "js/version-manifest.js": "6a296092f814a7a4f89d46310071beab920aa86fa558307cd79fb8d729bf3269",
+    "play.html": "b74d3b49a98d2a7329e922a2b5fcbe1a2f287aa5139b58d44405162b35cfcd2d",
     "vendor/GLTFLoader.js": "b2edda923572c73e6b30b139756d182c87e2c34d022845c6e067a9a0a9544e01",
     "vendor/fflate.min.js": "9958eceb81f02000e67368817d66c31af29c3d428498f15bfb6a44cbbc9a0e3a",
     "vendor/peerjs.min.js": "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5",
     "vendor/three.min.js": "8a5f7249903b54d30f79f708699d2fed2d6a1d0741a4cd41377d1f01bb5a2271"
   },
   "archive": {
-    "size": 17014783,
-    "sha256": "79c27f6d1ed9567df1df85aa85e4a90f2dd99edc3507e0e13dd7110cd9f6fdcb"
+    "size": 17020608,
+    "sha256": "a291e3c6a424d46e29eae70196197ffcf76b52a960d99d715a60e010900d64b8"
   }
 }

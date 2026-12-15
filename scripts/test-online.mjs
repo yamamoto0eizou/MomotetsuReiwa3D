@@ -138,3 +138,86 @@ for (const [station, amount] of [['tokyo', 30000], ['honolulu', 64000]]) {
   assert.equal(engine.goalBonus, amount + (station === 'honolulu' ? 20000 : 10000));
 }
 console.log('PASS goal awards, cash, Honolulu and one-time save migration');
+
+
+// Every special action must resolve once on the host, including an empty inventory and debt.
+{
+  const forms = host.ContentData.BOMBIES;
+  let tested = 0;
+  for (const form of ['normal', 'mini', 'pokon', 'big', 'king', 'destroy']) {
+    const actions = forms[form].actions;
+    for (const action of actions.filter(a => a.effect || a.id === 'sneeze_blow')) {
+      forms[form].actions = [action];
+      for (const rich of [true, false]) {
+        const s = engine.initNewGame({ mode:'classic', isOnline:true, playerCount:3 });
+        const actor = s.players[0];
+        s.bomby.holderIdx = 0;
+        s.bomby.form = form;
+        s.goalNodeId = 'osaka';
+        actor.nodeId = 'tokyo';
+        actor.money = rich ? 42200 : -2000;
+        const oldCash = actor.money;
+        if (!rich) actor.cards = [];
+        if (rich) {
+          const shops = host.MapData.nodes.find(n=>n.type==='property' && n.properties.length > 3 && n.id==='tokyo').properties;
+          for (const shop of shops.slice(0,3)) s.propertyOwners[shop.id] = { ownerIdx:0, level:1 };
+          engine._recomputeMonopoliesAndOwnership();
+          assert.equal(actor.properties.length, 3);
+        }
+        const result = engine._runBombyEndTurn(actor, null);
+        assert.equal(result.actionId,action.id);
+        assert.ok(result.text && !/undefined|NaN/.test(result.text), action.id);
+        assert.equal(actor.stats.bombyDamage || 0, result.amountLost, action.id);
+        assert.ok(Number.isFinite(actor.money) && result.amountLost >= 0);
+        if (action.id !== 'big_mortgage' || !rich) assert.equal(oldCash - actor.money,result.amountLost,action.id);
+        if (action.effect === 'wind' || action.id === 'sneeze_blow') {
+          assert.equal(result.effect,'wind',action.id);
+          const dest = host.MapData.nodes.find(n=>n.id === actor.nodeId);
+          assert.equal(dest.name,result.destination);
+          assert.equal(dest.type,'property');
+          assert.ok(!['osaka','tokyo'].includes(dest.id));
+          if(action.id==='pokon_headwind') {
+            const d = engine.getDistances('osaka');
+            assert.ok(d[dest.id]>d.tokyo);
+          }
+        }
+        if (rich && action.effect === 'houses') assert.equal(actor.properties.length, action.id === 'destroy_block' ? 0 : 2);
+        if (rich && action.id === 'king_last_ride') assert.ok(actor.cards.every(c=>c.usesLeft === 1));
+        if (rich && action.id === 'destroy_fuel') assert.equal(actor.cards.length, 1);
+        if (action.id === 'big_weight') assert.equal(actor.gyuhoTurns,1);
+        sync();
+        assert.equal(peer.getState().players[0].money, actor.money);
+        assert.equal(peer.getState().players[0].nodeId, actor.nodeId);
+        assert.equal(JSON.stringify(peer.getState().propertyOwners), JSON.stringify(s.propertyOwners));
+        tested++;
+      }
+    }
+    forms[form].actions = actions;
+  }
+  assert.equal(tested,38);
+  console.log('PASS',tested,'host/guest checks for 18 new pranks and sneeze');
+}
+
+{
+  const s = engine.initNewGame({ mode:'battle3', isOnline:true, playerCount:2 });
+  const p = s.players[0];
+  s.bomby.holderIdx = 0;
+  s.bomby.form = 'normal';
+  const def = host.ContentData.BOMBIES.normal;
+  const original = def.actions;
+  def.actions = original.filter(a=>a.id==='sneeze_blow');
+  for (const zone of ['galaxy','bombiras']) {
+    p.zone = zone;
+    const before = p.nodeId;
+    assert.equal(engine._runBombyEndTurn(p,null).effect,'');
+    assert.equal(p.nodeId,before);
+    assert.equal(p.zone,zone);
+  }
+  p.zone = 'earth';
+  def.actions = original.filter(a=>['sneeze_blow','over_baggage'].includes(a.id));
+  for (const id of ['over_baggage','sneeze_blow','over_baggage']) {
+    assert.equal(engine._runBombyEndTurn(p,null).actionId,id);
+  }
+  def.actions = original;
+  console.log('PASS special zones and prevention of consecutive repeats');
+}

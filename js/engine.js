@@ -6999,6 +6999,130 @@
     };
   };
 
+  // 移動・徴収・資産の変更は進行役で確定する。演出側は受け取った結果を表示するだけ。
+  Engine.prototype._resolvePrank = function (p, action, scale) {
+    var state = this.state, md = getMap(), id = action.id;
+    var result = { cost: 0, effect: action.effect || 'wind', text: '', destination: '' };
+    var money = global.Momo.Util.formatMoney;
+    function die() { return 1 + Math.floor(Math.random() * 6); }
+    function choose(items) { return items[Math.floor(Math.random() * items.length)]; }
+    function bill(cause, cost) {
+      result.cost = Math.max(0, Math.round(cost));
+      result.effect = result.cost ? 'coins' : '';
+      result.text = cause + (result.cost ? '　' + money(result.cost) + 'を支払った！' : '　支払いはなし！');
+      return result;
+    }
+    if (result.effect === 'wind') {
+      var blocked = state.unchis || {};
+      var distance = this.getDistances(state.goalNodeId);
+      var from = this.getDistances(p.nodeId);
+      var stations = (md.nodes || []).filter(function (n) {
+        if (!n || !n.name || n.type !== 'property' || n.id === p.nodeId || n.id === state.goalNodeId ||
+            blocked[n.id] > 0 || n.region === 'galaxy' || n.region === 'bombiras' || !(distance[n.id] > 0)) return false;
+        if (id === 'wrong_platform') return from[n.id] > 0 && from[n.id] <= 6;
+        if (id === 'pokon_headwind') return distance[n.id] > distance[p.nodeId] && from[n.id] <= 15;
+        return true;
+      });
+      if (!stations.length || p.zone === 'galaxy' || p.zone === 'bombiras') {
+        result.effect = '';
+        result.text = '列車が線路に踏みとどまった！　移動はなし！';
+        return result;
+      }
+      var dest = choose(stations);
+      p.nodeId = dest.id;
+      p.zone = 'earth';
+      p.prevNodeId = p._reverseTargetNodeId = p._reverseMustFirstStepId = null;
+      p.reverseDriveTurns = 0;
+      result.destination = dest.name;
+      result.text = (id === 'wrong_platform' ? '乗り換え先を間違えた！' :
+        id === 'pokon_headwind' ? '向かい風で目的地が遠のいた！' : 'ハックション！　列車ごとひとっ飛び！') +
+        '　「' + dest.name + '」に到着！';
+      return result;
+    }
+    if (id === 'over_baggage') {
+      return bill('手札' + p.cards.length + '枚に手荷物料金がかかった！', roundToHundred(p.cards.length * 400 * scale));
+    }
+    if (id === 'lunch_train') {
+      var boxes = die() * 1000;
+      return bill('貸し切り列車に駅弁を' + boxes + '個も注文した！', roundToHundred(boxes * 0.5 * scale));
+    }
+    if (id === 'mini_bank') return bill('1000万円未満の端数を貯金箱に入れちゃった！', Math.max(0, p.money) % 1000);
+    if (id === 'mini_sweets') {
+      var rolls = die();
+      return bill('サイコロの目は' + rolls + '！　わたあめの屋台を' + rolls + '台お買い上げ！', rolls * 100);
+    }
+    if (id === 'mini_post') {
+      var friends = state.players.filter(function (other) { return other.idx !== p.idx; });
+      friends.forEach(function (other) { other.money += 100; });
+      return bill('ほかの社長' + friends.length + '人に100万円ずつ同封して絵はがきを送った！', friends.length * 100);
+    }
+    if (id === 'pokon_spill') {
+      return bill('つむじ風が財布を直撃！　持ち金の1割が舞い散った！', Math.floor(Math.max(0, p.money) / 10));
+    }
+    if (id === 'big_interest') {
+      var a = die(), b = die();
+      var fee = Math.max(2000, Math.max(0, -p.money) * 0.02) * (a + b) * (a === b ? 2 : 1);
+      return bill('出目は' + a + 'と' + b + '！' + (a === b ? '　ゾロ目で利息が倍に！' : '　臨時の利息が発生！'), roundToHundred(fee));
+    }
+    if (id === 'big_weight') {
+      p.gyuhoTurns = Math.max(p.gyuhoTurns || 0, 1);
+      result.text = 'ビッグボンビーが重すぎる！　次のターンは牛歩で1マスしか進めない！';
+      return result;
+    }
+    if (id === 'king_tribute') {
+      var count = p.properties.length;
+      return bill('物件' + count + '件分の献上金を要求された！', roundToHundred(Math.min(count, 12) * 2500 * scale));
+    }
+    if (id === 'destroy_track') {
+      var lines = (getMapLookup().adj[p.nodeId] || []).length;
+      return bill('駅から伸びる線路' + lines + '本を焼き尽くされた！　復旧費として', roundToHundred(lines * 3500 * scale));
+    }
+    if (result.effect === 'cards') {
+      var valid = p.cards.filter(function (card) {
+        var def = getCardDef(card);
+        return def && !def.isDevil && def.category !== 'devil' && def.keepable !== false &&
+          (id === 'destroy_fuel' || card.usesLeft > 1);
+      });
+      if (!valid.length) return bill('狙えるカードがないので車両を修理！', roundToHundred((id === 'pokon_punch' ? 800 : 4500) * scale));
+      if (id === 'king_last_ride') {
+        valid.forEach(function (card) { card.usesLeft = 1; });
+        result.text = '周遊カード' + valid.length + '枚の残り回数が1回になった！';
+      } else if (id === 'pokon_punch') {
+        var ticket = choose(valid);
+        ticket.usesLeft -= 1;
+        result.text = '「' + getCardDef(ticket).name + '」に風穴が！　あと' + ticket.usesLeft + '回しか使えない！';
+      } else {
+        var fuel = valid.sort(function (left, right) { return (getCardDef(right).price || 0) - (getCardDef(left).price || 0); })[0];
+        p.cards.splice(p.cards.indexOf(fuel), 1);
+        this._syncPlayerFlags(p);
+        result.text = '手札の「' + getCardDef(fuel).name + '」がボイラーの燃料になった！';
+      }
+      return result;
+    }
+    var owned = p.properties.map(function (pid) { return md.getPropertyById(pid); }).filter(Boolean);
+    if (!owned.length) return bill('物件がないので解体の出張費を請求された！', roundToHundred(3000 * scale));
+    var victims;
+    if (id === 'king_auction') {
+      victims = [owned.sort(function (left, right) { return right.price - left.price; })[0]];
+      result.text = '一番高い「' + victims[0].name + '」を没収された！';
+    } else if (id === 'big_mortgage') {
+      victims = [choose(owned)];
+      var payout = Math.round(victims[0].price / 4);
+      p.money += payout;
+      result.text = '「' + victims[0].name + '」を定価の4分の1の' + money(payout) + 'で手放した！';
+    } else if (id === 'destroy_block') {
+      var station = choose(owned);
+      victims = owned.filter(function (shop) { return shop.stationId === station.stationId; }).slice(0, 3);
+      result.text = station.stationName + 'の物件' + victims.length + '件が消滅！　' +
+        victims.map(function (shop) { return shop.name; }).join('、');
+    } else {
+      throw new Error('Unknown prank: ' + id);
+    }
+    victims.forEach(function (victim) { delete state.propertyOwners[victim.id]; });
+    this._recomputeMonopoliesAndOwnership();
+    return result;
+  };
+
   Engine.prototype._runBombyEndTurn = function (p, entranceEvent) {
     this._ensureSwitchState();
     var bomby = this.state.bomby;
@@ -7047,16 +7171,25 @@
     }
 
     var acts = Array.isArray(formDef.actions) && formDef.actions.length ? formDef.actions : [{ id: 'noop', name: 'おとなしくしていた', desc: '今月は何もしてこなかった！' }];
-    var action = acts[Math.floor(Math.random() * acts.length)];
+    var pool = acts.filter(function (a) { return (a.id || a.type) !== bomby.lastActionId; });
+    if (!pool.length) pool = acts;
+    var action = pool[Math.floor(Math.random() * pool.length)];
     var actId = action.id || action.type || 'noop';
+    bomby.lastActionId = actId;
     var year = this.state.currentYear || 1;
     var modeMult = this.state.mode === 'battle3' ? 1.5 : 1.0;
     var scale = (1 + (year - 1) * 0.25) * modeMult;
     var amountLost = 0;
     var detailText = action.desc || action.text || '';
     var interactiveQuiz = null;
+    var prank = null;
 
-    if (actId === 'card_double_buy') {
+    if (action.effect || actId === 'sneeze_blow') {
+      prank = this._resolvePrank(p, action, scale);
+      amountLost = prank.cost;
+      detailText = prank.text;
+      p.money -= amountLost;
+    } else if (actId === 'card_double_buy') {
       var shopPool = (c.CARDS || []).filter(function (x) { return x && x.price > 0 && x.category !== 'devil'; });
       var pickedC = shopPool.length ? shopPool[Math.floor(Math.random() * shopPool.length)] : null;
       if (pickedC) {
@@ -7146,19 +7279,10 @@
     } else if (actId === 'eco_dice') {
       p.ecoDiceTurns = 1;
       detailText = '「省エネサイコロ！」次のサイコロは1〜3しか出ないのねん！';
-    } else if (actId === 'sneeze_blow') {
-      var earthNodes = (md.nodes || []).filter(function (x) { return x && x.region !== 'galaxy' && x.region !== 'bombiras'; });
-      if (earthNodes.length) {
-        var dest = earthNodes[Math.floor(Math.random() * earthNodes.length)];
-        p.nodeId = dest.id;
-        p.zone = 'earth';
-        p.prevNodeId = null;
-        detailText = 'ハクション！！くしゃみで「' + dest.name + '」まで吹き飛ばされたなのねん！';
-      }
     } else if (actId === 'lose_money_tiny' || actId === 'lose_money_tiny_2') {
       amountLost = roundToHundred((300 + Math.random() * 400) * scale);
       p.money -= amountLost;
-      detailText = 'ミニボンビーにおこづかい ' + amountLost + '万円をあげたのねん！';
+      detailText = actId === 'lose_money_tiny_2' ? '落とした切符を' + amountLost + '万円で買い直した！' : 'ミニボンビーにおこづかい ' + amountLost + '万円をあげたのねん！';
     } else if (actId === 'big_debt_dice') {
       var dieB = 1 + Math.floor(Math.random() * 6);
       var baseDebt = Math.max(2500, Math.abs(Math.min(0, p.money)) * 0.18);
@@ -7326,6 +7450,10 @@
     var outRes = {
       form: bomby.form, formDef: formDef, blocked: false,
       actionId: actId, actionName: action.name || '', text: fullText,
+      effect: prank ? prank.effect : (amountLost > 0 ? 'coins' :
+        /property|properties|hurricane|discard_props|trail_burn/.test(actId) ? 'houses' :
+        /card|devil/.test(actId) ? 'cards' : ''),
+      destination: prank && prank.destination,
       amountLost: amountLost, transformedTo: transformedTo,
       entranceEvent: entranceEvent, interactiveQuiz: interactiveQuiz
     };

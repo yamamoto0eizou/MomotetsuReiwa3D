@@ -281,7 +281,7 @@
     }
 
     function lights(isDark) {
-      if (group === 'goal') {
+      if (group === 'goal' || data.effect === 'wind') {
         scene.add(new T.HemisphereLight(0xfff6e4, 0x8096af, .73));
         var keyLight = new T.DirectionalLight(0xffedd6, .96);
         keyLight.position.set(-4, 8, 6);
@@ -555,7 +555,7 @@
     var camZ = 9.8;
     var customCam = null;
 
-    lights(group === 'bomby' || group === 'finale');
+    lights((group === 'bomby' && data.effect !== 'wind') || group === 'finale');
 
     // -------------------------------------------------------------------------
     // 1. GOAL STAGE (Sunlit platform, goal_station.glb, sakura, Mt. Fuji, kusudama, train.glb + steam + confetti)
@@ -1344,6 +1344,109 @@
       endX = .25;
       target.set(0, 1.05, 0);
 
+    } else if (group === 'bomby' && data.effect === 'wind' && !data.blocked) {
+      var sneeze = data.actionId === 'sneeze_blow';
+      var gustForm = detectBombyForm(kind, data);
+      scene.background.setHex(0x74cafa);
+      scene.fog.color.setHex(0xc3eaff);
+      addFujiAndClouds(-0.75);
+      addSakuraCountryside(true);
+      track(0.45, 0, 26);
+      var blower = cloneSubjectForm(gustForm);
+      var carriage = train(data.targetIdx || 0, -0.3, 0.2, 0.45, 1.95);
+      var baseSize = blower ? blower.scale.x : 1;
+      var windRings = [], windLines = [], puffs = [];
+      for (var w = 0; w < 4; w++) {
+        var gust = prop('ring', w % 2 ? 0xe8fdff : 0x43deff, 0, 0, 0, 1, 1, 1, null, true);
+        gust.rotation.y = 1.16;
+        gust.rotation.z = -0.3;
+        windRings.push(gust);
+      }
+      for (var leaf = 0; leaf < (low ? 12 : 25); leaf++) {
+        windLines.push(prop('ball', [0xffc3dd,0xffffff,0x8bf6ff,0xfff285][leaf % 4],
+          0, 0, 0, 0.21, 0.031, 0.035, null, true));
+      }
+      for (var puff = 0; puff < 10; puff++) puffs.push(prop('ball', 0xfdfcff, 0, 0, 0, 1, 1, 1));
+      function comicLabel(word, ink) {
+        var canvas = document.createElement('canvas');
+        canvas.width = 1024;
+        canvas.height = 196;
+        var pen = canvas.getContext('2d');
+        pen.textAlign = 'center';
+        pen.textBaseline = 'middle';
+        pen.font = '1000 130px "Yu Gothic",Meiryo,sans-serif';
+        pen.lineJoin = 'round';
+        pen.strokeStyle = '#233353';
+        pen.lineWidth = 36;
+        pen.strokeText(word, 512, 106, 955);
+        pen.strokeStyle = '#ffffff';
+        pen.lineWidth = 22;
+        pen.strokeText(word, 512, 98, 955);
+        pen.fillStyle = ink;
+        pen.fillText(word, 512, 98, 955);
+        var tex = owned(new T.CanvasTexture(canvas));
+        if (T.SRGBColorSpace) tex.colorSpace = T.SRGBColorSpace;
+        var sprite = new T.Sprite(owned(new T.SpriteMaterial({ map: tex, depthTest: false, depthWrite: false, fog: false })));
+        sprite.renderOrder = 20;
+        scene.add(sprite);
+        return sprite;
+      }
+      var inhale = comicLabel(sneeze ? 'ハッ…' : 'おっと…', '#4b53c8');
+      var blast = comicLabel(sneeze ? 'ハックション！' : gustForm === 'pokon' ? 'ビュオオッ！' : 'あれれっ！', '#f04426');
+      var stop = comicLabel('「' + data.destination + '」に到着！', '#067c82');
+      motion(function (t) {
+        var time = reduced ? 2.35 : t;
+        var breath = Math.min(1, time / 0.68);
+        var flight = Math.max(0, Math.min(1, (time - 0.68) / 1.34));
+        var impact = Math.max(0, time - 2.02);
+        var pulse = Math.sin(breath * Math.PI);
+        var burst = Math.sin(Math.min(1, flight * 3.6) * Math.PI);
+        var hop = Math.max(0, 1 - impact * 2.7) * Math.abs(Math.sin(impact * 18));
+        if (blower) {
+          blower.position.set(-2.1, 0.1, 0);
+          blower.rotation.set(-0.26 * pulse + 0.36 * burst, 0.82, 0.17 * pulse - 0.46 * burst);
+          blower.scale.set(baseSize * (1 + pulse * 0.12), baseSize * (1 - pulse * 0.16 + burst * 0.06), baseSize);
+          animateClonedSubParts(blower, time);
+        }
+        if (carriage) {
+          carriage.position.set(-0.27 + 3.1 * flight, 0.2 + 7.6 * flight * (1 - flight) + hop * 0.36, 0.45);
+          carriage.rotation.set(0.12 * Math.sin(flight * TAU), -Math.PI / 2 + TAU * flight, 0.34 * Math.sin(flight * TAU), 'ZXY');
+        }
+        windRings.forEach(function (ring, i) {
+          var q = (time - 0.68 - i * 0.12) / 0.84;
+          ring.visible = q > 0 && q < 1;
+          if (!ring.visible) return;
+          ring.position.set(-1.32 + q * 3.2, 1.54 + q * 0.46, 0.42);
+          ring.scale.setScalar(0.88 * Math.sin(Math.PI * q) + 0.1);
+        });
+        windLines.forEach(function (line, i) {
+          var q = (time - 0.63 - (i % 9) * 0.075) / 0.9;
+          line.visible = q > 0 && q < 1;
+          if (!line.visible) return;
+          var a = i * 2.4 + q * 4;
+          line.position.set(-1.37 + q * 6.8, 1.42 + Math.sin(a) * q * 1.65, 0.52 + Math.cos(a) * q);
+          line.rotation.z = Math.sin(a) * 0.46;
+        });
+        puffs.forEach(function (cloud, i) {
+          var radius = 0.32 + impact * 2;
+          cloud.visible = impact > 0 && impact < 0.52;
+          cloud.position.set(2.83 + Math.cos(i * 2.4) * radius, 0.18 + impact * (0.65 + i % 3), 0.52 + Math.sin(i * 2.4) * radius);
+          cloud.scale.setScalar(Math.max(0.01, 0.36 - impact * 0.69));
+        });
+        [inhale, blast, stop].forEach(function (tag, i) {
+          tag.visible = i === (time < 0.68 ? 0 : time < 2.02 ? 1 : 2);
+          var width = i === 1 ? 4.05 + burst * 0.58 : 3.85;
+          tag.position.set(i === 2 ? 1.48 : -0.08, i === 2 ? 2.52 : 3.19, 0.22);
+          tag.scale.set(width, width * 196 / 1024, 1);
+          tag.material.rotation = i === 2 ? 0 : 0.09;
+        });
+      });
+      customCam = function (cam, t, p, aspect) {
+        var follow = reduced ? 1 : Math.max(0, Math.min(1, (t - 0.64) / 1.45));
+        var focus = -0.56 + 1.2 * follow;
+        cam.position.set(focus, 2.86, Math.max(8.7, 12.2 / aspect));
+        cam.lookAt(focus, 1.28, 0);
+      };
     } else if (group === 'bomby') {
       var form = detectBombyForm(kind, data);
       var transforming = !!(data.role === 'bomby_transform' || kind === 'king-reveal' || kind === 'destroy-reveal');
@@ -1421,7 +1524,7 @@
         for (var bki = 0; bki < blkCnt; bki++) {
           bigDice.push(createBlackDie(0.56, 0, 3.0, 0));
         }
-      } else if (form === 'big' || form === 'king') {
+      } else if (!data.effect && (form === 'big' || form === 'king')) {
         var dCnt = form === 'king' ? 3 : 2;
         for (var bdi = 0; bdi < dCnt; bdi++) {
           bigDice.push(createRedWhiteDie(form === 'king' ? 0.64 : 0.78, 0, 3.0, 0));
@@ -1526,6 +1629,60 @@
         shockB.scale.set(shScB, shScB, 0.7);
         shockB.material.opacity = Math.max(0, (1 - ((shCyc + 0.5) % 1)) * 0.65);
       });
+
+      if (!transforming && !data.blocked && !isBlackDicePenalty && data.effect) {
+        var debris = [];
+        var isHouse = data.effect === 'houses', isCard = data.effect === 'cards', brake = data.effect === 'brake';
+        var num = isHouse ? 4 : isCard ? 6 : brake ? 2 : low ? 10 : 18;
+        for (var di = 0; di < num; di++) {
+          var piece = new T.Group();
+          if (isHouse) {
+            var paint = [0xff6d54, 0x24acb2, 0x8892ff, 0xe96697][di];
+            prop('box', 0xffedc0, 0, 0.42, 0, 0.74, 0.85, 0.57, piece);
+            prop('box', paint, 0, 0.8, 0, 0.89, 0.14, 0.68, piece);
+            prop('box', paint, -0.13, 0.92, 0, 0.35, 0.2, 0.32, piece);
+            prop('box', 0x404364, 0, 0.18, 0.29, 0.19, 0.34, 0.03, piece);
+            for (var col = -1; col <= 1; col++) prop('box', 0x59c6ed, col * 0.21, 0.56, 0.29, 0.14, 0.17, 0.03, piece, true);
+          } else if (isCard) {
+            prop('box', 0xfdf0b2, 0, 0, 0, 0.62, 0.9, 0.05, piece, true);
+            prop('box', [0x1d84c9,0xf34e59,0x6363d1][di % 3], 0, 0, 0, 0.53, 0.81, 0.064, piece, true);
+            prop('box', 0xffe472, 0, 0, 0, 0.28, 0.28, 0.074, piece, true).rotation.z = Math.PI / 4;
+            for (var sign of [-1, 1]) prop('box', 0xffffff, 0, sign * 0.3, 0, 0.35, 0.034, 0.076, piece, true);
+          } else if (brake) {
+            prop('ring', 0xffb423, 0, 0.5, 0, 0.28, 0.28, 0.33, piece);
+            prop('cylinder', 0x364868, 0, 0, 0, 0.55, 0.78, 0.55, piece);
+            prop('cylinder', 0xffb423, 0, -0.32, 0, 0.58, 0.13, 0.58, piece);
+            prop('box', 0xffe786, 0, 0.05, 0.55, 0.35, 0.11, 0.035, piece, true);
+          } else {
+            prop('cylinder', 0xe89808, 0, 0, 0, 0.172, 0.064, 0.172, piece).rotation.x = Math.PI / 2;
+            prop('cylinder', 0xffdb45, 0, 0, 0, 0.144, 0.076, 0.144, piece, true).rotation.x = Math.PI / 2;
+            prop('box', 0xfffdc0, 0, 0, 0, 0.037, 0.145, 0.089, piece, true);
+          }
+          scene.add(piece);
+          debris.push(piece);
+        }
+        motion(function (t) {
+          debris.forEach(function (piece, i) {
+            var side = i % 2 ? 1 : -1;
+            var tick = reduced ? 0.72 : Math.min(t, 1.75);
+            if (isHouse || brake) {
+              var fall = Math.max(0, Math.min(1, (tick - 0.24 - i * 0.135) / 0.73));
+              var hit = Math.max(0, tick - 0.6);
+              var height = brake ? 0.52 + Math.max(0, 3.4 - tick * tick * 10) + Math.abs(Math.sin(hit * 16)) * Math.max(0, 0.52 - hit) :
+                0.14 + 3.2 * fall * (1 - fall);
+              piece.position.set(side * (1.52 + Math.floor(i / 2) * 1.02), height, 0.86);
+              piece.rotation.z = brake ? 0 : -side * fall * 1.55;
+              piece.scale.y = brake ? 1 : 1 - fall * 0.8;
+            } else {
+              var x = Math.max(0, Math.min(1, (tick - (i % 6) * 0.088) / 1.23));
+              piece.position.set(side * (1.12 + (1.82 + (i % 3) * 0.54) * x),
+                0.44 + (7 + i % 5) * x * (1 - x), 0.63 + Math.sin(i * 2.3 + x * 3) * 0.53);
+              piece.rotation.set(0.25, Math.sin(i + x * 6) * (isCard ? 0.8 : 1.45), side * (x * 5 + i));
+              piece.scale.setScalar(Math.min(1, x * 8, (1 - x) * 6));
+            }
+          });
+        });
+      }
 
       if (form === 'king') {
         camY = 0.78;
