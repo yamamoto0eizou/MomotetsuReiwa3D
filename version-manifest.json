@@ -1,7 +1,7 @@
 {
-  "version": "2026.12.15.3",
-  "releasedAt": "2026-12-15T23:12:00+09:00",
-  "notes": "貧乏神と変身先に18種類の悪行を追加。くしゃみで列車が飛ぶ演出や、物件・カード・お金の被害演出を追加しました。「いつもの桃鉄」も到着金が4億円からに。対戦をブラウザ間の直接通信に統一し、3Dの駅舎・乗り物・風景、手札の同期とチャット、到着・結果発表、線路・物件画面、オンライン更新を改善しました。",
+  "version": "2026.12.15.4",
+  "releasedAt": "2026-12-15T23:17:00+09:00",
+  "notes": "複数の配布先から最新の更新を確認できるようになりました。貧乏神と変身先に18種類の悪行を追加。くしゃみで列車が飛ぶ演出や、物件・カード・お金の被害演出を追加しました。「いつもの桃鉄」も到着金が4億円からに。対戦をブラウザ間の直接通信に統一し、3Dの駅舎・乗り物・風景、手札の同期とチャット、到着・結果発表、線路・物件画面、オンライン更新を改善しました。",
   "files": [
     "index.html",
     "css/style.css",
@@ -106,16 +106,16 @@
     "js/network.js": "3e50f500e1cf1dc11495db7f362583e2bd5dc07825ed89d758afcce10ca1fa8f",
     "js/renderer3d.js": "619a96e9168a941189258073036de6235cbc0e3a1288c8061ea58e4155527c87",
     "js/ui.js": "365b7a718d3915458c4d239adea7f3b24d295b85388f8762062e2841e98629ea",
-    "js/updater.js": "dcc7769fafb4e68c6bcc8657653d2cf39cffc88d6730316fa3e49fd22cb53fc0",
-    "js/version-manifest.js": "6a296092f814a7a4f89d46310071beab920aa86fa558307cd79fb8d729bf3269",
-    "play.html": "b74d3b49a98d2a7329e922a2b5fcbe1a2f287aa5139b58d44405162b35cfcd2d",
+    "js/updater.js": "5e0c94f576f2544a7282f5e1e078109702682647af2e608dcb47d0ba34708659",
+    "js/version-manifest.js": "f942c77523e9cc200c9b47abeda105a9122921a4131b5af7dac530f5e65b4233",
+    "play.html": "ef30d05326b663becb899c34a7d0526821635fd9a472f1efa4826de5d389144e",
     "vendor/GLTFLoader.js": "b2edda923572c73e6b30b139756d182c87e2c34d022845c6e067a9a0a9544e01",
     "vendor/fflate.min.js": "9958eceb81f02000e67368817d66c31af29c3d428498f15bfb6a44cbbc9a0e3a",
     "vendor/peerjs.min.js": "ad5d8870d1e389914f9cba8d35be313c4327c69ee0a221e482e9bf7621136fe5",
     "vendor/three.min.js": "8a5f7249903b54d30f79f708699d2fed2d6a1d0741a4cd41377d1f01bb5a2271"
   },
   "archive": {
-    "size": 17020608,
-    "sha256": "a291e3c6a424d46e29eae70196197ffcf76b52a960d99d715a60e010900d64b8"
+    "size": 17020813,
+    "sha256": "6d0ec9c4f007d0d545c12ae85440c1934230123840dd3da7e572752de9c097fb"
   }
 }

@@ -3,7 +3,7 @@
 
   var Momo = (global.Momo = global.Momo || {});
 
-  var CURRENT_VERSION = '2026.12.15.3';
+  var CURRENT_VERSION = '2026.12.15.4';
   var DEFAULT_UPDATE_BASE_URL = 'https://raw.githubusercontent.com/yamamoto0eizou/MomotetsuReiwa3D/main/';
   var PAGES_URL = 'https://yamamoto0eizou.github.io/MomotetsuReiwa3D/';
   var DRIVE_MANIFEST_ID = '';
@@ -867,14 +867,21 @@
     });
   }
 
+  // Public mirrors can refresh at different times. Compare only the small manifests.
+  // For a tie retain source order. Only download one ZIP unless validation fails.
   async function loadManifest() {
-    for (var source of releaseSources()) {
-      var manifest = await requestManifest(source.manifest).catch(function () { return null; });
-      if (!manifest || compareVersions(manifest.version, CURRENT_VERSION) < 0) continue;
-      manifest.source = source.name;
-      return { manifest: manifest, source: source.name };
-    }
-    return null;
+    var sources = releaseSources();
+    var manifests = await Promise.all(sources.map(function (source) {
+      return requestManifest(source.manifest).catch(function () { return null; });
+    }));
+    var best = null;
+    manifests.forEach(function (manifest, index) {
+      if (!manifest || compareVersions(manifest.version, CURRENT_VERSION) < 0) return;
+      if (best && compareVersions(manifest.version, best.version) <= 0) return;
+      manifest.source = sources[index].name;
+      best = manifest;
+    });
+    return best ? { manifest: best, source: best.source } : null;
   }
 
   function checkForUpdate(opts) {

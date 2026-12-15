@@ -37,6 +37,8 @@ async function scenario(issues) {
         this.response = structuredClone(manifest);
         if (issues[key] === 'invalid') this.response.files.push('../file');
         if (issues[key] === 'old') this.response.version = '2000.1.1.1';
+        if (issues[key] === 'same') this.response.version = ctx.Momo.Updater.CURRENT_VERSION;
+        if (issues[key] === 'lagging') this.response.version = '2099.12.30.1';
       } else {
         const body = bytes.slice();
         if (issues[key] === 'bad') body[0] ^= 1;
@@ -71,19 +73,23 @@ async function scenario(issues) {
   return { calls, writes, ok: applied.ok };
 }
 const writes = ['updater.js', 'version-manifest.js', 'play.html'];
-assert.deepEqual(await scenario({}), { calls: ['github-info','github-zip'], writes, ok: true });
-for (const error of ['offline', 'timeout', 'invalid', 'old']) {
+const checks = ['github-info', 'drive-info', 'pages-info'];
+assert.deepEqual(await scenario({}), { calls: [...checks,'github-zip'], writes, ok: true });
+assert.deepEqual(await scenario({ 'github-info':'same', 'drive-info':'lagging' }), {
+  calls: [...checks, 'pages-zip'], writes, ok:true
+});
+for (const error of ['offline', 'timeout', 'invalid', 'old', 'same', 'lagging']) {
   assert.deepEqual(await scenario({ 'github-info': error }), {
-    calls: ['github-info', 'drive-info', 'drive-zip'], writes, ok: true
+    calls: [...checks, 'drive-zip'], writes, ok: true
   });
 }
 assert.deepEqual(await scenario({ 'github-zip':'bad' }), {
-  calls: ['github-info', 'github-zip', 'drive-zip'], writes, ok: true
+  calls: [...checks, 'github-zip', 'drive-zip'], writes, ok: true
 });
 assert.deepEqual(await scenario({ 'github-zip':'offline', 'drive-zip':'bad', 'pages-zip':'bad' }), {
-  calls: ['github-info', 'github-zip', 'drive-zip', 'pages-zip'], writes: [], ok: false
+  calls: [...checks, 'github-zip', 'drive-zip', 'pages-zip'], writes: [], ok: false
 });
 assert.deepEqual(await scenario({ 'github-info':'offline', 'drive-info':'offline' }), {
-  calls: ['github-info', 'drive-info', 'pages-info', 'pages-zip'], writes, ok: true
+  calls: [...checks, 'pages-zip'], writes, ok: true
 });
-console.log('PASS GitHub, Drive and Pages fallback, checksum rejection, write order');
+console.log('PASS mirror freshness, GitHub, Drive and Pages fallback, checksum rejection, write order');
