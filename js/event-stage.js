@@ -206,7 +206,7 @@
     }
 
     var geo = {
-      box: owned(new T.BoxGeometry(1, 1, 1)),
+      box: owned(Momo.Diorama.building(1,1,1,.056)),
       cylinder: owned(new T.CylinderGeometry(1, 1, 1, 24)),
       ball: owned(new T.SphereGeometry(1, 16, 12)),
       ring: owned(new T.TorusGeometry(1, 0.065, 8, 40)),
@@ -281,6 +281,13 @@
     }
 
     function lights(isDark) {
+      if (group === 'goal') {
+        scene.add(new T.HemisphereLight(0xfff6e4, 0x8096af, .73));
+        var keyLight = new T.DirectionalLight(0xffedd6, .96);
+        keyLight.position.set(-4, 8, 6);
+        scene.add(keyLight);
+        return;
+      }
       scene.add(new T.HemisphereLight(isDark ? 0xa5b4fc : 0xfff4d9, isDark ? 0x1e1b4b : 0x7a8ca8, isDark ? 0.95 : 1.18));
       var sun = new T.DirectionalLight(isDark ? 0xe0e7ff : 0xffedce, isDark ? 1.45 : 1.75);
       sun.position.set(-5, 9, 7);
@@ -320,6 +327,7 @@
       prop('box', 0x647881, 0, y - 0.05, z, len, 0.16, 1.18, dst);
       prop('box', 0xcbd5e1, 0, y + 0.14, z - 0.38, len, 0.10, 0.075, dst);
       prop('box', 0xcbd5e1, 0, y + 0.14, z + 0.38, len, 0.10, 0.075, dst);
+      for (var railSide of [-1,1]) prop('box',0x39485b,0,y+.102,z+railSide*.38,len,.048,.163,dst);
       var ties = [];
       var half = Math.floor(len * 0.9);
       for (var i = -half; i <= half; i++) {
@@ -341,9 +349,7 @@
 
     function addFujiAndClouds(baseY) {
       var fy = baseY || 0;
-      // Distant Mt. Fuji
-      prop('cone', 0x3b679e, -6.5, fy + 3.4, -18, 6.2, 6.8, 5.4);
-      prop('cone', 0xf8fafc, -6.5, fy + 5.2, -18, 2.75, 3.2, 2.45);
+      prop(owned(Momo.Diorama.fuji()),0xffffff,-6.5,fy,-18,3.86,3.47,3.37,null,false,{vertexColors:true});
       // Drifting 3D clouds
       var cloudSpecs = [
         [-11, fy + 5.8, -14, 1.4], [-3, fy + 6.4, -16, 1.1], [6.5, fy + 5.5, -15, 1.3], [11, fy + 6.1, -13, 1.0]
@@ -380,7 +386,8 @@
       }
       instances('ball', 0x65a18a, hills);
       instances('cylinder', 0x7c543e, trunks);
-      instances('ball', 0xffffff, crowns, false, crownCols);
+      geo.grove = geo.grove || owned(Momo.Diorama.canopy(true).scale(2.32,2.72,2.32));
+      instances('grove', 0xffffff, crowns, false, crownCols);
     }
 
     function addParticles(colorsArr, style, count, originFn) {
@@ -462,24 +469,7 @@
     }
 
     function createRedWhiteDie(size, x, y, z) {
-      var cube = new T.BoxGeometry(size, size, size, 3, 3, 3);
-      var cPos = cube.attributes.position;
-      var halfC = size * 0.5;
-      var radC = size * 0.13;
-      var innerC = halfC - radC;
-      for (var cv = 0; cv < cPos.count; cv++) {
-        var vx = cPos.getX(cv), vy = cPos.getY(cv), vz = cPos.getZ(cv);
-        var cx = Math.max(-innerC, Math.min(innerC, vx));
-        var cy = Math.max(-innerC, Math.min(innerC, vy));
-        var cz = Math.max(-innerC, Math.min(innerC, vz));
-        var dx = vx - cx, dy = vy - cy, dz = vz - cz;
-        var dl = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (dl > 0.0001) {
-          var sr = radC / dl;
-          cPos.setXYZ(cv, cx + dx * sr, cy + dy * sr, cz + dz * sr);
-        }
-      }
-      cube.computeVertexNormals();
+      var cube = Momo.Diorama.rounded(size,size,size,size*.149,3);
       var pip1 = new T.CylinderGeometry(size * 0.22, size * 0.22, size * 0.05, 14);
       var pipS = new T.CylinderGeometry(size * 0.095, size * 0.095, size * 0.05, 10);
       var half = size * 0.495;
@@ -503,24 +493,7 @@
     }
 
     function createBlackDie(size, x, y, z) {
-      var cube = new T.BoxGeometry(size, size, size, 3, 3, 3);
-      var cPos = cube.attributes.position;
-      var halfC = size * 0.5;
-      var radC = size * 0.13;
-      var innerC = halfC - radC;
-      for (var cv = 0; cv < cPos.count; cv++) {
-        var vx = cPos.getX(cv), vy = cPos.getY(cv), vz = cPos.getZ(cv);
-        var cx = Math.max(-innerC, Math.min(innerC, vx));
-        var cy = Math.max(-innerC, Math.min(innerC, vy));
-        var cz = Math.max(-innerC, Math.min(innerC, vz));
-        var dx = vx - cx, dy = vy - cy, dz = vz - cz;
-        var dl = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        if (dl > 0.0001) {
-          var sr = radC / dl;
-          cPos.setXYZ(cv, cx + dx * sr, cy + dy * sr, cz + dz * sr);
-        }
-      }
-      cube.computeVertexNormals();
+      var cube = Momo.Diorama.rounded(size,size,size,size*.149,3);
       var pip1 = new T.CylinderGeometry(size * 0.22, size * 0.22, size * 0.05, 14);
       var pipS = new T.CylinderGeometry(size * 0.095, size * 0.095, size * 0.05, 10);
       var half = size * 0.495;
@@ -540,9 +513,9 @@
     }
 
     function createMiniHouse(colorWall, colorRoof, x, y, z) {
-      var w = new T.BoxGeometry(0.42, 0.34, 0.42);
-      var eave = new T.BoxGeometry(0.50, 0.04, 0.50);
-      var r = new T.ConeGeometry(0.38, 0.30, 4);
+      var w = Momo.Diorama.building(.451,.36,.44,.046);
+      var eave = Momo.Diorama.building(.53,.054,.53,.047);
+      var r = new T.CylinderGeometry(.064,.389,.31,4);
       var door = new T.BoxGeometry(0.11, 0.17, 0.04);
       var win = new T.BoxGeometry(0.10, 0.10, 0.04);
       var m = mergedActor([
@@ -603,9 +576,9 @@
       kusuGroup.scale.setScalar(0.82);
       scene.add(kusuGroup);
       prop('cylinder', 0x9b7944, 0, 1.2, 0, 0.03, 2.2, 0.03, kusuGroup);
-      var halfGeoL = owned(new T.SphereGeometry(0.62, 14, 10, 0, Math.PI, 0, Math.PI));
+      var halfGeoL = owned(new T.SphereGeometry(.62,22,18,0,Math.PI,0,Math.PI));
       halfGeoL.rotateY(-Math.PI / 2);
-      var halfGeoR = owned(new T.SphereGeometry(0.62, 14, 10, 0, Math.PI, 0, Math.PI));
+      var halfGeoR = owned(new T.SphereGeometry(.62,22,18,0,Math.PI,0,Math.PI));
       halfGeoR.rotateY(Math.PI / 2);
       var kMatGold = material(0xfacc15, false, { side: T.DoubleSide });
       var kMatRed = material(0xe11d48, false, { side: T.DoubleSide });
@@ -625,12 +598,26 @@
       kRight.add(kRM);
       kusuGroup.add(kRight);
 
-      var bannerDrop = prop('box', 0xfff3c4, 0, -0.35, 0, 0.42, 1.25, 0.06, kusuGroup, true);
+      var pennant = document.createElement('canvas');
+      pennant.width = 144; pennant.height = 384;
+      var ink = pennant.getContext('2d');
+      ink.fillStyle = '#fff4cb'; ink.fillRect(0, 0, 144, 384);
+      ink.strokeStyle = '#c63437'; ink.lineWidth = 10;
+      ink.strokeRect(6, 6, 132, 372);
+      ink.font = '900 90px sans-serif'; ink.textAlign = 'center';
+      ['祝', '到', '着'].forEach(function (letter, j) {
+        ink.fillStyle = j ? '#173b5f' : '#c9293a';
+        ink.fillText(letter, 72, 108 + j * 116);
+      });
+      var bannerDrop = new T.Mesh(owned(new T.PlaneGeometry(.56, 1.5)),
+        owned(new T.MeshBasicMaterial({ map: owned(new T.CanvasTexture(pennant)), side: T.DoubleSide })));
+      kusuGroup.add(bannerDrop);
+      bannerDrop.position.z = .05;
       bannerDrop.scale.y = 0.01;
       bannerDrop.visible = false;
 
       var engine = train(idx, 5.4, 0.18, 0.85, 3.5);
-      // 3D Station Signboard on platform (Switch: 駅名 + ◀あっち | こっち▶)
+      // Platform sign with the confirmed destination.
       var sCv = document.createElement('canvas');
       sCv.width = 512; sCv.height = 224;
       var sCtx = sCv.getContext('2d');
@@ -658,8 +645,8 @@
       sCtx.fill();
       sCtx.fillStyle = '#ffffff';
       sCtx.font = '900 32px sans-serif';
-      sCtx.fillText('あっち', 112, 181);
-      sCtx.fillText('こっち', 400, 181);
+      sCtx.fillText('ようこそ', 127, 181);
+      sCtx.fillText('一番乗り', 385, 181);
       sCtx.font = '900 28px sans-serif';
       sCtx.fillText('◀', 38, 181);
       sCtx.fillText('▶', 474, 181);
@@ -669,7 +656,8 @@
         owned(new T.PlaneGeometry(3.2, 1.4)),
         owned(new T.MeshBasicMaterial({ map: signTex, side: T.DoubleSide }))
       );
-      signFace.position.set(-1.75, 2.35, -0.52);
+      signFace.scale.setScalar(.83);
+      signFace.position.set(-1.95, 2.22, -0.52);
       scene.add(signFace);
       prop('box', 0x334155, -2.95, 1.35, -0.68, 0.14, 2.3, 0.14);
       prop('box', 0x334155, -0.55, 1.35, -0.68, 0.14, 2.3, 0.14);
@@ -697,10 +685,11 @@
 
       // Cheering 3D platform crowd (12 colorful onlookers + TV camera crew)
       var crowdCols = [0xec4899, 0x3b82f6, 0xf59e0b, 0x22c55e, 0xa855f7, 0xef4444];
-      var pBodyGeo = new T.CylinderGeometry(0.14, 0.18, 0.48, 8);
-      var pHeadGeo = new T.SphereGeometry(0.15, 10, 8);
-      var camBoxGeo = new T.BoxGeometry(0.28, 0.20, 0.34);
+      var pBodyGeo = new T.CylinderGeometry(.153,.195,.476,12);
+      var pHeadGeo = new T.SphereGeometry(.161,12,9);
+      var camBoxGeo = Momo.Diorama.building(.32,.221,.395,.041);
       var boomGeo = new T.CylinderGeometry(0.06, 0.06, 0.55, 8);
+      var hairCap = owned(new T.SphereGeometry(.171,12,7,0,Math.PI*2,0,1.17));
       var crowdGroups = [];
       for (var cg = 0; cg < 3; cg++) {
         var cParts = [];
@@ -708,8 +697,23 @@
           var cx = -4.2 + (cg * 4 + ci) * 0.72;
           var cz = -0.35 - ((ci + cg) % 2) * 0.24;
           var colC = crowdCols[(cg * 4 + ci) % crowdCols.length];
-          cParts.push({ geo: pBodyGeo, color: colC, matrix: makeMat4(cx, 0.62, cz) });
-          cParts.push({ geo: pHeadGeo, color: 0xffd7b5, matrix: makeMat4(cx, 0.98, cz) });
+          var hair = [0x38293a,0x562915,0x152444,0x864327][ci];
+          var skin = [0xffd1a1,0xe19971,0xffb987,0xffcfab][(cg+ci)%4];
+          function person(g,c,x,y,z,sx,sy,sz,rz) {
+            cParts.push({geo:g,color:c,matrix:makeMat4(cx+x,y,cz+z,0,0,rz||0,sx,sy,sz)});
+          }
+          person(pBodyGeo,colC,0,.701,0,.879,.596,.83);
+          person(pHeadGeo,skin,0,.974,0,1.09,1,1);
+          person(hairCap,hair,0,.986,-.005,1.118,1.076,1.039);
+          for(var side of [-1,1]) {
+            person(pBodyGeo,0x192740,side*.068,.478,0,.293,.415,.354);
+            person(pHeadGeo,0x272032,side*.064,.968,.147,.104,.148,.104);
+            person(pHeadGeo,hair,side*.154,1.013,.004,.208,.479,.631);
+            person(pBodyGeo,colC,side*.193,.784,0,.252,.449,.296,-side*.747);
+            person(pHeadGeo,skin,side*.276,.886,.003,.31,.325,.307);
+          }
+          person(pHeadGeo,0x8a3933,0,.918,.151,.173,.065,.06);
+          person(pBodyGeo,0xffeded,0,.811,0,.931,.088,.905);
         }
         if (cg === 2) {
           cParts.push({ geo: camBoxGeo, color: 0x0f172a, matrix: makeMat4(3.65, 0.88, -0.22, 0, -0.35, 0) });
@@ -725,28 +729,34 @@
       confettiMesh.visible = false;
 
       motion(function (t, p, cut) {
-        var arriveP = Math.min(1, p / 0.48);
-        self.trainX = 5.4 - 5.55 * (1 - Math.pow(1 - arriveP, 3));
+        var arriveP = reduced ? 1 : Math.min(1, p / .36);
+        self.trainX = 5.5 - 5.35 * (1 - Math.pow(1 - arriveP, 2.15));
+        if (beamGroup) beamGroup.visible = arriveP < .85;
         if (engine) engine.position.x = self.trainX;
         for (var cgi = 0; cgi < crowdGroups.length; cgi++) {
           crowdGroups[cgi].position.y = Math.abs(Math.sin(t * 6.5 + cgi * 1.1)) * 0.16;
         }
-        var splitOpen = cut === 'at-station' || cut === 'grant' || p >= 0.23;
-        var openAng = splitOpen ? (reduced ? 0.92 : Math.min(0.95, Math.max(0, (p - 0.22) * 5.2))) : 0;
+        var splitOpen = cut === 'at-station' || cut === 'grant';
+        var openAng = splitOpen ? (reduced ? 0.92 : Math.min(0.95, Math.max(0, (p - .31) * 7.8))) : 0;
         kLeft.rotation.z = -openAng;
         kRight.rotation.z = openAng;
         kusuGroup.rotation.y = Math.sin(t * 1.4) * 0.18;
         if (openAng > 0.25) {
           bannerDrop.visible = true;
-          bannerDrop.scale.y = Math.min(1.25, openAng * 1.35);
-          bannerDrop.position.y = -0.2 - bannerDrop.scale.y * 0.45;
+          var fall = reduced ? 1 : Math.min(1, Math.max(0, (p - .35) * 6));
+          bannerDrop.scale.y = 1 - Math.pow(1 - fall, 3);
+          bannerDrop.position.y = -.12 - bannerDrop.scale.y * .75;
+          bannerDrop.rotation.z = reduced ? 0 : Math.sin(t * 6) * .055;
           confettiMesh.visible = true;
         }
       });
-      camY = 2.75;
-      startX = 3.8;
-      endX = 0.85;
-      camZ = 9.4;
+      customCam = function (cam, t, p, aspect) {
+        var glide = reduced ? 1 : 1 - Math.pow(1 - Math.min(1, p / .56), 3);
+        var portrait = Math.max(1, 1.31 / aspect);
+        cam.fov = 37;
+        cam.position.set(3.7 - glide * 2.5, 3.15 - glide * .42, (10.5 - glide * .95) * portrait);
+        cam.lookAt(1.4 * (1 - glide), 1.18, 0);
+      };
 
     // -------------------------------------------------------------------------
     // 2. SETTLEMENT STAGE (Cut1 sakura viaduct; Cut2 4P rising coin towers; Cut3 ranked train parade)
@@ -1099,28 +1109,43 @@
       });
       var baseline = new Set(scene.children);
       createDais();
-      var fCount = Math.max(2, Math.min(4, fRanks.length || 4));
-      var podiumOrder = [2, 0, 1, 3]; // matches .cine-podium visual order left-to-right: 3rd, 1st, 2nd, 4th
-      var podiumXs = [-2.35, -0.78, 0.78, 2.35];
-      var podiumHeights = [1.45, 1.05, 0.75, 0.48];
-      var podiumSlots = {};
-
-      for (var slotPos = 0; slotPos < podiumOrder.length; slotPos++) {
-        var rIdx = podiumOrder[slotPos];
-        if (rIdx >= fCount) continue;
-        var rItem = fRanks[rIdx] || { idx: rIdx };
-        var px = podiumXs[slotPos];
-        var ph = podiumHeights[rIdx] || 0.5;
-        var pCol = getPlayerHexNum(rItem.idx);
-        prop('box', rIdx === 0 ? 0xf59e0b : 0x4c394d, px, ph * 0.5, -0.35, 1.25, ph, 1.1);
-        prop('box', pCol, px, ph + 0.04, -0.35, 1.32, 0.09, 1.18);
-        var pTrain = train(rItem.idx, px, ph + 0.09, -0.35, 1.28);
-        if (pTrain) {
-          pTrain.rotation.y = -0.35;
-          pTrain.visible = false;
-        }
-        podiumSlots[rIdx] = { x: px, h: ph, train: pTrain };
+      // The centre is reserved for first place. Every company gets its own step.
+      var fCount = fRanks.length;
+      var podiumOrder = [];
+      for (var orderIdx = 0; orderIdx < fCount; orderIdx++) {
+        if (orderIdx % 2) podiumOrder.push(orderIdx);
+        else podiumOrder.unshift(orderIdx);
       }
+      var podiumSlots = {};
+      var pitch = Math.min(1.66, 9.6 / fCount);
+      podiumOrder.forEach(function (rIdx, slotPos) {
+        var rItem = fRanks[rIdx];
+        var px = (slotPos - (fCount - 1) / 2) * pitch;
+        var ph = rIdx === 0 ? 1.55 : Math.max(.38, 1.22 - rIdx * .13);
+        var stepGroup = new T.Group();
+        scene.add(stepGroup);
+        stepGroup.position.x = px;
+        var pCol = getPlayerHexNum(rItem.idx);
+        prop('box', rIdx === 0 ? 0xeaa02c : 0x314568, 0, ph * .5, -.35, pitch * .9, ph, 1.12, stepGroup);
+        prop('box', pCol, 0, ph + .04, -.35, pitch * .94, .09, 1.18, stepGroup, true);
+        var numberCanvas = document.createElement('canvas');
+        numberCanvas.width = numberCanvas.height = 128;
+        var ctx = numberCanvas.getContext('2d');
+        ctx.font = '900 108px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff9d8';
+        ctx.fillText(String(rIdx + 1), 64, 105);
+        var side = Math.min(.65, ph);
+        var numeral = new T.Mesh(owned(new T.PlaneGeometry(side, side)), owned(new T.MeshBasicMaterial({
+          map: owned(new T.CanvasTexture(numberCanvas)), transparent: true, depthWrite: false
+        })));
+        numeral.position.set(0, ph * .53, .225);
+        stepGroup.add(numeral);
+        var pTrain = train(rItem.idx, 0, ph + .09, -.35, pitch * .91);
+        if (pTrain) {
+          stepGroup.add(pTrain);
+          pTrain.rotation.y = -.48;
+        }
+        podiumSlots[rIdx] = { x: px, h: ph, group: stepGroup, train: pTrain, appeared: null };
+      });
 
       // Giant Golden Peach Trophy spinning behind 1st place
       var profile = [[0, 0], [0.54, 0.02], [0.54, 0.15], [0.24, 0.24], [0.15, 0.49], [0.18, 0.72], [0.50, 0.89], [0.70, 1.20], [0.79, 1.65], [0.83, 1.74], [0.73, 1.75], [0.66, 1.49], [0.49, 1.18], [0, 0.99]];
@@ -1130,8 +1155,12 @@
       prop(cupGeo, 0xf7ca63, 0, 0, 0, 1, 1, 1, cupGroup);
       prop('ring', 0xf7ca63, -0.75, 1.32, 0, 0.30, 0.32, 0.45, cupGroup);
       prop('ring', 0xf7ca63, 0.75, 1.32, 0, 0.30, 0.32, 0.45, cupGroup);
+      prop('cylinder',0x1d3658,0,.044,0,.56,.111,.56,cupGroup);
+      prop('ring',0xffe7a0,0,1.686,0,.817,.817,.931,cupGroup).rotation.x=Math.PI/2;
+      prop('ball',0x234e68,0,1.258,.722,.219,.257,.066,cupGroup);
+      prop('ring',0xffd56c,0,1.254,.743,.223,.267,.495,cupGroup);
       // Golden Peach emblem atop trophy
-      prop('ball', 0xff85b3, 0, 2.02, 0, 0.44, 0.46, 0.40, cupGroup, true);
+      for (var cheek of [-1,1]) prop('ball', 0xff85a3, cheek*.153, 2.021, 0, .331, .398, .384, cupGroup).rotation.z=-cheek*.28;
       prop('cone', 0x4ade80, 0.18, 2.46, 0, 0.14, 0.24, 0.14, cupGroup).rotation.z = -0.5;
       cupGroup.scale.setScalar(1.15);
       cupGroup.position.set(0, 0.65, -2.25);
@@ -1203,7 +1232,13 @@
           if (!Object.prototype.hasOwnProperty.call(podiumSlots, rKey)) continue;
           var rNum = parseInt(rKey, 10);
           var sl = podiumSlots[rKey];
-          if (sl.train) sl.train.visible = rNum >= lowestShown;
+          sl.group.visible = rNum >= lowestShown;
+          if (!sl.group.visible) continue;
+          if (sl.appeared === null) sl.appeared = t;
+          var rise = reduced ? 1 : Math.min(1, (t - sl.appeared) / .62);
+          sl.group.position.y = -(sl.h + 1.5) * Math.pow(1 - rise, 3);
+          if (sl.train) sl.train.rotation.y = -.46 - (1 - rise) * .94;
+
         }
 
         var targetSpotX = 0;
@@ -1219,10 +1254,12 @@
         spotFloor.position.x = spotCurX;
         spotFloor.position.y = (focusRank >= 0 && podiumSlots[focusRank]) ? (podiumSlots[focusRank].h + 0.095) : 0.03;
 
-        var celebrate = cut === 'champion' || cut === 'highlights' || p > 0.68;
+        var celebrate = cut === 'champion' || cut === 'highlights';
+        cupGroup.visible = celebrate;
         for (var sIdx = 0; sIdx < fwShells.length; sIdx++) {
           var sh = fwShells[sIdx];
-          sh.mesh.visible = celebrate || sIdx === 0;
+          sh.mesh.visible = celebrate;
+          if (!celebrate) continue;
           var cyc = reduced ? 0.45 : ((t * 0.72 + sh.offset) % 1);
           var burstR = 0.30 + cyc * 2.55;
           var droop = cyc * cyc * 0.72;
@@ -1260,8 +1297,9 @@
             cam.lookAt(onLake ? 1.4 : 0, -.18, 1.3 - chase);
           }
         } else {
-          cam.position.set(2.2 - 2.7 * p, 3.0, 10.6 * portrait - 0.9 * p);
-          cam.lookAt(0, 0.7, 0);
+          var fit = Math.max(1, (pitch * fCount + 1.4) / (6.4 * aspect));
+          cam.position.set(reduced ? 0 : 1.35 - 1.65 * p, 3.5 * fit, (11.2 - 1.15 * p) * fit);
+          cam.lookAt(0, 1.58, 0);
         }
       };
 
@@ -1686,18 +1724,8 @@
       scene.add(goalSign);
 
       // Stylized orbital rocket & asteroids
-      var rParts = [];
-      var rNoseG = new T.ConeGeometry(0.45, 1.0, 12);
-      var rBodyG = new T.CylinderGeometry(0.45, 0.50, 1.5, 12);
-      var rRingG = new T.CylinderGeometry(0.49, 0.49, 0.25, 12);
-      var rFireG = new T.ConeGeometry(0.32, 0.65, 10);
-      rParts.push({ geo: rNoseG, color: 0xf97316, matrix: makeMat4(0, 1.25, 0) });
-      rParts.push({ geo: rBodyG, color: 0xf1f5f9, matrix: makeMat4(0, 0, 0) });
-      rParts.push({ geo: rRingG, color: 0x0f172a, matrix: makeMat4(0, 0.42, 0) });
-      rParts.push({ geo: rFireG, color: 0xfacc15, matrix: makeMat4(0, -1.0, 0, Math.PI, 0, 0) });
-      var rocket = mergedActor(rParts, -3.6, 1.8, -0.4, 0x1e293b);
-      if (rocket) rocket.rotation.z = -Math.PI * 0.42;
-      rNoseG.dispose(); rBodyG.dispose(); rRingG.dispose(); rFireG.dispose();
+      var rocket = prop(owned(Momo.Diorama.rocket()),0xffffff,-3.6,1.8,-.4,.76,.76,.76,null,false,{vertexColors:true});
+      rocket.rotation.z = -Math.PI*.42;
 
       var galTrain = train(idx, 0, 0.22, 0.15, 2.4);
       addParticles([0xffffff, 0x93c5fd, 0xfef08a, 0xc084fc], 'stars', low ? 18 : 48);
@@ -1928,16 +1956,16 @@
         } else {
           var hBaseCol = parseColorHex(heroMeta && heroMeta.color, 0x1e3a8a);
           var sParts = [];
-          var sBody = new T.CylinderGeometry(0.36, 0.55, 0.96, 14);
+          var sBody = new T.LatheGeometry([[0,-.48],[.469,-.48],[.551,-.412],[.427,.122],[.418,.326],[.233,.48],[0,.48]].map(function (p) { return new T.Vector2(p[0],p[1]); }),16);
           var sCape = new T.BoxGeometry(0.98, 0.90, 0.10);
           var sObi = new T.CylinderGeometry(0.46, 0.48, 0.15, 14);
-          var sArm = new T.CylinderGeometry(0.115, 0.115, 0.50, 8);
+          var sArm = new T.CylinderGeometry(.105,.151,.527,10);
           var sHand = new T.SphereGeometry(0.095, 8, 8);
           var sHead = new T.SphereGeometry(0.34, 16, 12);
           var sEye = new T.SphereGeometry(0.048, 6, 6);
           var sBrow = new T.BoxGeometry(0.12, 0.032, 0.04);
           var sProp1 = new T.CylinderGeometry(0.22, 0.24, 0.30, 12);
-          var sProp2 = new T.BoxGeometry(0.64, 0.06, 0.64);
+          var sProp2 = Momo.Diorama.building(.66,.081,.66,.067);
           var sCrest = new T.ConeGeometry(0.14, 0.38, 6);
           var sHalo = new T.SphereGeometry(0.16, 10, 8);
           var sBeard = new T.ConeGeometry(0.17, 0.44, 8);
@@ -2066,7 +2094,7 @@
       var nPole = new T.CylinderGeometry(0.04, 0.04, 3.6, 8);
       var nArm = new T.CylinderGeometry(0.03, 0.03, 0.85, 6);
       nArm.rotateZ(Math.PI / 2);
-      var nCloth = new T.BoxGeometry(0.76, 2.35, 0.04);
+      var nCloth = Momo.Diorama.cloth(.76,2.35,.04);
       var nStripe = new T.BoxGeometry(0.78, 0.34, 0.05);
       for (var ni = 0; ni < 4; ni++) {
         var sideSign = ni < 2 ? -1 : 1;
@@ -2218,13 +2246,13 @@
 
     var pieceGeometry = null;
     if (vfxMode === 'express') {
-      pieceGeometry = new T.BoxGeometry(0.06, 0.06, 1.35);
+      pieceGeometry = Momo.Diorama.building(.066,.066,1.43,.017);
     } else if (vfxMode === 'attack') {
       pieceGeometry = new T.OctahedronGeometry(0.18, 0);
     } else if (vfxMode === 'coin' || /money|economy|takara/.test(kind)) {
       pieceGeometry = new T.CylinderGeometry(0.16, 0.16, 0.055, 12);
     } else {
-      pieceGeometry = new T.BoxGeometry(0.15, 0.21, 0.045);
+      pieceGeometry = Momo.Diorama.building(.158,.231,.053,.013);
     }
     var pieceMaterial = new T.MeshLambertMaterial({ color: 0xffffff, emissive: tint, emissiveIntensity: 0.25 });
     var pieces = new T.InstancedMesh(pieceGeometry, pieceMaterial, count);

@@ -2,9 +2,9 @@
   'use strict';
 
   var manifest = {
-    version: '2026.12.12.1',
-    releasedAt: '2026-12-12T18:30:00+09:00',
-    notes: 'いつもの桃鉄の初期カード統一・開始資金による1ターン目記念仙人誤発動修正・到着援助金引き上げ、イベントカード獲得通知の視認性・Sランク排出改善、貧乏神の全5形態均等進化（各20%）＆2年に1回確定変身（2回目以降は低確率）を実装',
+    version: '2026.12.15.2',
+    releasedAt: '2026-12-15T22:59:00+09:00',
+    notes: '「いつもの桃鉄」も到着金が4億円からに。対戦をブラウザ間の直接通信に統一し、3Dの駅舎・乗り物・風景、手札の同期とチャット、到着・結果発表、線路・物件画面、オンライン更新を改善しました。',
     files: [
       'index.html',
       'css/style.css',
@@ -47,6 +47,7 @@
       'js/ai.js',
       'js/cards_events_data.js',
       'js/config.js',
+      'js/diorama.js',
       'js/engine.js',
       'js/event-stage.js',
       'js/illustrations.js',

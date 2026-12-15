@@ -372,6 +372,8 @@
       }
     }
 
+    // Deal from one immutable list. Only a fresh game deals cards, never import/rejoin.
+    var startCardIds = (Array.isArray(modeDef.startCards) ? modeDef.startCards : []).slice();
     var players = [];
     for (var i = 0; i < playerCount; i++) {
       var entry = normalizedEntries[i];
@@ -385,10 +387,12 @@
         : (isHuman ? defaultNames[origIdx % defaultNames.length] : ((cpuMap[cpuType] && cpuMap[cpuType].name) || defaultNames[origIdx % defaultNames.length]));
 
       var startCards = [];
-      var startCardIds = Array.isArray(modeDef.startCards) ? modeDef.startCards : [];
       for (var sc = 0; sc < startCardIds.length; sc++) {
         var cardInst = createCardInstance(startCardIds[sc]);
-        if (cardInst) startCards.push(cardInst);
+        if (cardInst) {
+          cardInst.source = '初期配布';
+          startCards.push(cardInst);
+        }
       }
 
       var pObj = {
@@ -458,7 +462,8 @@
       phase: 'idle',
       goalNodeId: null,
       previousGoalNodeId: startNodeId,
-      goalBonus: 5000,
+      goalBonus: 40000,
+      goalBonusVersion: 2,
       players: players,
       propertyOwners: {},
       monopolies: {},
@@ -516,52 +521,6 @@
   Engine.prototype.getCurrentPlayer = function () {
     if (!this.state || !Array.isArray(this.state.players)) return null;
     return this.state.players[this.state.currentPlayerIdx] || null;
-  };
-
-  Engine.prototype._pickNewGoal = function (excludeNodeId) {
-    this._ensureSwitchState && this._ensureSwitchState();
-    var lookup = getMapLookup();
-    var propNodes = [];
-    for (var i = 0; i < lookup.nodes.length; i++) {
-      var n = lookup.nodes[i];
-      if (n && n.type === 'property' && n.id !== excludeNodeId) {
-        propNodes.push(n);
-      }
-    }
-    if (propNodes.length === 0) {
-      for (var j = 0; j < lookup.nodes.length; j++) {
-        if (lookup.nodes[j] && lookup.nodes[j].id !== excludeNodeId) {
-          propNodes.push(lookup.nodes[j]);
-        }
-      }
-    }
-    var picked = pickRandom(propNodes);
-    var dists = excludeNodeId ? this.getDistances(excludeNodeId) : {};
-    if (propNodes.length > 5 && excludeNodeId) {
-      var mediumFar = [];
-      for (var k = 0; k < propNodes.length; k++) {
-        var d = dists[propNodes[k].id];
-        if (typeof d === 'number' && d >= 8 && d <= 48) {
-          mediumFar.push(propNodes[k]);
-        }
-      }
-      if (mediumFar.length > 0) {
-        picked = pickRandom(mediumFar);
-      }
-    }
-
-    var targetId = picked ? picked.id : (excludeNodeId || 'tokyo');
-    var dist = (excludeNodeId && typeof dists[targetId] === 'number') ? dists[targetId] : 12;
-    var year = (this.state && this.state.currentYear) || 1;
-    var mode = (this.state && this.state.mode) || 'battle3';
-    var modeMult = mode === 'battle3' ? 1.8 : 1.0;
-    var yearFactor = 1 + (year - 1) * 0.25;
-    var rawBonus = (4000 + dist * 250) * yearFactor * modeMult;
-    var bonus = Math.max(5000, Math.round(rawBonus / 1000) * 1000);
-    return {
-      nodeId: targetId,
-      bonus: bonus
-    };
   };
 
   Engine.prototype._recomputeMonopoliesAndOwnership = function () {
@@ -674,12 +633,14 @@
   };
 
   Engine.prototype.getEffectiveBuyPrice = function (playerIdx, basePrice) {
+    return effectiveBuyPrice(this.state && this.state.players[playerIdx], basePrice, this.state && this.state.currentMonth);
+  };
+
+  function effectiveBuyPrice(p, basePrice, month) {
     var price = Math.max(0, Math.round(Number(basePrice) || 0));
-    var p = this.state && this.state.players[playerIdx];
     if (!p) {
       return { price: price, discountCardUid: null, discountCardId: null, discountName: null, discountField: null };
     }
-    var month = this.state.currentMonth;
     var best = { price: price, discountCardUid: null, discountCardId: null, discountName: null, discountField: null };
 
     if (typeof p.propertyDiscount === 'number' && p.propertyDiscount >= 0 && p.propertyDiscount < 1) {
@@ -739,7 +700,19 @@
       }
     }
     return best;
-  };
+  }
+
+  function consumeDiscount(p, disc) {
+    if (disc.discountCardUid) {
+      var i = p.cards.findIndex(function (card) { return card.uid === disc.discountCardUid; });
+      if (i >= 0) p.cards.splice(i, 1);
+    } else if (disc.discountField === 'propertyDiscount') {
+      p.propertyDiscount = p.propertyDiscountCard = p.propertyDiscountName = null;
+    } else if (disc.discountField === 'superDiscount') {
+      p.superDiscount = null;
+      if (p.buffs) p.buffs.superDiscount = false;
+    }
+  }
 
   Engine.prototype.getPropertySellPrice = function (propId) {
     if (!this.state) return 0;
@@ -801,7 +774,8 @@
       var level = own ? (own.level || 1) : 0;
       var isMono = monoOwnerIdx !== null && ownerIdx === monoOwnerIdx;
       var disc = this.getEffectiveBuyPrice(curIdx, safePrice);
-      var annual = Math.round(safePrice * (pr.rate || 0.1) * (level || 1) * incomeMult * (isMono ? 2 : 1));
+      var annual = Math.round(safePrice * (pr.rate || 0.1) * (level || 1) * incomeMult);
+      if (isMono) annual = annual < 0 ? Math.round(annual * .5) : annual * 2;
       props.push({
         id: pr.id,
         name: pr.name,
@@ -1580,10 +1554,11 @@
     return null;
   };
 
-  Engine.prototype._giveCard = function (player, cardId, allowReplaceIfDevil) {
+  Engine.prototype._giveCard = function (player, cardId, allowReplaceIfDevil, source) {
     var def = getCardDef(cardId);
     var inst = createCardInstance(cardId);
     if (!inst || !def || !player) return { ok: false, overflow: false, card: null, def: def || null };
+    inst.source = source || 'イベント';
     if (!Array.isArray(player.cards)) player.cards = [];
     var maxCards = this._getMaxCards();
     if (player.cards.length < maxCards) {
@@ -1655,6 +1630,7 @@
     if (!newInst) {
       return { ok: false, reason: 'カードの生成に失敗しました', error: 'カードの生成に失敗しました' };
     }
+    newInst.source = '満杯時の入れ替え';
     p.cards.splice(targetIdx, 1, newInst);
     this._syncPlayerFlags(p);
 
@@ -2194,6 +2170,11 @@
     if (!this.state || !rouletteSpec || !Array.isArray(rouletteSpec.items) || rouletteSpec.items.length === 0) {
       return { ok: false, applied: false, reason: '無効なルーレット情報です' };
     }
+    if (this.state.isOnline && Number.isInteger(rouletteSpec.playerIdx) && rouletteSpec.playerIdx >= 0 &&
+        (rouletteSpec.playerIdx !== this.state.currentPlayerIdx ||
+         (Number.isInteger(playerIdx) && playerIdx >= 0 && playerIdx !== rouletteSpec.playerIdx))) {
+      return { ok: false, applied: false, reason: '手番が変わりました。' };
+    }
     if (!this._appliedRoulettes) this._appliedRoulettes = {};
 
     if (rouletteSpec.applied && rouletteSpec.result) {
@@ -2273,7 +2254,7 @@
     } else if (kind === 'card' || kind === 'nice_card') {
       var cardId = (item && typeof item === 'object') ? item.id : (typeof item === 'string' ? item : null);
       var cardDef = cardId ? (getCardDef(cardId) || item) : null;
-      var giveRes = cardId ? this._giveCard(p, cardId, false) : { ok: false, card: null, overflow: false };
+      var giveRes = cardId ? this._giveCard(p, cardId, false, kind === 'nice_card' ? 'ナイスカード駅' : 'カード駅') : { ok: false, card: null, overflow: false };
       this._syncPlayerFlags(p);
       var resolvedCardId = (cardDef && cardDef.id) ? cardDef.id : (cardId || null);
       var pendingCardDef = giveRes.overflow ? (cardDef || null) : null;
@@ -2493,7 +2474,7 @@
       // Bonus Prize Cards for Consecutive Streak or Sole Last-Place Comeback
       var goalBonusCard = null;
       if (isLastPlaceArrival || this.state.goalStreak >= 2) {
-        goalBonusCard = this._grantRandomRarityCard && this._grantRandomRarityCard(p, ['S', 'A', 'B']) || null;
+        goalBonusCard = this._grantRandomRarityCard && this._grantRandomRarityCard(p, ['S', 'A', 'B'], { source: '到着の副賞' }) || null;
       }
 
       // Kagoshima 1st Goal Arrival -> Oidon Activation!
@@ -2655,7 +2636,7 @@
 
     if (effectiveType === 'super_card' || effectiveType === 'galaxy_super_card') {
       specialHandled = true;
-      var sCard = this._grantRandomRarityCard ? this._grantRandomRarityCard(p, ['S', 'A']) : null;
+      var sCard = this._grantRandomRarityCard ? this._grantRandomRarityCard(p, ['S', 'A'], { source: 'スーパーカード駅' }) : null;
       events.push({
         type: 'super_card',
         playerIdx: p.idx,
@@ -2674,7 +2655,7 @@
       events.push({ type: 'blue', playerIdx: p.idx, amount: gIncome, isGalaxy: true, zekkochoBoost: isZek });
     } else if (effectiveType === 'galaxy_card') {
       specialHandled = true;
-      var gCard = this._grantRandomRarityCard ? this._grantRandomRarityCard(p, ['S', 'A', 'B']) : null;
+      var gCard = this._grantRandomRarityCard ? this._grantRandomRarityCard(p, ['S', 'A', 'B'], { source: '銀河カード駅' }) : null;
       events.push({
         type: 'nice_card',
         playerIdx: p.idx,
@@ -3130,16 +3111,7 @@
     }
 
     p.money -= disc.price;
-    if (disc.discountCardUid) {
-      this._removeCardByUid(p, disc.discountCardUid);
-    } else if (disc.discountField === 'propertyDiscount') {
-      p.propertyDiscount = null;
-      p.propertyDiscountCard = null;
-      p.propertyDiscountName = null;
-    } else if (disc.discountField === 'superDiscount') {
-      if (p.superDiscount) p.superDiscount = null;
-      if (p.buffs && p.buffs.superDiscount) p.buffs.superDiscount = false;
-    }
+    consumeDiscount(p, disc);
     this._syncPlayerFlags(p);
     this.state.propertyOwners[propId] = { ownerIdx: playerIdx, level: 1 };
 
@@ -3206,6 +3178,14 @@
     var def = getCardDef(cardId);
     if (!p || !def) return { ok: false, reason: 'カードが見つかりません', error: 'カードが見つかりません' };
 
+    // A retried purchase must not consume money or discard a second card.
+    if (typeof forcedUidOpt === 'string' && forcedUidOpt.trim()) {
+      var requestedUid = forcedUidOpt.trim();
+      var bank = this.state.cardBank && this.state.cardBank[playerIdx] || [];
+      if (p.cards.concat(bank).some(function (card) { return card.uid === requestedUid; })) {
+        return { ok: false, reason: '購入済みのカードです。' };
+      }
+    }
     var cost = Math.max(0, Number(def.price) || 0);
     if (p.money < cost) return { ok: false, reason: '持ち金が足りません', error: '持ち金が足りません' };
 
@@ -3232,6 +3212,7 @@
 
     p.money -= cost;
     var inst = createCardInstance(def.id, forcedUidOpt);
+    inst.source = 'カード売り場';
     p.cards.push(inst);
     this._syncPlayerFlags(p);
 
@@ -4233,7 +4214,7 @@
       if (!copySource) {
         return { ok: true, effectType: 'dubbing', cardId: def.id, cardName: def.name, message: '複製できるカードがありませんでした。', events: events };
       }
-      var dupRes = this._giveCard(p, copySource.id, false);
+      var dupRes = this._giveCard(p, copySource.id, false, 'ダビングカード');
       var cDef = getCardDef(copySource);
       return {
         ok: true,
@@ -4266,7 +4247,7 @@
       for (var fi = 0; fi < count; fi++) {
         var rDef = this._pickCardWeighted(1, 5);
         if (rDef) {
-          var fRes = this._giveCard(p, rDef.id, false);
+          var fRes = this._giveCard(p, rDef.id, false, '福袋');
           if (fRes.ok) gainedNames.push(rDef.name);
         }
       }
@@ -4312,7 +4293,7 @@
       var stolenCard = pickRandom(stealPool);
       this._removeCardByUid(kTarget, stolenCard.uid);
       var scDef = getCardDef(stolenCard);
-      this._giveCard(p, stolenCard.id, false);
+      this._giveCard(p, stolenCard.id, false, '刀狩り');
       return {
         ok: true,
         effectType: 'katanagari',
@@ -4673,13 +4654,13 @@
         }
         break;
       case 'add_devil':
-        this._giveCard(p, Math.random() < 0.5 ? 'mini_devil' : 'devil', true);
+        this._giveCard(p, Math.random() < 0.5 ? 'mini_devil' : 'devil', true, '貧乏神');
         break;
       case 'replace_devil':
-        this._giveCard(p, 'devil', true);
+        this._giveCard(p, 'devil', true, '貧乏神');
         break;
       case 'add_king_devil':
-        this._giveCard(p, 'king_devil', true);
+        this._giveCard(p, 'king_devil', true, '貧乏神');
         break;
       case 'lose_card':
         if (p.cards.length > 0) {
@@ -4798,7 +4779,7 @@
 
       if (hero.effectType === 'card_gift' || hero.effectType === 'bonus_money_card' || hero.effectType === 'reveal_or_bonus' || hero.effectType === 'card_trade_gift' || hero.effectType === 'aggressive_buff') {
         var giftDef = this._pickCardWeighted(2, 4);
-        var gRes = giftDef ? this._giveCard(p, giftDef.id, false) : { ok: false };
+        var gRes = giftDef ? this._giveCard(p, giftDef.id, false, hero.name) : { ok: false };
         if (gRes.ok) {
           msg = hero.name + ' から「' + giftDef.name + '」を授かりました！';
         } else {
@@ -4956,7 +4937,7 @@
       }
       if (kaiju.effectType === 'bonus_money_or_card' || kaiju.effectType === 'fresh_card_or_money') {
         var cDef = this._pickCardWeighted(2, 4);
-        var res = cDef ? this._giveCard(p, cDef.id, false) : { ok: false };
+        var res = cDef ? this._giveCard(p, cDef.id, false, kaiju.name) : { ok: false };
         if (res.ok) {
           msg = kaiju.name + ' から「' + cDef.name + '」をもらった！';
         } else {
@@ -5028,7 +5009,7 @@
       var fullBags = [];
       for (var pc = 0; pc < this.state.players.length; pc++) {
         var recipient = this.state.players[pc];
-        var granted = this._giveCard(recipient, cDef.id, false);
+        var granted = this._giveCard(recipient, cDef.id, false, '季節イベント');
         if (granted.ok) recipients.push(recipient.name + '社長');
         else if (granted.overflow) fullBags.push(recipient.name + '社長');
       }
@@ -5557,6 +5538,12 @@
       return null;
     }
     var restored = deepClone(snapshot);
+    // Upgrade the current destination once, even if it was selected in an earlier year.
+    if (!restored.goalBonusVersion && restored.mode === 'classic' && restored.goalBonus >= 30000) {
+      var savedGoal = getMapLookup().byId[restored.goalNodeId];
+      restored.goalBonus += savedGoal && savedGoal.isDoubleGoal ? 20000 : 10000;
+    }
+    restored.goalBonusVersion = 2;
     restored.propertyOwners = (restored.propertyOwners && typeof restored.propertyOwners === 'object') ? restored.propertyOwners : {};
     restored.unchis = (restored.unchis && typeof restored.unchis === 'object') ? restored.unchis : {};
     restored.bomby = (restored.bomby && typeof restored.bomby === 'object') ? restored.bomby : { holderIdx: -1, form: 'normal', turnsHeld: 0 };
@@ -6088,7 +6075,7 @@
       }
       return w;
     }) || pool[Math.floor(Math.random() * pool.length)];
-    var res = this._giveCard ? this._giveCard(player, picked.id, false) : { ok: false };
+    var res = this._giveCard ? this._giveCard(player, picked.id, false, opts && opts.source) : { ok: false };
     return {
       uid: res && res.card ? res.card.uid : null,
       id: picked.id,
@@ -6157,7 +6144,6 @@
     var md = (global.Momo && global.Momo.MapData) || {};
     var allProps = md.propertyNodes || [];
     var year = (this.state && this.state.currentYear) || 1;
-    var mode = (this.state && this.state.mode) || 'battle3';
     var pool = [];
     for (var i = 0; i < allProps.length; i++) {
       var n = allProps[i];
@@ -6176,8 +6162,8 @@
       if (midPool.length > 0) picked = midPool[Math.floor(Math.random() * midPool.length)];
     }
     var targetId = picked ? picked.id : 'sapporo';
-    var yearFactor = mode === 'battle3' ? (4 + 0.2 * (year - 1)) : (3 + 0.2 * (year - 1));
-    var bonus = Math.round((10000 * yearFactor) / 100) * 100;
+    // Both modes use the 3-year battle award, in units of 10,000 yen.
+    var bonus = 40000 + 2000 * (year - 1);
     if (picked && picked.isDoubleGoal) bonus *= 2;
     var roulette16 = this.getGoalRouletteCandidates(excludeNodeId, targetId);
     if (this.state) this.state.lastRouletteCandidates = roulette16;
@@ -6240,7 +6226,7 @@
     return this.state.currentYear >= 60;
   };
 
-  Engine.prototype.getBulkBuyQuote = function (playerIdx, nodeId) {
+  Engine.prototype.getBulkBuyQuote = function (playerIdx, nodeId, selectedIds) {
     if (!this.state) return null;
     var p = this.state.players[playerIdx];
     var md = (global.Momo && global.Momo.MapData) || {};
@@ -6250,16 +6236,23 @@
     var items = [];
     var totalCost = 0;
     var totalEstIncome = 0;
-    for (var i = 0; i < node.properties.length; i++) {
-      var pr = node.properties[i];
-      if (!owners[pr.id]) {
-        var effInfo = this.getEffectiveBuyPrice ? this.getEffectiveBuyPrice(playerIdx, pr.price) : null;
-        var price = (effInfo && typeof effInfo.price === 'number') ? effInfo.price : (typeof effInfo === 'number' ? effInfo : pr.price);
-        items.push({ prop: pr, price: price, estIncome: Math.round(pr.price * (pr.rate || 0.1)) });
-        totalCost += price;
-        totalEstIncome += Math.round(pr.price * (pr.rate || 0.1));
-      }
-    }
+    // Simulate one-use discounts in the same order as buyPropertiesBulk, without spending cards.
+    var buyer = Object.assign({}, p, { cards: p.cards.slice(), buffs: Object.assign({}, p.buffs) });
+    var mult = this._getModeDef().incomeMult || 1;
+    var order = Array.isArray(selectedIds)
+      ? selectedIds.map(function (id) { return node.properties.find(function (pr) { return pr.id === id; }); })
+      : node.properties;
+    var seen = new Set();
+    order.forEach(function (pr) {
+      if (!pr || owners[pr.id] || seen.has(pr.id)) return;
+      seen.add(pr.id);
+      var disc = effectiveBuyPrice(buyer, pr.price, this.state.currentMonth);
+      consumeDiscount(buyer, disc);
+      var income = Math.round(pr.price * (pr.rate || 0.1) * mult);
+      items.push({ prop: pr, price: disc.price, estIncome: income });
+      totalCost += disc.price;
+      totalEstIncome += income;
+    }, this);
     return {
       nodeId: nodeId,
       nodeName: node.name,
@@ -6354,7 +6347,7 @@
     var p = this.state.players[playerIdx];
     var bank = this.state.cardBank[playerIdx];
     var maxCards = this._getMaxCards ? this._getMaxCards() : 8;
-    if (!p || !bank || bankIdx < 0 || bankIdx >= bank.length) return { ok: false, reason: 'カードが見つかりません。' };
+    if (!p || !bank || !Number.isInteger(bankIdx) || bankIdx < 0 || bankIdx >= bank.length) return { ok: false, reason: 'カードが見つかりません。' };
     if (p.cards.length >= maxCards) return { ok: false, reason: '手持ちカードがいっぱいです。' };
     var card = bank.splice(bankIdx, 1)[0];
     var def = getCardDef(card);
@@ -6373,7 +6366,7 @@
       if (p.cards[i] && p.cards[i].uid === cardUid) { found = p.cards[i]; break; }
     }
     if (!found) return { ok: false, reason: '複製元カードがありません。' };
-    var res = this._giveCard(p, found.id, false);
+    var res = this._giveCard(p, found.id, false, 'ダビング駅');
     var def = getCardDef(found);
     return res && res.ok ? { ok: true, card: res.card || found, cardName: def ? def.name : found.id } : { ok: false, reason: '複製できませんでした。' };
   };
@@ -6399,7 +6392,7 @@
       }
     }
     if (!hasShuyu) {
-      var gift = this._giveCard(p, 'kyuko_shuyu', false);
+      var gift = this._giveCard(p, 'kyuko_shuyu', false, '周遊駅');
       if (gift && gift.ok) refilled.push('急行周遊カード（新規進呈）');
       else if (gift && gift.overflow) refilled.push('カード袋がいっぱいのため「急行周遊カード」を新規進呈できませんでした');
     }
@@ -7079,7 +7072,7 @@
             }
           }
         }
-        var dbGive = this._giveCard(p, pickedC.id, true);
+        var dbGive = this._giveCard(p, pickedC.id, true, '貧乏神');
         if (dbGive && dbGive.replaced && displacedName) {
           detailText = '「' + pickedC.name + '」を定価の2倍（' + amountLost + '万円）で買ってきたなのねん！（袋が満杯のため「' + displacedName + '」と入れ替わった！）';
         } else if (dbGive && dbGive.overflow && !dbGive.ok) {
@@ -7232,7 +7225,7 @@
       var garbageAdded = [];
       for (var gb = 0; gb < 2; gb++) {
         var gCid = garbagePool[Math.floor(Math.random() * garbagePool.length)];
-        var gRes = this._giveCard(p, gCid, true);
+        var gRes = this._giveCard(p, gCid, true, '貧乏神');
         if (gRes && gRes.def) garbageAdded.push(gRes.def.name);
       }
       detailText = '超高額ゴミカード強制購入！！ ' + amountLost + '万円を奪われ【' + (garbageAdded.join('・') || 'デビルカード') + '】を押し付けられた！！';
@@ -7243,7 +7236,7 @@
       detailText = '全カード破棄！！持っていたカード ' + wiped + '枚がすべて灰になった！！';
     } else if (actId === 'devil_party' || actId === 'replace_devil') {
       var devPool = ['mini_devil', 'devil', 'king_devil'];
-      for (var dv = 0; dv < 3; dv++) this._giveCard(p, devPool[dv % devPool.length], true);
+      for (var dv = 0; dv < 3; dv++) this._giveCard(p, devPool[dv % devPool.length], true, '貧乏神');
       detailText = 'デビルパーティー開宴！！カード袋にデビル系カードが詰め込まれた！！';
     } else if (actId === 'force_warp') {
       var bEnter = this.enterBombirasPlanet(p.idx);
@@ -7495,7 +7488,7 @@
       text = 'おいどんの助けでもう一度移動！サイコロ1個を振り、移動後にもう一度おいどんが手伝うでごわす！';
     } else if (act.id === 'oidon_super_card_world') {
       this.state.superCardMonth = true;
-      var sc = this._grantRandomRarityCard(p, ['S', 'A']);
+      var sc = this._grantRandomRarityCard(p, ['S', 'A'], { source: 'おいどん' });
       text = '今月は全国のカード駅を格上げ＆極上カード「' + (sc ? sc.name : 'スペシャルカード') + '」を進呈でごわす！！';
     } else if (act.id === 'oidon_freeze_rivals') {
       for (var fr = 0; fr < this.state.players.length; fr++) {
@@ -7712,7 +7705,7 @@
     eventLimiter(this.state).hermitTurn = this.state.turnNumber;
     p.money += reward.cash;
     if (p.stats) p.stats.hermitCount = (p.stats.hermitCount || 0) + 1;
-    var card = this._grantRandomRarityCard(p, reward.cardRarity);
+    var card = this._grantRandomRarityCard(p, reward.cardRarity, { source: '記念仙人' });
     return { type: 'hermit_milestone', playerIdx: p.idx, playerName: p.name, title: reward.kind + ' ' + reward.threshold + ' 記念！', cash: reward.cash, card: card, text: '記念仙人「一番乗りじゃ！祝・' + reward.kind + reward.threshold + '！お祝い金 ' + reward.cash + '万円' + (card && card.uid ? '＆「' + card.name + '」' : '') + 'を授けようぞ！」' };
   };
 
@@ -7745,7 +7738,7 @@
     if (winner) {
       winner.money += firstPrize;
       if (winner.stats) winner.stats.raceWins = (winner.stats.raceWins || 0) + 1;
-      var rc = this._grantRandomRarityCard(winner, ['S', 'A', 'B']);
+      var rc = this._grantRandomRarityCard(winner, ['S', 'A', 'B'], { source: 'レース優勝' });
       entries[0].prizeCard = rc && rc.uid ? rc.name : null;
       entries[0].prizeCardObj = rc || null;
     }

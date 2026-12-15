@@ -7,6 +7,12 @@
     return document.getElementById(id);
   }
 
+  // Game prompts can open asynchronously while someone is composing a message.
+  function inRoomChat(target) {
+    var wrap = $('chat-drawer-wrap');
+    return !!(wrap && wrap.contains(target || document.activeElement));
+  }
+
   function escapeHtml(str) {
     return String(str == null ? '' : str)
       .replace(/&/g, '&amp;')
@@ -577,6 +583,7 @@
     this.dismissCutin();
     this.hideAllScreens();
     this.activeScreen = 'title';
+    $('chat-drawer-wrap').classList.add('hidden');
     this._titleHandlers = callbacks || {};
 
     var bgEl = $('title-bg-art');
@@ -638,13 +645,6 @@
     $('btn-mode-online').onclick = function () {
       if (self._titleHandlers.onSelectOnline) self._titleHandlers.onSelectOnline();
     };
-    var serverSelect = $('title-online-server');
-    if (serverSelect && Momo.Network) {
-      serverSelect.value = Momo.Network.getServerChoice();
-      serverSelect.onchange = function () {
-        Momo.Network.setServerChoice(serverSelect.value);
-      };
-    }
     var onlineContBtn = $('btn-online-continue');
     if (onlineContBtn) {
       onlineContBtn.onclick = function () {
@@ -1755,16 +1755,8 @@
       }
     }
 
-    var activeTransport = String(st.transportLabel || '');
-    var isP2pMode = activeTransport.indexOf('P2P') >= 0;
-    var transportBadgeText = st.connected
-      ? (isP2pMode
-          ? 'P2P接続モード（PeerJS）'
-          : ('高速クラウドサーバー接続（Chromebook対応）' + (activeTransport ? ' [' + activeTransport + ']' : '')))
-      : '高速クラウドサーバー接続（Chromebook対応 / 自動P2P切替）';
-    var transportBadgeStyle = isP2pMode
-      ? 'background:#fef3c7;color:#92400e;border:1px solid #f59e0b;'
-      : 'background:#e0f2fe;color:#0369a1;border:1px solid #38bdf8;';
+    var transportBadgeText = st.connected ? 'P2P接続中（PeerJS）' : 'ブラウザ同士で直接対戦（PeerJS）';
+    var transportBadgeStyle = 'background:#e0f2fe;color:#0369a1;border:1px solid #38bdf8;';
 
     body.innerHTML =
       '<div class="online-info-note">' +
@@ -1974,6 +1966,7 @@
     this._lastAdvanceTapAt = 0;
     this.hideAllScreens();
     this.activeScreen = 'game';
+    $('chat-drawer-wrap').classList.remove('hidden');
     $('hud-layer').classList.remove('hidden');
     this.setCommandCursor(0, true);
   };
@@ -2302,9 +2295,6 @@
     var isMoving = this._lastControlMode === 'moving';
     var isRolling = this._lastControlMode === 'rolling';
     var showMovingOrWatch = isMoving || !!this._busyHasSteps;
-
-    var chatWrap = $('chat-drawer-wrap');
-    if (chatWrap) chatWrap.classList.remove('hidden');
 
     if (monthOpen) {
       if (topStack) topStack.classList.add('hidden');
@@ -3634,7 +3624,7 @@
     }
     var prev = this._prevModalFocus;
     this._prevModalFocus = null;
-    if (prev && typeof prev.focus === 'function' && document.body.contains(prev) && !prev.disabled) {
+    if (!inRoomChat() && prev && typeof prev.focus === 'function' && document.body.contains(prev) && !prev.disabled) {
       try { prev.focus(); } catch (err) { /* ignore */ }
     }
     if (this._modalResolve) {
@@ -3737,6 +3727,7 @@
         resolve(val);
       };
       self._modalKeyHandler = function (e) {
+        if (inRoomChat(e.target)) return;
         if (self._spectatorMode) return;
         if (e.key === 'Tab') {
           self._trapTab(e, layer);
@@ -3764,7 +3755,7 @@
           heading.insertAdjacentHTML('afterbegin', '<span class="mh-icon" aria-hidden="true">' + getIconSVG('peach', '#ff6296', 22) + '</span>');
         }
       }
-      if (!isSpectator && !layer.contains(document.activeElement)) {
+      if (!isSpectator && !inRoomChat() && !layer.contains(document.activeElement)) {
         self._focusFirstIn(layer);
       }
     });
@@ -3925,6 +3916,7 @@
             '<button type="button" class="modal-row-item" data-card-uid="' + escapeHtml(inst.uid) + '"' + (isDisabled ? ' disabled' : '') + '>' +
               '<div class="row-main">' +
                 '<div class="row-title">' + escapeHtml(def.name || inst.id) +
+                  (inst.source ? ' <small class="card-source">' + escapeHtml(inst.source) + '</small>' : '') +
                   (usesBadge ? ' <span class="tag-pill">' + usesBadge + '</span>' : '') +
                   (isPassive ? ' <span class="tag-pill">自動効果</span>' : '') +
                 '</div>' +
@@ -4057,7 +4049,7 @@
         if (restoreCardId && !isSpectator) {
           var nextFocusBtn = box.querySelector('[data-shop-card-id="' + restoreCardId + '"]:not([disabled])') || $('btn-shop-done');
           if (nextFocusBtn && typeof nextFocusBtn.focus === 'function') {
-            try { nextFocusBtn.focus({ preventScroll: true }); } catch (errFocus) {}
+            try { if (!inRoomChat()) nextFocusBtn.focus({ preventScroll: true }); } catch (errFocus) {}
           }
         }
       }
@@ -4287,7 +4279,7 @@
         if (focusSelector) {
           var fEl = box.querySelector(focusSelector);
           if (fEl && !fEl.disabled && typeof fEl.focus === 'function') {
-            try { fEl.focus({ preventScroll: true }); } catch (errF) {}
+            try { if (!inRoomChat()) fEl.focus({ preventScroll: true }); } catch (errF) {}
           }
         }
       }
@@ -4812,11 +4804,12 @@
           })(btns[i], i);
         }
         try {
-          if (btns[startCursor]) btns[startCursor].focus({ preventScroll: true });
+          if (!inRoomChat() && btns[startCursor]) btns[startCursor].focus({ preventScroll: true });
         } catch (err) {}
       }
 
       self._propMenuKeyHandler = function (e) {
+        if (inRoomChat(e.target)) return;
         if (self._propMenuSpectator) return;
         var k = e.key;
         if (k === 'ArrowUp' || k === 'w' || k === 'W') {
@@ -5168,8 +5161,8 @@
           if (cut.party) root.classList.add('cine-celebrating');
           root.style.setProperty('--beat', Math.round(span) + 'ms');
           if (kind === 'finale' && cut.id.indexOf('race-') !== 0) root.classList.add('cine-race-finished');
-          shot.innerHTML = '<header><span class="cine-overline">' + escapeHtml(cut.label) +
-            '</span><h2>' + escapeHtml(cut.title) + '</h2></header>' + (cut.body || '');
+          shot.innerHTML = (cut.title ? '<header><span class="cine-overline">' + escapeHtml(cut.label) +
+            '</span><h2>' + escapeHtml(cut.title) + '</h2></header>' : '') + (cut.body || '');
           dialog.textContent = cut.line || '';
           counters = shot.querySelectorAll('[data-amount]');
         }
@@ -5189,7 +5182,7 @@
         }
         return;
       }
-      if (kind === 'finale' && elapsed >= openAt + 1800 && !control.ready) {
+      if (kind === 'finale' && elapsed >= openAt + 650 && !control.ready) {
         control.ready = true;
         button.textContent = '演出をスキップ';
         button.classList.remove('hidden');
@@ -5213,25 +5206,28 @@
 
   function goalCeremony(ui, data, layer) {
     var state = Momo.App && Momo.App.engine && Momo.App.engine.getState();
-    var idx = state ? state.currentPlayerIdx : 0;
+    var idx = Number.isInteger(data.actorIdx) ? data.actorIdx : (state ? state.currentPlayerIdx : 0);
     var announcedName = String(data.text || '').split('社長が援助金')[0];
     var players = state && state.players || [];
     var player = players[idx];
-    if (!player || player.name !== announcedName) {
+    if (!Number.isInteger(data.actorIdx) && (!player || player.name !== announcedName)) {
       var arrivalPlayer = players.find(function (p) { return p.name === announcedName && p.charId === data.charId; });
       if (arrivalPlayer) { player = arrivalPlayer; idx = player.idx; }
     }
-    var station = String(data.title || '目的地').replace(/\s*に到着[！!]?$/, '');
+    var station = String(data.stationName || data.title || '目的地').replace(/\s*に到着[！!]?$/, '');
     var name = player ? player.name : String(data.text || '').split('社長')[0];
+    var streak = Number(data.streak) || 1;
+    var highlight = data.isDoubleGoal ? '海外到着・援助金２倍' : streak > 1 ? streak + '連続到着！' : '目的地到着';
+    var prize = data.bonusCardName ? '<small class="arrival-extra">副賞　' + escapeHtml(data.bonusCardName) + '</small>' : '';
     var cuts = [
-      { at: 0, id: 'welcome', label: data.badge || '目的地 一番乗り！', title: station,
-        line: name + '社長の列車がホームに入ります！' },
-      { at: 0.23, id: 'at-station', party: true, label: station, title: '一番乗り！',
+      { at: 0, id: 'welcome', label: 'まもなく到着', title: station,
+        line: name + '社長の列車がホームに入ります。' },
+      { at: .32, id: 'at-station', party: true, label: station + '駅', title: '一番乗り！',
         line: name + '社長、到着おめでとうございます！' },
-      { at: 0.58, id: 'grant', party: true, label: station + ' 到着', title: '援助金',
-        body: '<div class="cine-prize">' + sceneMoney(data.moneyDelta) + '</div>', line: data.text }
+      { at: .60, id: 'grant', party: true, label: highlight, title: '援助金',
+        body: '<div class="arrival-ticket">' + sceneMoney(data.moneyDelta) + prize + '</div>', line: data.text }
     ];
-    var duration = data.autoCloseMs > 0 ? Math.max(1, data.autoCloseMs - 90) : 5200;
+    var duration = data.autoCloseMs > 0 ? Math.max(1, data.autoCloseMs - 90) : (prefersReducedMotion() ? 2350 : 4450);
     playCeremony(ui, 'goal', layer, '', cuts, duration, null, {
       actorIdx: idx,
       targetIdx: idx,
@@ -5265,74 +5261,54 @@
     ];
     playCeremony(ui, 'settlement', screen, '', cuts, 5700, onReveal, {
       actorIdx: (ranks[0] ? ranks[0].idx : 0),
-      ranks: ranks,
+      rankings: ranks,
       year: year,
       economy: econName
     });
   }
 
-  function finaleCeremony(ui, ranks, state, screen, onReveal, awards) {
+  function finaleCeremony(ui, ranks, state, screen, onReveal) {
     if (!ranks || !ranks.length) return;
     var years = (state && state.totalYears) || 1;
-    var order = [2, 0, 1, 3].filter(function (index) { return index < ranks.length; });
-    function podium(lowestShown) {
-      return '<div class="cine-podium">' + order.map(function (index) {
-        var row = ranks[index];
-        var player = state && state.players && state.players[row.idx];
-        var color = sceneColor(row.idx);
-        var revealed = index >= lowestShown;
-        return '<div class="cine-place place-' + (index + 1) + (revealed ? ' revealed' : '') +
-          (index === lowestShown ? ' new-place' : '') + '" style="--rank:' + index + ';--company:' + color + '">' +
-          (revealed ? '<div class="cine-podium-person">' + scenePortrait(player && player.charId || row.charId, color) +
-          '<b>' + escapeHtml(row.name) + '社長</b></div>' : '') + '<div class="cine-plinth">' +
-          (revealed ? '<strong>' + (index + 1) + '<small>位</small></strong><span>' +
-          escapeHtml(formatMoney(row.totalAssets)) + '</span><small>物件 ' + (Number(row.propertyCount) || 0) + '件</small>' : '') +
-          '</div></div>';
-      }).join('') + '</div>';
-    }
+    var reduced = prefersReducedMotion();
     var winner = ranks[0];
     var racers = ranks.slice().sort(function (a, b) { return a.idx - b.idx; });
-    var lanes = '<div class="cine-race-lanes">' +
-      racers.map(function (row) {
-        return '<div class="cine-race-lane' + (row.idx === winner.idx ? ' is-winner' : '') +
-          '" style="--company:' + sceneColor(row.idx) + '">' +
-          '<span>' + escapeHtml(row.name) + '社長</span><i aria-hidden="true"></i></div>';
-      }).join('') + '</div>';
-    var cuts = [
-      { at: 0, id: 'race-start', label: years + '年間の大激闘 終了！', title: '街のターミナルを出発',
-        line: 'すべての社長がそれぞれの線路を走ります。終着駅にたどり着くのは誰だ！？' },
-      { at: .085, id: 'race-suburb', label: '住宅街', title: '街並みを抜けて',
-        line: '屋根が続く住宅街を抜け、各社の列車が山あいに入ります。' },
-      { at: .17, id: 'race-kaiju', label: '峠の入口', title: '巨大な影が線路に！',
-        line: '山の怪獣が姿を現した！ 各社の列車が一斉にブレーキをかけます。' },
-      { at: .29, id: 'race-storm', label: '湖畔区間', title: '雷雲を突破せよ！',
-        line: '湖から強い風が吹きつけ、信号が赤に。列車は湖畔で風が弱まるのを待ちます。' },
-      { at: .46, id: 'race-gate', label: '山越え', title: '最後の分岐',
-        line: '線路を塞ぐ岩の番人。ひとつの進路だけが、いま開きます！' },
-      { at: .62, id: 'race-arrival', label: '終着駅', title: '一番列車が到着！',
-        line: '光の先で汽笛が鳴りました。優勝した社長は……！' }
-    ];
-    cuts.push({ at: .71, id: 'champion', party: true, label: '優勝', title: winner.name + '社長',
-      body: '<div class="cine-champion-sum">' + getIconSVG('trophy', '#ffcc45', 32) +
-        ' 最終総資産 ' + sceneMoney(winner.totalAssets) + '</div>' + podium(0),
-      line: winner.name + '社長、優勝おめでとうございます！' });
-    var featured = (awards || []).filter(function (a) { return parseFloat(String(a.value).replace(/,/g,'')) > 0; }).slice(0, 3);
-    if (featured.length) {
-      cuts.push({ at: .88, id: 'highlights', label: '旅のハイライト', title: '活躍した社長たち',
-        body: '<div class="cine-ranks">' + featured.map(function (a) {
-          return '<div class="cine-award-line"><b>' + escapeHtml(a.title) + '</b> ' +
-            escapeHtml(a.winner) + '社長　' + escapeHtml(a.value) + '</div>';
-        }).join('') + '</div>',
-        line: featured[0].winner + '社長が「' + featured[0].title + '」に選ばれました！' });
+    var cuts = [];
+    var runtime = 0;
+    function add(ms, cut) {
+      cut.at = runtime;
+      cuts.push(cut);
+      runtime += ms;
     }
-    playCeremony(ui, 'finale', screen, lanes, cuts, prefersReducedMotion() ? 18000 : 30200, onReveal, {
-      actorIdx: winner.idx,
-      ranks: ranks,
-      racers: racers,
-      years: years
+    function resultTicket(row, index) {
+      var person = state && state.players && state.players[row.idx];
+      var color = sceneColor(row.idx);
+      var place = index === 0 ? getIconSVG('trophy', '#ffcf56', 34) + '優勝' : '第' + (index + 1) + '位';
+      return '<div class="result-ticket" style="--company:' + color + '">' +
+        '<div class="result-place">' + place + '</div>' +
+        scenePortrait(person && person.charId || row.charId, color) +
+        '<div class="result-lines"><b>' + escapeHtml(row.name) + '社長</b>' +
+        '<span>総資産　' + sceneMoney(row.totalAssets) + '</span></div></div>';
+    }
+    add(reduced ? 1000 : 1900, { id: 'race-start', label: years + '年間の旅', title: '最終結果発表！',
+      line: '最後の決算が終わりました。総資産の順位を発表します！' });
+    if (!reduced) add(1200, { id: 'race-suburb', label: '総資産ランキング', title: 'いよいよ発表！',
+      line: '各社の列車が、表彰台に向かいます！' });
+    for (var index = ranks.length - 1; index > 0; index--) {
+      var row = ranks[index];
+      add(reduced ? 1350 : 1950, { id: 'place-' + (index + 1), label: years + '年間の総資産', title: '',
+        body: resultTicket(row, index),
+        line: '第' + (index + 1) + '位は ' + row.name + '社長！　所有物件は' + (row.propertyCount || 0) + '件です。' });
+    }
+    add(reduced ? 650 : 1450, { id: 'anticipation', label: '最終順位', title: '栄えある優勝は…',
+      line: 'いよいよ、最後の列車が入ります！' });
+    add(reduced ? 2550 : 3900, { id: 'champion', party: true, label: '総資産 第１位', title: '',
+      body: resultTicket(winner, 0), line: winner.name + '社長、優勝おめでとうございます！' });
+    cuts.forEach(function (cut) { cut.at /= runtime; });
+    playCeremony(ui, 'finale', screen, '', cuts, runtime + 390, onReveal, {
+      actorIdx: winner.idx, rankings: ranks, racers: racers, years: years
     });
   }
-
 
   UIManager.prototype.isCutinOpen = function () {
     return !$('cutin-layer').classList.contains('hidden');
@@ -5784,7 +5760,7 @@
         self.advanceMessage();
       };
       try {
-        btn.focus({ preventScroll: true });
+        if (!inRoomChat()) btn.focus({ preventScroll: true });
       } catch (e) {
         if (typeof btn.focus === 'function') btn.focus();
       }
@@ -6643,11 +6619,14 @@
         input.value = '';
         if (self._chatState && typeof self._chatState.onSend === 'function') {
           self._chatState.onSend(text);
+          input.focus({ preventScroll: true });
         }
       };
     }
     if (input) {
       input.onkeydown = function (e) {
+        e.stopPropagation();
+        if (e.isComposing || e.keyCode === 229) return;
         if (e.key === 'Escape') {
           e.preventDefault();
           self.setChatOpen(false);
@@ -6664,6 +6643,8 @@
   UIManager.prototype._renderChatMessages = function () {
     var listEl = $('chat-messages');
     if (!listEl) return;
+    var follow = listEl.scrollHeight - listEl.clientHeight - listEl.scrollTop < 24;
+    var previousScroll = listEl.scrollTop;
     listEl.innerHTML = '';
     var msgs = (this._chatState && this._chatState.messages) || [];
     if (msgs.length === 0) {
@@ -6714,7 +6695,7 @@
       row.appendChild(tail);
       listEl.appendChild(row);
     }
-    listEl.scrollTop = listEl.scrollHeight;
+    listEl.scrollTop = follow ? listEl.scrollHeight : previousScroll;
   };
 
   UIManager.prototype.setChatPlayerColor = function (slotIdx) {
@@ -6951,7 +6932,6 @@
   UIManager.prototype.showBombyTransformFX = function (ev) {
     var self = this, app = $('app');
     if (this._transformation) this._transformation.close();
-    this.setChatOpen(false);
     var root = document.createElement('section');
     root.className = 'transform-theatre';
     root.dataset.phase = 'blackout';
@@ -7179,7 +7159,7 @@
               }
               closeRoulette();
             };
-            try { okBtn.focus({ preventScroll: true }); } catch (e) {}
+            try { if (!inRoomChat()) okBtn.focus({ preventScroll: true }); } catch (e) {}
           }
           self.triggerImpactFX({ theme: 'gold', flash: 'gold', telop: '次の目的地：' + (goalEvent.newGoalName || ''), sub: '援助金 ' + formatMoney(goalEvent.newGoalBonus || 0), speedlines: true, particles: 'confetti', topBanner: true, duration: 1300 });
           if (autoPickMs && autoPickMs > 0) autoTimer = setTimeout(function () { if (!closed && self.isModalOpen()) closeRoulette(); }, autoPickMs);
@@ -7293,7 +7273,7 @@
       for (var i = 0; i < initProps.length; i++) {
         var pr0 = initProps[i];
         propOrder.push(pr0.id);
-        var extraTag0 = pr0.isMomotaroLand ? ' 【全+5%】' : ((pr0.category === '鉄道' || pr0.isRailway) ? ' 【鉄道】' : '');
+        var extraTag0 = pr0.isMomotaroLand ? ' 【全+5%】' : ((pr0.category !== '鉄道' && pr0.isRailway) ? ' 【鉄道】' : '');
         cardsHtml +=
           '<div class="prop-card-cell" data-card-wrap="' + escapeHtml(pr0.id) + '">' +
             '<input type="checkbox" class="prop-bulk-chk" data-bulk-id="' + escapeHtml(pr0.id) + '" aria-label="まとめ買い選択: ' + escapeHtml(pr0.name) + '">' +
@@ -7306,6 +7286,7 @@
                 '<span class="prop-card-cat">' + escapeHtml(pr0.category || '商業') + extraTag0 + '</span>' +
                 '<span class="prop-card-price price-label" data-role="price"></span>' +
                 '<span class="prop-card-rate">' + Math.round((pr0.rate || 0) * 100) + '%</span>' +
+                '<span class="prop-card-income" data-role="income"></span>' +
               '</div>' +
             '</button>' +
           '</div>';
@@ -7319,6 +7300,7 @@
           '<span class="prop-top-money" id="prop-top-money"></span>' +
         '</div>' +
         '<div id="prop-mono-slot"></div>' +
+        '<div class="prop-columns"><span>物件名・所有者</span><span>業種</span><span>価格</span><span>収益率</span><span>年収目安</span></div>' +
         '<div class="prop-table-panel prop-buy-list" aria-label="駅の物件" tabindex="-1">' +
           (cardsHtml || '<div style="padding:12px;">購入可能な物件がありません。</div>') +
         '</div>' +
@@ -7341,6 +7323,7 @@
           chk: wrapEl.querySelector('.prop-bulk-chk'),
           btn: wrapEl.querySelector('[data-prop-id]'),
           owner: wrapEl.querySelector('[data-role="owner"]'),
+          income: wrapEl.querySelector('[data-role="income"]'),
           price: wrapEl.querySelector('[data-role="price"]')
         };
       }
@@ -7364,7 +7347,7 @@
         if (msgEl && promptByPid[pid]) {
           msgEl.textContent = statusNote || promptByPid[pid];
         }
-        if (focusBtn && !spectator) {
+        if (focusBtn && !spectator && !inRoomChat()) {
           var row = cardRefs[pid];
           row.wrap.scrollIntoView({ block: 'nearest' });
           (row.btn.disabled ? list : row.btn).focus({ preventScroll: true });
@@ -7438,13 +7421,14 @@
           if (actionable && !firstBuyablePid) firstBuyablePid = pr.id;
 
           var isBulkSel = canBuy && bulkSelectedIds.indexOf(pr.id) !== -1;
-          if (isBulkSel) {
-            bulkCost += buyCost;
-            bulkInc += Math.round((pr.price || 0) * (pr.rate || 0.1));
-          }
+          ref.income.textContent = formatMoney(pr.annualIncome);
+          ref.income.classList.toggle('negative', pr.annualIncome < 0);
+          ref.wrap.classList.toggle('selected-bulk', isBulkSel);
 
-          var priceDisplay = formatMoney(isRival && can100x ? cost100x : buyCost);
-          promptByPid[pr.id] = buildPromptText(pr, priceDisplay, canBuy, canSteal100, isMine, isUnowned);
+          var priceDisplay = formatMoney(isRival && can100x ? cost100x : (isUnowned ? buyCost : pr.price));
+          promptByPid[pr.id] = canBuy
+            ? pr.name + '　購入後の持ち金 ' + formatMoney(curPlayer.money - buyCost)
+            : buildPromptText(pr, priceDisplay, canBuy, canSteal100, isMine, isUnowned);
 
           if (ref.chk) {
             ref.chk.style.visibility = canBuy && !spectator ? '' : 'hidden';
@@ -7471,7 +7455,9 @@
           }
         }
 
-        bulkSelectedIds = bulkSelectedIds.filter(function (id) { return unownedIds.indexOf(id) !== -1; });
+        bulkSelectedIds = bulkSelectedIds.filter(function (id) {
+          return unownedIds.indexOf(id) !== -1 && cardRefs[id].chk.checked;
+        });
 
         if (monoSlotEl) {
           if (props.length > 0 && ownedByMe === props.length) {
@@ -7484,18 +7470,22 @@
         }
 
         if (bulkSlotEl && !spectator) {
-          var bulkQuote = typeof engine.getBulkBuyQuote === 'function' ? engine.getBulkBuyQuote(curPlayer.idx, nodeId) : null;
+          var bulkQuote = typeof engine.getBulkBuyQuote === 'function'
+            ? engine.getBulkBuyQuote(curPlayer.idx, nodeId, bulkSelectedIds.length ? bulkSelectedIds : undefined) : null;
+          bulkCost = bulkQuote ? bulkQuote.totalCost : 0;
+          bulkInc = bulkQuote ? bulkQuote.totalEstIncome : 0;
           if (unownedIds.length > 0 && bulkQuote && bulkQuote.items.length > 0) {
             bulkSlotEl.innerHTML =
               '<div class="prop-bulk-bar">' +
                 '<div class="prop-bulk-summary">' +
-                  (bulkSelectedIds.length > 0
-                    ? ('選択中 ' + bulkSelectedIds.length + '件 ／ 合計 ' + escapeHtml(formatMoney(bulkCost)) + ' ／ 予測年収 +' + escapeHtml(formatMoney(bulkInc)))
-                    : ('未購入 ' + bulkQuote.items.length + '件 ／ 全買い ' + escapeHtml(formatMoney(bulkQuote.totalCost)) + '（年 +' + escapeHtml(formatMoney(bulkQuote.totalEstIncome)) + '）')) +
+                  (bulkSelectedIds.length
+                    ? ('選択 ' + bulkSelectedIds.length + '件　' + escapeHtml(formatMoney(bulkCost)) +
+                      (curPlayer.money < bulkCost ? '　不足 ' : '　残金 ') + escapeHtml(formatMoney(Math.abs(curPlayer.money - bulkCost))))
+                    : ('空き ' + bulkQuote.items.length + '件　合計 ' + escapeHtml(formatMoney(bulkCost)) + '　年収目安 ' + escapeHtml(formatMoney(bulkInc)))) +
                 '</div>' +
                 '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-                  '<button type="button" id="btn-bulk-select-all" class="btn-teal-pill btn-mini">全選択/解除</button>' +
-                  '<button type="button" id="btn-bulk-exec" class="btn-bulk-buy"' + ((bulkSelectedIds.length === 0 || curPlayer.money < bulkCost) ? ' disabled' : '') + '>選択まとめて買う</button>' +
+                  '<button type="button" id="btn-bulk-select-all" class="btn-teal-pill btn-mini">' + (bulkSelectedIds.length ? '選択解除' : '全選択') + '</button>' +
+                  '<button type="button" id="btn-bulk-exec" class="btn-bulk-buy"' + ((bulkSelectedIds.length === 0 || curPlayer.money < bulkCost) ? ' disabled' : '') + '>まとめて買う</button>' +
                 '</div>' +
               '</div>';
             var btnSelAll = $('btn-bulk-select-all');
@@ -7576,6 +7566,7 @@
 
       // Space / Enter / Arrow keyboard navigation inside property buy modal
       var onPropKeyDown = function (e) {
+        if (inRoomChat(e.target)) return;
         if (spectator || !self.isModalOpen() || !box.classList.contains('is-prop-list')) return;
         if (self.isRouletteOpen && self.isRouletteOpen()) return;
         var k = e.key;
@@ -7768,7 +7759,7 @@
       if (skipped) return;
       content.querySelectorAll('.jikenbo-card').forEach(function (card, i) { card.style.setProperty('--i', i); });
       content.querySelector('.podium-card').classList.add('cine-awards-reveal');
-    }, jList);
+    });
     var selfGo = this;
     return new Promise(function (resolve) {
       var btn = $('btn-gameover-title');
@@ -8193,7 +8184,7 @@
             if (typeof o.onConfirm === 'function') o.onConfirm();
             else self.dismissGoalNewsRoulette();
           };
-          try { okBtn.focus({ preventScroll: true }); } catch (e) {}
+          try { if (!inRoomChat()) okBtn.focus({ preventScroll: true }); } catch (e) {}
         }
         if (o.autoCloseMs && o.autoCloseMs > 0) {
           st.autoTimer = setTimeout(function () {
@@ -8203,6 +8194,7 @@
       }
 
       st.keyHandler = function (e) {
+        if (inRoomChat(e.target)) return;
         if (self._goalNewsState !== st) return;
         if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
           e.preventDefault();

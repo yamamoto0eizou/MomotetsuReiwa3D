@@ -1,8 +1,4 @@
-"$schema" = "https://open-api.netlify.com/netlify.schema.json"
-
+# This game is distributed as a local ZIP only. Skip every automatic deploy.
 [build]
-  command = "node scripts/build-netlify.mjs"
-  publish = "dist"
-
-[server]
-  size = "small"
+  ignore = "exit 0"
+  command = "exit 1"

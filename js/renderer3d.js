@@ -1,5 +1,6 @@
 (function (global) {
   'use strict';
+  var Mini = global.Momo.Diorama;
 
   var Momo = (global.Momo = global.Momo || {});
 
@@ -172,7 +173,8 @@
     var shape = new THREE.Shape();
     shape.moveTo(-width * 0.5, 0);
     shape.lineTo(width * 0.5, 0);
-    shape.lineTo(0, height);
+    shape.lineTo(width*.051,height);
+    shape.lineTo(-width*.051,height);
     shape.closePath();
     var geo = new THREE.ExtrudeGeometry(shape, {
       depth: depth,
@@ -182,97 +184,17 @@
     return geo;
   }
 
-  function createLocalStationGeometry() {
-    var THREE = global.THREE;
-    var box = new THREE.BoxGeometry(1, 1, 1);
-    var roof = createGableRoofGeometry(1.26, 0.29, 0.58);
-    var clock = new THREE.CylinderGeometry(0.5, 0.5, 1, 14);
-    clock.rotateX(Math.PI / 2);
-    var parts = [];
-    function add(color, x, y, z, width, height, depth, geometry) {
-      parts.push({ geo: geometry || box, color: color, matrix: makeMatrix(x, y, z, 0, 0, 0, width, height, depth) });
-    }
-
-    // Weathered platform edge, pale paving, platform trim, and yellow tactile strip on the track side.
-    add(0x536451, 0, 0.002, 0.06, 1.32, 0.016, 0.79);
-    add(0x626c78, 0, 0.036, 0.06, 1.29, 0.038, 0.77);
-    add(0xdce5ea, 0, 0.071, 0.075, 1.24, 0.043, 0.73);
-    add(0x94a3b8, 0, 0.094, 0.325, 1.20, 0.008, 0.014);
-    add(0xeabb38, 0, 0.097, 0.403, 1.14, 0.009, 0.056);
-    for (var i = 0; i < 8; i++) {
-      add(0xffdb65, (i - 3.5) * 0.137, 0.105, 0.403, 0.063, 0.010, 0.029);
-    }
-
-    // Main stucco walls, stone plinth, timber corner pilasters & upper frieze trim.
-    add(0xf6ecd8, 0, 0.26, -0.04, 1.04, 0.345, 0.43);
-    add(0xc5ad8e, 0, 0.135, -0.035, 1.06, 0.08, 0.445);
-    add(0x5f8591, 0, 0.398, -0.03, 1.07, 0.036, 0.455);
-    add(0x7c5a44, -0.515, 0.26, 0.175, 0.045, 0.34, 0.045);
-    add(0x7c5a44, 0.515, 0.26, 0.175, 0.045, 0.34, 0.045);
-
-    // Sliding entrance doorway with warm transom glow, mullion, and granite step.
-    add(0x453b43, 0, 0.232, 0.185, 0.28, 0.25, 0.045);
-    add(0x7dc4d0, 0, 0.235, 0.212, 0.215, 0.206, 0.015);
-    add(0xfff3c4, 0, 0.315, 0.215, 0.21, 0.036, 0.012);
-    add(0x76604e, 0, 0.233, 0.225, 0.02, 0.209, 0.01);
-    add(0x78787b, 0, 0.107, 0.242, 0.36, 0.026, 0.075);
-
-    // Side windows with warm interior glow, mullions, sill ledges, awning posts, and platform bench.
-    for (var side = -1; side <= 1; side += 2) {
-      var windowX = side * 0.325;
-      add(0x6a5446, windowX, 0.277, 0.187, 0.242, 0.148, 0.038);
-      add(0x95cbd2, windowX, 0.277, 0.21, 0.192, 0.108, 0.016);
-      add(0xfef08a, windowX, 0.252, 0.214, 0.186, 0.045, 0.010);
-      add(0xf2e5ca, windowX, 0.277, 0.223, 0.018, 0.11, 0.009);
-      add(0xf2e5ca, windowX, 0.277, 0.223, 0.19, 0.015, 0.009);
-      add(0xb58c6a, windowX, 0.19, 0.226, 0.268, 0.022, 0.052);
-      add(0x795342, side * 0.501, 0.206, 0.306, 0.038, 0.239, 0.039);
-      add(0xf2e8da, side * 0.501, 0.104, 0.306, 0.055, 0.03, 0.055);
-    }
-    // Cozy wooden platform bench on the right side
-    add(0x9a643d, 0.34, 0.135, 0.275, 0.20, 0.022, 0.055);
-    add(0x5b3b24, 0.27, 0.112, 0.275, 0.022, 0.038, 0.045);
-    add(0x5b3b24, 0.41, 0.112, 0.275, 0.022, 0.038, 0.045);
-
-    // Striped canopy awning with crisp sign valance trim.
-    add(0x315968, 0, 0.342, 0.254, 1.14, 0.042, 0.236);
-    for (var ast = -3; ast <= 3; ast++) {
-      add(ast % 2 === 0 ? 0xf8fafc : 0x3b6f80, ast * 0.152, 0.326, 0.365, 0.145, 0.024, 0.022);
-    }
-    // Small hanging station signboard under canopy
-    add(0x1e293b, 0, 0.365, 0.376, 0.32, 0.064, 0.018);
-    add(0xffffff, 0, 0.365, 0.386, 0.28, 0.044, 0.008);
-
-    // Overhanging roof eaves, pitched tile roof, ridge cap, finials, and station clock gable.
-    add(0xf6eee0, 0, 0.427, -0.038, 1.24, 0.035, 0.585);
-    add(0x6e3f45, 0, 0.442, -0.038, 1, 1, 1, roof);
-    add(0xb37c74, 0, 0.728, -0.038, 0.078, 0.046, 0.60);
-    add(0xfacc15, 0, 0.752, 0.245, 0.055, 0.055, 0.055);
-    add(0xfacc15, 0, 0.752, -0.32, 0.055, 0.055, 0.055);
-    for (var seam = -2; seam <= 2; seam++) {
-      add(0x956162, 0, 0.451, -0.038 + seam * 0.115, 1.005, 1, 0.018, roof);
-    }
-    add(0x382f36, 0, 0.528, 0.256, 0.172, 0.172, 0.045, clock);
-    add(0xffedc6, 0, 0.528, 0.282, 0.132, 0.132, 0.012, clock);
-    add(0x4a382e, 0, 0.540, 0.291, 0.010, 0.042, 0.009);
-    add(0x4a382e, 0.017, 0.525, 0.291, 0.038, 0.010, 0.009);
-
-    var result = mergeColoredGeometries(parts);
-    box.dispose();
-    roof.dispose();
-    clock.dispose();
-    return result;
-  }
+  function createLocalStationGeometry() { return Mini.station(true); }
 
   function createFujiGeometry() {
     var THREE = global.THREE;
-    var sectors = 48;
+    var sectors = 60;
     var profile = [
-      [1.58, 0.022, 0x5f7954], [1.41, 0.082, 0x547461], [1.23, 0.18, 0x4d7073],
-      [1.05, 0.315, 0x486783], [0.90, 0.50, 0x43648b], [0.77, 0.71, 0x46668f],
-      [0.65, 0.95, 0x425c83], [0.55, 1.20, 0x47628a], [0.47, 1.42, 0x547193],
-      [0.45, 1.46, 0xc8dfed], [0.38, 1.64, 0xe0edf6], [0.29, 1.84, 0xe9f2f7],
-      [0.213, 2.02, 0xf0f6f8], [0.155, 2.21, 0xf4f9f8], [0.081, 2.16, 0xb8cedf]
+      [1.66,.018,0x426c54], [1.47,.089,0x47785d], [1.212,.182,0x387573],
+      [.993,.334,0x2d6988], [.855,.497,0x326595], [.726,.721,0x3666a3],
+      [.613,.924,0x2d5b9d], [.536,1.12,0x3863a6], [.464,1.31,0x557fbb],
+      [.461,1.348,0xafd9f4], [.394,1.555,0xd3edff], [.338,1.759,0xe5f5ff],
+      [.292,1.916,0xf1f9ff], [.253,1.994,0xffffff], [.147,1.916,0x638fbc]
     ];
     var positions = [];
     var colors = [];
@@ -322,7 +244,8 @@
     shape.lineTo(0.14, -0.30);
     shape.lineTo(0.14, 0.04);
     shape.lineTo(0.34, 0.04);
-    shape.lineTo(0.0, 0.46);
+    shape.lineTo(.059,.413);
+    shape.quadraticCurveTo(0,.491,-.059,.413);
     shape.lineTo(-0.34, 0.04);
     shape.lineTo(-0.14, 0.04);
     shape.closePath();
@@ -340,8 +263,8 @@
 
   function createUnchiSwirlGeometry() {
     var THREE = global.THREE;
-    var turns = 2.65;
-    var steps = 54;
+    var turns = 2.95;
+    var steps = 76;
     var radialSegs = 10;
     var stride = radialSegs + 1;
     var positions = [];
@@ -353,8 +276,8 @@
 
     function spineAt(t) {
       var angle = t * turns * Math.PI * 2;
-      var rad = 0.34 * (1 - 0.86 * Math.pow(t, 0.92));
-      var yy = 0.11 + 0.50 * t;
+      var rad = .327 * (1 - .865 * Math.pow(t,1.07));
+      var yy = .115 + .443*t + .069*Math.pow(t,6);
       return new THREE.Vector3(Math.cos(angle) * rad, yy, Math.sin(angle) * rad);
     }
 
@@ -442,8 +365,8 @@
     var THREE = global.THREE;
     var hs = size * 0.5;
     var th = thickness;
-    var barH = new THREE.BoxGeometry(size + th, 0.06, th);
-    var barV = new THREE.BoxGeometry(th, 0.06, size - th);
+    var barH = Mini.building(size+th,.071,th,.047);
+    var barV = Mini.building(th,.071,size-th,.035);
     var merged = mergePlainGeometries([
       { geo: barH, matrix: makeMatrix(0, 0, -hs) },
       { geo: barH, matrix: makeMatrix(0, 0, hs) },
@@ -466,7 +389,13 @@
       new THREE.Vector2(0.22, 0.94),
       new THREE.Vector2(0.0, 1.0)
     ];
-    var geo = new THREE.LatheGeometry(profile, 14);
+    var geo = new THREE.LatheGeometry(profile, 16);
+    var hill = geo.attributes.position;
+    for (var h=0; h<hill.count; h++) {
+      var hx=hill.getX(h), hz=hill.getZ(h), hy=hill.getY(h);
+      var ridge=1+.085*Math.cos(5*Math.atan2(hx,hz)+hy*2);
+      hill.setXYZ(h,hx*ridge+hy*.095,hy,hz*ridge);
+    }
     geo.computeVertexNormals();
     var pos = geo.attributes.position;
     var colors = new Float32Array(pos.count * 3);
@@ -484,46 +413,8 @@
     return geo;
   }
 
-  function createPineCrownGeometry() {
-    var THREE = global.THREE;
-    var c1 = new THREE.ConeGeometry(0.44, 0.38, 8);
-    var c2 = new THREE.ConeGeometry(0.36, 0.36, 8);
-    var c3 = new THREE.ConeGeometry(0.27, 0.32, 8);
-    var c4 = new THREE.ConeGeometry(0.17, 0.26, 7);
-    var merged = mergePlainGeometries([
-      { geo: c1, matrix: makeMatrix(0, 0.20, 0) },
-      { geo: c2, matrix: makeMatrix(0, 0.39, 0, 0, 0.38, 0) },
-      { geo: c3, matrix: makeMatrix(0, 0.56, 0, 0, 0.76, 0) },
-      { geo: c4, matrix: makeMatrix(0, 0.72, 0, 0, 1.14, 0) }
-    ]);
-    c1.dispose();
-    c2.dispose();
-    c3.dispose();
-    c4.dispose();
-    return merged;
-  }
+  function createPineCrownGeometry() { return Mini.pine(); }
 
-  function createBroadleafCrownGeometry() {
-    var THREE = global.THREE;
-    var main = new THREE.IcosahedronGeometry(0.34, 1);
-    var lobe = new THREE.IcosahedronGeometry(0.23, 1);
-    var top = new THREE.IcosahedronGeometry(0.20, 1);
-    var merged = mergePlainGeometries([
-      { geo: main, matrix: makeMatrix(0, 0.04, 0, 0, 0, 0, 1.04, 0.92, 1.04) },
-      { geo: lobe, matrix: makeMatrix(-0.20, -0.05, 0.13) },
-      { geo: lobe, matrix: makeMatrix(0.20, -0.05, -0.10) },
-      { geo: lobe, matrix: makeMatrix(0.05, -0.06, 0.20) },
-      { geo: top, matrix: makeMatrix(-0.04, 0.22, -0.04, 0, 0, 0, 1.1, 0.85, 1.1) }
-    ]);
-    main.dispose();
-    lobe.dispose();
-    top.dispose();
-    return merged;
-  }
-
-  // ---------------------------------------------------------------------------
-  // Procedural Diorama CanvasTextures (Grass, Snow, Ocean, Pavement, Buildings, Tiles)
-  // ---------------------------------------------------------------------------
   function createMeadowTexture(cfg) {
     var THREE = global.THREE;
     var c = document.createElement('canvas');
@@ -2276,7 +2167,7 @@
         depth: 0.14,
         bevelEnabled: Array.isArray(lm.points) && lm.points.length >= 3,
         bevelThickness: 0.03,
-        bevelSize: 1.45,
+        bevelSize: 1.31,
         bevelSegments: 2,
         curveSegments: 5
       });
@@ -2290,7 +2181,7 @@
         depth: 0.24,
         bevelEnabled: true,
         bevelThickness: 0.02,
-        bevelSize: 0.56,
+        bevelSize: .447,
         bevelSegments: 2,
         curveSegments: 5
       });
@@ -2304,8 +2195,8 @@
         depth: 0.09,
         bevelEnabled: true,
         bevelThickness: 0.02,
-        bevelSize: 0.12,
-        bevelSegments: 1,
+        bevelSize: .174,
+        bevelSegments: 2,
         curveSegments: 5
       });
       topGeo.rotateX(-Math.PI / 2);
@@ -2411,7 +2302,7 @@
               !this._isPointOnLand(sx + cw * 0.36, sz + cd * 0.36)) {
             continue;
           }
-          var shape = createRoundedRectShape(cw + 0.38, cd + 0.38, 0.45);
+          var shape = createRoundedRectShape(cw+.34,cd+.34,.59);
           var geo = new THREE.ExtrudeGeometry(shape, {
             depth: 0.028,
             bevelEnabled: true,
@@ -2475,15 +2366,15 @@
           oneWayArrows.push({ mx: mx, mz: mz, angle: angle });
         }
 
-        var step = 0.42 * ws;
-        var count = Math.max(2, Math.floor(drawLen / step));
+        var step = 0.39 * ws;
+        var count = Math.max(1, Math.round(drawLen / step));
         var startRatio = (len - drawLen) * 0.5 / len;
         var endRatio = 1 - startRatio;
-        for (var s = 0; s <= count; s++) {
-          var t = startRatio + (endRatio - startRatio) * (s / count);
+        for (var s = 0; s < count; s++) {
+          var t = startRatio + (endRatio - startRatio) * ((s + .5) / count);
           var sx = a.x + dx * t;
           var sz = a.z + dz * t;
-          sleeperMatrices.push(makeMatrix(sx, 0.258, sz, 0, angle, 0, ws, 1, ws));
+          sleeperMatrices.push(makeMatrix(sx, 0.268, sz, 0, angle, 0, ws, 1, ws));
         }
       } else if (kind === 'sea') {
         var seaCount = Math.max(2, Math.floor(len / (1.35 * ws)));
@@ -2526,16 +2417,21 @@
     }
 
     if (railEdges.length > 0) {
-      // Wide prominent Switch-style white-bordered light-gray railbed (1 draw call!)
-      var bedOuterGeo = new THREE.BoxGeometry(0.86 * ws, 0.045, 1.0);
-      var bedInnerGeo = new THREE.BoxGeometry(0.70 * ws, 0.06, 1.0);
+      // Sloped ballast shoulders, pale edging and a recessed centre, in one instance.
+      var bed = Mini.section(.904*ws,.078,1,.867);
+      var pos = bed.attributes.position;
+      for (var vi = 0; vi < pos.count; vi++) {
+        if (pos.getY(vi) > 0) pos.setX(vi, pos.getX(vi) * .85);
+      }
+      bed.computeVertexNormals();
+      var rim = new THREE.BoxGeometry(.044 * ws, .026, 1);
       var ballastGeo = this._track(mergeColoredGeometries([
-        { geo: bedOuterGeo, color: 0xf1f5f9, matrix: makeMatrix(0, 0, 0) },
-        { geo: bedInnerGeo, color: 0x9ca6b2, matrix: makeMatrix(0, 0.012, 0) }
+        { geo: bed, color: 0x8794a0, matrix: makeMatrix(0, -.018, 0) },
+        { geo: rim, color: 0xc3d1d8, matrix: makeMatrix(-.374 * ws, .01, 0) },
+        { geo: rim, color: 0xc3d1d8, matrix: makeMatrix(.374 * ws, .01, 0) }
       ]));
-      bedOuterGeo.dispose();
-      bedInnerGeo.dispose();
-
+      bed.dispose();
+      rim.dispose();
       var ballastMat = this._track(new THREE.MeshLambertMaterial({ vertexColors: true }));
       var ballastMesh = new THREE.InstancedMesh(ballastGeo, ballastMat, railEdges.length);
       ballastMesh.frustumCulled = false;
@@ -2546,19 +2442,19 @@
       ballastMesh.instanceMatrix.needsUpdate = true;
       this.worldGroup.add(ballastMesh);
 
-      var leftRail = new THREE.BoxGeometry(0.08 * ws, 0.065, 1.0);
-      var rightRail = new THREE.BoxGeometry(0.08 * ws, 0.065, 1.0);
-      var twinGeo = this._track(mergePlainGeometries([
-        { geo: leftRail, matrix: makeMatrix(-0.21 * ws, 0, 0) },
-        { geo: rightRail, matrix: makeMatrix(0.21 * ws, 0, 0) }
-      ]));
-      leftRail.dispose();
-      rightRail.dispose();
-
+      // Dark steel foot and a narrow polished running surface read at board zoom.
+      var foot = Mini.section(.115*ws,.025,1,.62);
+      var head = Mini.section(.073*ws,.029,1,1.09);
+      var railParts = [];
+      [-.213, .213].forEach(function (side) {
+        railParts.push({ geo: foot, color: 0x39485b, matrix: makeMatrix(side * ws, .009, 0) });
+        railParts.push({ geo: head, color: 0xe5f1f6, matrix: makeMatrix(side * ws, .037, 0) });
+      });
+      var twinGeo = this._track(mergeColoredGeometries(railParts));
+      foot.dispose();
+      head.dispose();
       var railMat = this._track(new THREE.MeshPhongMaterial({
-        color: 0xf1f5f9,
-        specular: 0xffffff,
-        shininess: 90
+        vertexColors: true, specular: 0x8491a1, shininess: 42
       }));
       var railMesh = new THREE.InstancedMesh(twinGeo, railMat, railEdges.length);
       railMesh.frustumCulled = false;
@@ -2570,10 +2466,20 @@
       this.worldGroup.add(railMesh);
     }
 
-    // 3. Bold dark charcoal sleepers ladder
+    // Sleeper geometry is in local units. Apply world scale only on the instance.
     if (sleeperMatrices.length > 0) {
-      var sleeperGeo = this._track(new THREE.BoxGeometry(0.62 * ws, 0.05, 0.14 * ws));
-      var sleeperMat = this._track(new THREE.MeshLambertMaterial({ color: 0x2a303a }));
+      var timber = Mini.section(.706,.056,.148,.955);
+      var ties = [{ geo: timber, color: 0x654638, matrix: makeMatrix(0, 0, 0) }];
+      if (this.qualityKey !== 'low') {
+        var plate = new THREE.BoxGeometry(.158, .021, .103);
+        [-.213, .213].forEach(function (side) {
+          ties.push({ geo: plate, color: 0x43505d, matrix: makeMatrix(side, .029, 0) });
+        });
+      }
+      var sleeperGeo = this._track(mergeColoredGeometries(ties));
+      timber.dispose();
+      if (plate) plate.dispose();
+      var sleeperMat = this._track(new THREE.MeshLambertMaterial({ vertexColors: true }));
       var sleeperMesh = new THREE.InstancedMesh(sleeperGeo, sleeperMat, sleeperMatrices.length);
       sleeperMesh.frustumCulled = false;
       for (var sl = 0; sl < sleeperMatrices.length; sl++) {
@@ -2602,7 +2508,7 @@
       owMesh.renderOrder = 2;
       for (var owa = 0; owa < oneWayArrows.length; owa++) {
         var owe = oneWayArrows[owa];
-        owMesh.setMatrixAt(owa, makeMatrix(owe.mx, 0.34, owe.mz, 0, owe.angle, 0, 1, 0.45, 1));
+        owMesh.setMatrixAt(owa, makeMatrix(owe.mx, 0.377, owe.mz, 0, owe.angle, 0, 1, 0.45, 1));
       }
       owMesh.instanceMatrix.needsUpdate = true;
       this.worldGroup.add(owMesh);
@@ -2689,8 +2595,8 @@
     var ts = this._tileSize;
 
     // 1. White square pedestal w/ subtle dark bottom rim (1 draw call)
-    var rim = new THREE.BoxGeometry(ts * 1.03, 0.06, ts * 1.03);
-    var body = new THREE.BoxGeometry(ts, 0.14, ts);
+    var rim = Mini.building(ts*1.05,.06,ts*1.05,.082*ts);
+    var body = Mini.building(ts,.14,ts,.056*ts);
     var baseGeo = this._track(mergeColoredGeometries([
       { geo: rim, color: 0x475569, matrix: makeMatrix(0, -0.04, 0) },
       { geo: body, color: 0xf8fafc, matrix: makeMatrix(0, 0.03, 0) }
@@ -3117,7 +3023,7 @@
     // 4. White-rimmed sky-pedestal circular discs for air routes (1 draw call; top station icon drawn above!)
     this._airDiscNodes = airDiscNodes;
     if (airDiscMatrices.length > 0) {
-      var discRimGeo = new THREE.CylinderGeometry(ts * 0.56, ts * 0.52, 0.22, 24);
+      var discRimGeo = new THREE.CylinderGeometry(ts*.53,ts*.424,.225,32);
       var discCoreGeo = new THREE.CylinderGeometry(ts * 0.47, ts * 0.47, 0.24, 24);
       var airDiscGeo = this._track(mergeColoredGeometries([
         { geo: discRimGeo, color: 0xffffff, matrix: makeMatrix(0, 0, 0) },
@@ -3142,14 +3048,14 @@
     if (runwayMatrices.length > 0) {
       var rwW = 1.16 * ts / ws;
       var rwL = 1.48 * ts / ws;
-      var apApronGeo = new THREE.BoxGeometry(rwW, 0.06, rwL);
+      var apApronGeo = Mini.building(rwW,.06,rwL,.17);
       var apCurbGeo = new THREE.BoxGeometry(0.10, 0.072, rwL * 0.98);
       var apStripeGeo = new THREE.BoxGeometry(0.10, 0.074, 0.26);
       var apKeyGeo = new THREE.BoxGeometry(0.10, 0.074, 0.22);
       var apLightGeo = new THREE.BoxGeometry(0.09, 0.082, 0.09);
-      var apTowerBase = new THREE.BoxGeometry(0.26, 0.22, 0.26);
+      var apTowerBase = Mini.building(.31,.22,.31,.045);
       var apTowerShaft = new THREE.CylinderGeometry(0.09, 0.11, 0.36, 8);
-      var apTowerCab = new THREE.CylinderGeometry(0.18, 0.12, 0.14, 8);
+      var apTowerCab = new THREE.CylinderGeometry(.213,.138,.16,10);
       var apTowerRoof = new THREE.CylinderGeometry(0.20, 0.20, 0.04, 8);
       var apTowerBeacon = new THREE.SphereGeometry(0.045, 6, 6);
 
@@ -3180,7 +3086,9 @@
         { geo: apTowerShaft, color: 0xf8fafc, matrix: makeMatrix(-curbX - 0.14, 0.40, -0.42) },
         { geo: apTowerCab, color: 0x0284c7, matrix: makeMatrix(-curbX - 0.14, 0.64, -0.42) },
         { geo: apTowerRoof, color: 0xf8fafc, matrix: makeMatrix(-curbX - 0.14, 0.73, -0.42) },
-        { geo: apTowerBeacon, color: 0xef4444, matrix: makeMatrix(-curbX - 0.14, 0.78, -0.42) }
+        { geo: apTowerRoof, color: 0x183650, matrix: makeMatrix(-curbX - 0.14, 0.556, -0.42,0,0,0,.83,1,.83) },
+        { geo: apTowerShaft, color: 0x192c4e, matrix: makeMatrix(-curbX - 0.14,.807,-.42,0,0,0,.166,.486,.166) },
+        { geo: apTowerBeacon, color: 0xef4444, matrix: makeMatrix(-curbX - 0.14, .915, -.42) }
       ]));
       apApronGeo.dispose();
       apCurbGeo.dispose();
@@ -3298,32 +3206,7 @@
     if (portMatrices.length === 0) return;
 
     // Red & white striped port lighthouse + deep navy harbor pier (1 draw call)
-    var dockGeo = new THREE.BoxGeometry(0.76, 0.14, 0.76);
-    var bollardGeo = new THREE.CylinderGeometry(0.08, 0.08, 0.22, 8);
-    var tier1Geo = new THREE.CylinderGeometry(0.24, 0.28, 0.28, 12);
-    var tier2Geo = new THREE.CylinderGeometry(0.20, 0.24, 0.26, 12);
-    var tier3Geo = new THREE.CylinderGeometry(0.16, 0.20, 0.26, 12);
-    var lampGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.16, 10);
-    var capGeo = new THREE.ConeGeometry(0.22, 0.22, 12);
-
-    var portGeo = this._track(mergeColoredGeometries([
-      { geo: dockGeo, color: 0x1e3a8a, matrix: makeMatrix(0, 0.07, 0) },
-      { geo: bollardGeo, color: 0xf8fafc, matrix: makeMatrix(-0.26, 0.18, 0.26) },
-      { geo: tier1Geo, color: 0xf8fafc, matrix: makeMatrix(0, 0.28, 0) },
-      { geo: tier2Geo, color: 0xef4444, matrix: makeMatrix(0, 0.55, 0) },
-      { geo: tier3Geo, color: 0xf8fafc, matrix: makeMatrix(0, 0.81, 0) },
-      { geo: lampGeo, color: 0xfef08a, matrix: makeMatrix(0, 1.02, 0) },
-      { geo: capGeo, color: 0xdc2626, matrix: makeMatrix(0, 1.21, 0) }
-    ]));
-
-    dockGeo.dispose();
-    bollardGeo.dispose();
-    tier1Geo.dispose();
-    tier2Geo.dispose();
-    tier3Geo.dispose();
-    lampGeo.dispose();
-    capGeo.dispose();
-
+    var portGeo = this._track(Mini.port());
     var portMat = this._track(new THREE.MeshLambertMaterial({ vertexColors: true }));
     var portMesh = new THREE.InstancedMesh(portGeo, portMat, portMatrices.length);
     portMesh.frustumCulled = false;
@@ -3368,8 +3251,8 @@
 
     var ts = this._tileSize;
     var ws = this._worldScale;
-    var signW = 2.40 * ws;
-    var signH = 0.82 * ws;
+    var signH = .76 * ws;
+    var signW = Math.min(3.25 * ws, signH * (cellW - 8) / (cellH - 8));
 
     var count = propNodes.length;
     var offsets = new Float32Array(count * 3);
@@ -3509,7 +3392,7 @@
       ctx.closePath();
       ctx.fillStyle = '#ffffff';
       ctx.fill();
-      ctx.strokeStyle = '#46566b';
+      ctx.strokeStyle = '#233c57';
       ctx.lineWidth = borderW;
       ctx.stroke();
       ctx.restore();
@@ -3517,7 +3400,9 @@
       ctx.fillStyle = '#0f172a';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(label, px + cellW * 0.5, boxY + (innerH - 3) * 0.53);
+      ctx.fillText(label, px + cellW * .5, boxY + (innerH - 3) * .475);
+      ctx.fillStyle = '#078475';
+      ctx.fillRect(boxX + rad, boxY + innerH * .813, fitW - rad * 2, Math.max(2, innerH * .075));
 
       var u0 = (px + pad) / atlasSize;
       var uW = innerW / atlasSize;
@@ -3608,318 +3493,20 @@
     if (!landmarks || landmarks.length === 0) return;
     var THREE = global.THREE;
 
-    var matteParts = [];
-    var glassParts = [];
-
-    var boxGeo = new THREE.BoxGeometry(1, 1, 1);
-    var cylGeo = new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
-    var coneGeo = new THREE.ConeGeometry(0.5, 1, 10);
-    var sphereGeo = new THREE.SphereGeometry(0.5, 10, 8);
-    var torusGeo = new THREE.TorusGeometry(0.5, 0.12, 8, 16);
-    var fujiGeo = null;
-
-    function addMatte(geo, color, x, y, z, rx, ry, rz, sx, sy, sz) {
-      matteParts.push({ geo: geo, color: color, matrix: makeMatrix(x, y, z, rx, ry, rz, sx, sy, sz) });
+    var parts = [];
+    for (var i=0;i<landmarks.length;i++) {
+      var lm=landmarks[i], type=String(lm.type || lm.id || '').toLowerCase();
+      var size=(lm.scale || 1)*this._worldScale*.84;
+      var shape=type === 'fuji' ? createFujiGeometry() : Mini.landmark(type);
+      if (!shape) continue;
+      if (type === 'fuji') size=Math.max(size*1.22,2.4);
+      parts.push({geo:shape,vertexColors:true,matrix:makeMatrix(lm.x,0,lm.z,0,0,0,size,size,size)});
     }
-    function addGlass(geo, color, x, y, z, rx, ry, rz, sx, sy, sz) {
-      glassParts.push({ geo: geo, color: color, matrix: makeMatrix(x, y, z, rx, ry, rz, sx, sy, sz) });
-    }
-
-    for (var i = 0; i < landmarks.length; i++) {
-      var lm = landmarks[i];
-      var id = String(lm.id || '').toLowerCase();
-      var type = String(lm.type || id).toLowerCase();
-      var x = lm.x || 0;
-      var z = lm.z || 0;
-      var s = (lm.scale || 1.0) * this._worldScale * 0.84;
-
-      if (type.indexOf('skytree') >= 0) {
-        addMatte(cylGeo, 0xe2e8f0, x, 1.5 * s, z, 0, 0, 0, 0.72 * s, 3.0 * s, 0.72 * s);
-        addGlass(cylGeo, 0x38bdf8, x, 2.2 * s, z, 0, 0, 0, 0.92 * s, 0.25 * s, 0.92 * s);
-        addGlass(cylGeo, 0x38bdf8, x, 3.15 * s, z, 0, 0, 0, 0.62 * s, 0.22 * s, 0.62 * s);
-        addMatte(coneGeo, 0xf8fafc, x, 3.9 * s, z, 0, 0, 0, 0.34 * s, 1.5 * s, 0.34 * s);
-        addMatte(cylGeo, 0xef4444, x, 4.7 * s, z, 0, 0, 0, 0.08 * s, 0.6 * s, 0.08 * s);
-      } else if (type.indexOf('shinjuku') >= 0 || type.indexOf('twin') >= 0) {
-        // Stepped Shinjuku Metropolitan Twin Towers with podium, window bands & twin crowns
-        addMatte(boxGeo, 0xcbd5e1, x, 0.22 * s, z, 0, 0, 0, 1.48 * s, 0.44 * s, 0.76 * s);
-        addGlass(boxGeo, 0x648bb5, x - 0.36 * s, 1.42 * s, z, 0, 0, 0, 0.56 * s, 2.5 * s, 0.56 * s);
-        addGlass(boxGeo, 0x769ec9, x + 0.36 * s, 1.62 * s, z, 0, 0, 0, 0.56 * s, 2.9 * s, 0.56 * s);
-        for (var sb = 0; sb < 4; sb++) {
-          addMatte(boxGeo, 0xe2e8f0, x - 0.36 * s, (0.78 + sb * 0.52) * s, z, 0, 0, 0, 0.59 * s, 0.08 * s, 0.59 * s);
-          addMatte(boxGeo, 0xe2e8f0, x + 0.36 * s, (0.88 + sb * 0.56) * s, z, 0, 0, 0, 0.59 * s, 0.08 * s, 0.59 * s);
-        }
-        addMatte(boxGeo, 0xdbeafe, x - 0.36 * s, 2.78 * s, z, 0, 0, 0, 0.44 * s, 0.28 * s, 0.44 * s);
-        addMatte(boxGeo, 0xdbeafe, x + 0.36 * s, 3.18 * s, z, 0, 0, 0, 0.44 * s, 0.28 * s, 0.44 * s);
-        addMatte(cylGeo, 0x94a3b8, x + 0.36 * s, 3.48 * s, z, 0, 0, 0, 0.06 * s, 0.40 * s, 0.06 * s);
-      } else if (type.indexOf('tokyo_tower') >= 0 || type.indexOf('tsutenkaku') >= 0 || type.indexOf('kobe_tower') >= 0) {
-        // Multi-part Tokyo Tower: FootTown base, 4-leg red/white tapered steel frame, main + top decks & spire
-        addMatte(boxGeo, 0xe2e8f0, x, 0.20 * s, z, 0, 0, 0, 1.24 * s, 0.36 * s, 1.24 * s);
-        addMatte(coneGeo, 0xef4444, x, 0.85 * s, z, 0, Math.PI / 4, 0, 1.18 * s, 1.10 * s, 1.18 * s);
-        addMatte(coneGeo, 0xf8fafc, x, 1.48 * s, z, 0, Math.PI / 4, 0, 0.82 * s, 0.65 * s, 0.82 * s);
-        addMatte(coneGeo, 0xef4444, x, 2.08 * s, z, 0, Math.PI / 4, 0, 0.56 * s, 0.72 * s, 0.56 * s);
-        addMatte(boxGeo, 0xffffff, x, 1.32 * s, z, 0, 0, 0, 0.76 * s, 0.28 * s, 0.76 * s);
-        addGlass(boxGeo, 0x38bdf8, x, 1.32 * s, z, 0, 0, 0, 0.80 * s, 0.14 * s, 0.80 * s);
-        addMatte(boxGeo, 0xffffff, x, 2.24 * s, z, 0, 0, 0, 0.46 * s, 0.22 * s, 0.46 * s);
-        addGlass(boxGeo, 0x38bdf8, x, 2.24 * s, z, 0, 0, 0, 0.49 * s, 0.11 * s, 0.49 * s);
-        addMatte(cylGeo, 0xef4444, x, 2.86 * s, z, 0, 0, 0, 0.14 * s, 0.85 * s, 0.14 * s);
-        addMatte(cylGeo, 0xf8fafc, x, 3.45 * s, z, 0, 0, 0, 0.06 * s, 0.55 * s, 0.06 * s);
-      } else if (type.indexOf('yokohama_tower') >= 0 || type.indexOf('fukuoka_tower') >= 0) {
-        // Multi-part Yokohama Landmark / Fukuoka Tower: stepped podium, chamfered tiered skyscraper, glowing sky-deck & spire
-        addMatte(boxGeo, 0xe2e8f0, x, 0.24 * s, z, 0, 0, 0, 1.36 * s, 0.44 * s, 1.36 * s);
-        addGlass(boxGeo, 0x60a5fa, x, 1.05 * s, z, 0, 0, 0, 0.96 * s, 1.25 * s, 0.96 * s);
-        addMatte(boxGeo, 0xf1f5f9, x, 1.68 * s, z, 0, 0, 0, 1.02 * s, 0.12 * s, 1.02 * s);
-        addGlass(boxGeo, 0x38bdf8, x, 2.22 * s, z, 0, 0, 0, 0.72 * s, 1.02 * s, 0.72 * s);
-        addMatte(boxGeo, 0xf8fafc, x, 2.78 * s, z, 0, 0, 0, 0.78 * s, 0.14 * s, 0.78 * s);
-        addGlass(boxGeo, 0xfef08a, x, 2.94 * s, z, 0, 0, 0, 0.54 * s, 0.22 * s, 0.54 * s);
-        addMatte(cylGeo, 0xcbd5e1, x, 3.32 * s, z, 0, 0, 0, 0.08 * s, 0.62 * s, 0.08 * s);
-      } else if (type.indexOf('pagoda') >= 0) {
-        for (var pg = 0; pg < 4; pg++) {
-          var pw = (1.15 - pg * 0.16) * s;
-          addMatte(boxGeo, 0x78350f, x, (0.35 + pg * 0.48) * s, z, 0, 0, 0, pw * 0.65, 0.32 * s, pw * 0.65);
-          addMatte(coneGeo, 0x1e293b, x, (0.58 + pg * 0.48) * s, z, 0, Math.PI / 4, 0, pw, 0.24 * s, pw);
-        }
-        addMatte(cylGeo, 0xfacc15, x, 2.5 * s, z, 0, 0, 0, 0.08 * s, 0.65 * s, 0.08 * s);
-      } else if (type.indexOf('shuri') >= 0) {
-        addMatte(boxGeo, 0x94a3b8, x, 0.24 * s, z, 0, 0, 0, 1.5 * s, 0.4 * s, 1.1 * s);
-        addMatte(boxGeo, 0xdc2626, x, 0.72 * s, z, 0, 0, 0, 1.2 * s, 0.56 * s, 0.85 * s);
-        addMatte(coneGeo, 0xb91c1c, x, 1.18 * s, z, 0, Math.PI / 4, 0, 1.45 * s, 0.42 * s, 1.05 * s);
-      } else if (type.indexOf('windmill') >= 0) {
-        addMatte(cylGeo, 0x9a3412, x, 0.75 * s, z, 0, 0, 0, 0.65 * s, 1.4 * s, 0.65 * s);
-        addMatte(coneGeo, 0x1e293b, x, 1.62 * s, z, 0, 0, 0, 0.75 * s, 0.45 * s, 0.75 * s);
-        addMatte(boxGeo, 0xf8fafc, x, 1.25 * s, z + 0.38 * s, 0, 0, 0.78, 1.45 * s, 0.14 * s, 0.06 * s);
-        addMatte(boxGeo, 0xf8fafc, x, 1.25 * s, z + 0.38 * s, 0, 0, -0.78, 1.45 * s, 0.14 * s, 0.06 * s);
-      } else if (type.indexOf('drift_ice') >= 0) {
-        addGlass(boxGeo, 0xe0f2fe, x, 0.18 * s, z, 0, 0.3, 0, 1.4 * s, 0.32 * s, 1.1 * s);
-        addGlass(coneGeo, 0xffffff, x - 0.25 * s, 0.52 * s, z, 0, 0.2, 0, 0.85 * s, 0.65 * s, 0.85 * s);
-        addGlass(coneGeo, 0xbae6fd, x + 0.35 * s, 0.44 * s, z + 0.2 * s, 0, 0.6, 0, 0.7 * s, 0.5 * s, 0.7 * s);
-      } else if (type.indexOf('hakodate_star') >= 0) {
-        addMatte(cylGeo, 0x22c55e, x, 0.20 * s, z, 0, 0, 0, 1.55 * s, 0.26 * s, 1.55 * s);
-        addMatte(boxGeo, 0xf8fafc, x, 0.46 * s, z, 0, 0, 0, 0.55 * s, 0.32 * s, 0.55 * s);
-        addMatte(cylGeo, 0xe2e8f0, x + 0.45 * s, 0.85 * s, z, 0, 0, 0, 0.22 * s, 1.5 * s, 0.22 * s);
-      } else if (type.indexOf('dunes') >= 0) {
-        addMatte(sphereGeo, 0xfbbf24, x - 0.35 * s, 0.25 * s, z, 0, 0, 0, 1.5 * s, 0.62 * s, 1.2 * s);
-        addMatte(sphereGeo, 0xf59e0b, x + 0.45 * s, 0.20 * s, z + 0.2 * s, 0, 0, 0, 1.2 * s, 0.5 * s, 1.0 * s);
-      } else if (type.indexOf('penguin') >= 0) {
-        addMatte(sphereGeo, 0x1e293b, x, 0.55 * s, z, 0, 0, 0, 0.68 * s, 0.95 * s, 0.65 * s);
-        addMatte(sphereGeo, 0xffffff, x, 0.52 * s, z + 0.14 * s, 0, 0, 0, 0.52 * s, 0.75 * s, 0.48 * s);
-        addMatte(coneGeo, 0xf97316, x, 0.92 * s, z + 0.36 * s, Math.PI / 2, 0, 0, 0.18 * s, 0.28 * s, 0.18 * s);
-      } else if (type.indexOf('crane') >= 0) {
-        addMatte(sphereGeo, 0xffffff, x, 0.62 * s, z, 0, 0, 0, 0.55 * s, 0.75 * s, 0.75 * s);
-        addMatte(cylGeo, 0xffffff, x, 1.05 * s, z + 0.2 * s, 0.2, 0, 0, 0.14 * s, 0.65 * s, 0.14 * s);
-        addMatte(sphereGeo, 0xdc2626, x, 1.38 * s, z + 0.26 * s, 0, 0, 0, 0.2 * s, 0.18 * s, 0.2 * s);
-      } else if (type.indexOf('statue') >= 0) {
-        addMatte(boxGeo, 0x64748b, x, 0.28 * s, z, 0, 0, 0, 0.95 * s, 0.48 * s, 0.95 * s);
-        addMatte(cylGeo, 0x1e293b, x, 0.92 * s, z, 0, 0, 0, 0.44 * s, 0.85 * s, 0.44 * s);
-        addMatte(sphereGeo, 0x334155, x, 1.44 * s, z, 0, 0, 0, 0.34 * s, 0.34 * s, 0.34 * s);
-      } else if (type.indexOf('matsushima') >= 0) {
-        addMatte(coneGeo, 0x4b7a53, x - 0.5 * s, 0.25 * s, z, 0, 0, 0, 0.7 * s, 0.55 * s, 0.7 * s);
-        addMatte(coneGeo, 0x22c55e, x + 0.45 * s, 0.32 * s, z + 0.25 * s, 0, 0, 0, 0.85 * s, 0.7 * s, 0.85 * s);
-        addMatte(coneGeo, 0x16a34a, x, 0.28 * s, z - 0.45 * s, 0, 0, 0, 0.65 * s, 0.5 * s, 0.65 * s);
-      } else if (type.indexOf('dome') >= 0) {
-        // Tokyo Dome: stadium ring base, ribbed pillowy white air-dome roof, crossed roof ribs & blue fascia ring
-        addMatte(cylGeo, 0xcbd5e1, x, 0.32 * s, z, 0, 0, 0, 1.92 * s, 0.56 * s, 1.92 * s);
-        addMatte(sphereGeo, 0xffffff, x, 0.64 * s, z, 0, 0, 0, 1.80 * s, 0.88 * s, 1.80 * s);
-        addMatte(torusGeo, 0x2563eb, x, 0.60 * s, z, Math.PI / 2, 0, 0, 1.82 * s, 1.82 * s, 0.48 * s);
-        addMatte(torusGeo, 0xdbeafe, x, 0.66 * s, z, 0, 0, 0, 1.72 * s, 0.84 * s, 0.22 * s);
-        addMatte(torusGeo, 0xdbeafe, x, 0.66 * s, z, 0, Math.PI / 2, 0, 1.72 * s, 0.84 * s, 0.22 * s);
-        addGlass(boxGeo, 0x38bdf8, x, 0.30 * s, z + 0.94 * s, 0, 0, 0, 0.56 * s, 0.32 * s, 0.14 * s);
-      } else if (type.indexOf('stadium') >= 0) {
-        addMatte(cylGeo, 0xd6b078, x, 0.32 * s, z, 0, 0, 0, 1.9 * s, 0.5 * s, 1.45 * s);
-        addMatte(torusGeo, 0xf8fafc, x, 0.58 * s, z, Math.PI / 2, 0, 0, 1.75 * s, 1.35 * s, 0.7 * s);
-        addMatte(boxGeo, 0x22c55e, x, 0.36 * s, z, 0, 0, 0, 1.05 * s, 0.48 * s, 0.72 * s);
-      } else if (type.indexOf('kaminarimon') >= 0 || type.indexOf('gate') >= 0 || type.indexOf('torii') >= 0) {
-        addMatte(cylGeo, 0xdc2626, x - 0.52 * s, 0.68 * s, z, 0, 0, 0, 0.16 * s, 1.25 * s, 0.16 * s);
-        addMatte(cylGeo, 0xdc2626, x + 0.52 * s, 0.68 * s, z, 0, 0, 0, 0.16 * s, 1.25 * s, 0.16 * s);
-        addMatte(boxGeo, 0x1e293b, x, 1.35 * s, z, 0, 0, 0, 1.55 * s, 0.22 * s, 0.44 * s);
-        addMatte(boxGeo, 0xdc2626, x, 1.22 * s, z, 0, 0, 0, 1.35 * s, 0.14 * s, 0.32 * s);
-        if (type.indexOf('kaminarimon') >= 0) {
-          addMatte(sphereGeo, 0xef4444, x, 0.88 * s, z, 0, 0, 0, 0.42 * s, 0.54 * s, 0.42 * s);
-        }
-      } else if (type.indexOf('fuji') >= 0) {
-        var fs = Math.max(s * 1.22, 2.4);
-        if (!fujiGeo) fujiGeo = createFujiGeometry();
-        matteParts.push({
-          geo: fujiGeo,
-          vertexColors: true,
-          matrix: makeMatrix(x, 0, z, 0, 0, 0, fs, fs, fs)
-        });
-      } else if (type.indexOf('volcano') >= 0 || type.indexOf('sakurajima') >= 0 || type.indexOf('aso') >= 0) {
-        addMatte(coneGeo, 0x4b4453, x, 0.95 * s, z, 0, 0, 0, 2.5 * s, 1.9 * s, 2.5 * s);
-        addMatte(sphereGeo, 0xf97316, x, 1.85 * s, z, 0, 0, 0, 0.48 * s, 0.28 * s, 0.48 * s);
-        addMatte(sphereGeo, 0xd1d5db, x + 0.15 * s, 2.35 * s, z, 0, 0, 0, 0.55 * s, 0.45 * s, 0.55 * s);
-      } else if (type.indexOf('panda') >= 0) {
-        addMatte(sphereGeo, 0xffffff, x, 0.52 * s, z, 0, 0, 0, 0.85 * s, 0.78 * s, 0.82 * s);
-        addMatte(sphereGeo, 0xffffff, x, 1.05 * s, z, 0, 0, 0, 0.72 * s, 0.65 * s, 0.68 * s);
-        addMatte(sphereGeo, 0x18181b, x - 0.28 * s, 1.36 * s, z, 0, 0, 0, 0.26 * s, 0.26 * s, 0.26 * s);
-        addMatte(sphereGeo, 0x18181b, x + 0.28 * s, 1.36 * s, z, 0, 0, 0, 0.26 * s, 0.26 * s, 0.26 * s);
-        addMatte(sphereGeo, 0x18181b, x - 0.15 * s, 1.08 * s, z + 0.28 * s, 0, 0, 0, 0.18 * s, 0.22 * s, 0.14 * s);
-        addMatte(sphereGeo, 0x18181b, x + 0.15 * s, 1.08 * s, z + 0.28 * s, 0, 0, 0, 0.18 * s, 0.22 * s, 0.14 * s);
-        addMatte(sphereGeo, 0x18181b, x - 0.42 * s, 0.55 * s, z + 0.1 * s, 0, 0, 0, 0.28 * s, 0.36 * s, 0.28 * s);
-        addMatte(sphereGeo, 0x18181b, x + 0.42 * s, 0.55 * s, z + 0.1 * s, 0, 0, 0, 0.28 * s, 0.36 * s, 0.28 * s);
-      } else if (type.indexOf('grape') >= 0 || type.indexOf('fruit') >= 0) {
-        var gp = [
-          [0, 0.45, 0], [-0.24, 0.72, 0.1], [0.24, 0.72, 0.1], [0, 0.72, -0.2],
-          [-0.26, 1.0, -0.05], [0.26, 1.0, -0.05], [0, 1.02, 0.22]
-        ];
-        for (var g = 0; g < gp.length; g++) {
-          addGlass(sphereGeo, 0x7e22ce, x + gp[g][0] * s, gp[g][1] * s, z + gp[g][2] * s, 0, 0, 0, 0.36 * s, 0.36 * s, 0.36 * s);
-        }
-        addMatte(boxGeo, 0x22c55e, x, 1.28 * s, z, 0, 0.4, 0, 0.55 * s, 0.1 * s, 0.42 * s);
-      } else if (type.indexOf('castle') >= 0) {
-        addMatte(boxGeo, 0x7c8594, x, 0.32 * s, z, 0, 0, 0, 1.45 * s, 0.55 * s, 1.45 * s);
-        addMatte(boxGeo, 0xf8fafc, x, 0.76 * s, z, 0, 0, 0, 1.02 * s, 0.44 * s, 1.02 * s);
-        addMatte(boxGeo, 0x1e293b, x, 1.0 * s, z, 0, 0, 0, 1.24 * s, 0.16 * s, 1.24 * s);
-        addMatte(boxGeo, 0xf8fafc, x, 1.28 * s, z, 0, 0, 0, 0.68 * s, 0.42 * s, 0.68 * s);
-        addMatte(coneGeo, 0x1e293b, x, 1.66 * s, z, 0, Math.PI / 4, 0, 0.98 * s, 0.42 * s, 0.98 * s);
-        addGlass(boxGeo, 0xfacc15, x, 1.92 * s, z, 0, 0, 0, 0.24 * s, 0.16 * s, 0.12 * s);
-      } else if (type.indexOf('clock') >= 0) {
-        addMatte(boxGeo, 0xfefefe, x, 0.48 * s, z, 0, 0, 0, 1.15 * s, 0.85 * s, 0.95 * s);
-        addMatte(boxGeo, 0xdc2626, x, 0.98 * s, z, 0, 0, 0, 1.28 * s, 0.22 * s, 1.08 * s);
-        addMatte(boxGeo, 0xfefefe, x, 1.38 * s, z, 0, 0, 0, 0.5 * s, 0.65 * s, 0.5 * s);
-        addMatte(coneGeo, 0xdc2626, x, 1.88 * s, z, 0, Math.PI / 4, 0, 0.66 * s, 0.45 * s, 0.66 * s);
-        addMatte(cylGeo, 0xfacc15, x, 1.48 * s, z + 0.25 * s, Math.PI / 2, 0, 0, 0.28 * s, 0.06 * s, 0.28 * s);
-      } else if (type.indexOf('shisa') >= 0) {
-        addMatte(boxGeo, 0x94a3b8, x, 0.22 * s, z, 0, 0, 0, 1.2 * s, 0.34 * s, 0.7 * s);
-        addMatte(sphereGeo, 0xd97706, x - 0.32 * s, 0.62 * s, z, 0, 0, 0, 0.52 * s, 0.56 * s, 0.52 * s);
-        addMatte(sphereGeo, 0xea580c, x + 0.32 * s, 0.62 * s, z, 0, 0, 0, 0.52 * s, 0.56 * s, 0.52 * s);
-      } else if (type.indexOf('shirakawago') >= 0) {
-        // Iconic steep thatched Gassho-zukuri farmhouses (pair)
-        for (var sh = -1; sh <= 1; sh += 2) {
-          var sxOff = sh * 0.48 * s;
-          var szOff = sh * 0.22 * s;
-          addMatte(boxGeo, 0x78350f, x + sxOff, 0.22 * s, z + szOff, 0, 0.2, 0, 0.62 * s, 0.36 * s, 0.78 * s);
-          addMatte(boxGeo, 0xfef3c7, x + sxOff, 0.22 * s, z + szOff + 0.38 * s, 0, 0.2, 0, 0.36 * s, 0.22 * s, 0.06 * s);
-          addMatte(coneGeo, 0x92623a, x + sxOff, 0.78 * s, z + szOff, 0, Math.PI / 4 + 0.2, 0, 0.96 * s, 0.92 * s, 1.05 * s);
-          addMatte(boxGeo, 0x5c3a21, x + sxOff, 1.22 * s, z + szOff, 0, 0.2, 0, 0.12 * s, 0.08 * s, 0.62 * s);
-        }
-      } else if (type.indexOf('nebuta') >= 0) {
-        // Glowing Aomori Nebuta festival float (red/gold warrior lantern on wheeled cart)
-        addMatte(boxGeo, 0x1e293b, x, 0.22 * s, z, 0, 0, 0, 1.35 * s, 0.30 * s, 1.05 * s);
-        addGlass(sphereGeo, 0xfef08a, x, 0.85 * s, z, 0, 0, 0, 1.15 * s, 0.92 * s, 0.95 * s);
-        addGlass(sphereGeo, 0xef4444, x, 1.05 * s, z + 0.26 * s, 0, 0, 0, 0.62 * s, 0.52 * s, 0.42 * s);
-        addGlass(coneGeo, 0xf97316, x - 0.52 * s, 1.32 * s, z, 0, 0, 0.45, 0.32 * s, 0.65 * s, 0.32 * s);
-        addGlass(coneGeo, 0xf97316, x + 0.52 * s, 1.32 * s, z, 0, 0, -0.45, 0.32 * s, 0.65 * s, 0.32 * s);
-      } else if (type.indexOf('sado_mine') >= 0 || type.indexOf('mine') >= 0) {
-        // Split mountain of Sado Gold Mine (Doyu-no-Wareto) + golden koban glitter
-        addMatte(coneGeo, 0x57534e, x - 0.45 * s, 0.72 * s, z, 0, 0, 0.14, 1.15 * s, 1.45 * s, 1.15 * s);
-        addMatte(coneGeo, 0x44403c, x + 0.45 * s, 0.72 * s, z, 0, 0, -0.14, 1.15 * s, 1.45 * s, 1.15 * s);
-        addGlass(boxGeo, 0xfacc15, x, 0.26 * s, z + 0.36 * s, 0, 0.2, 0, 0.46 * s, 0.26 * s, 0.32 * s);
-        addGlass(sphereGeo, 0xfde047, x, 0.48 * s, z + 0.36 * s, 0, 0, 0, 0.32 * s, 0.22 * s, 0.28 * s);
-      } else if (type.indexOf('garden') >= 0 || type.indexOf('kenrokuen') >= 0) {
-        // Kenrokuen Kotoji stone lantern + serene pond + pine bough
-        addGlass(cylGeo, 0x38bdf8, x, 0.08 * s, z, 0, 0, 0, 1.65 * s, 0.10 * s, 1.35 * s);
-        addMatte(cylGeo, 0x94a3b8, x - 0.16 * s, 0.44 * s, z, 0, 0, 0.24, 0.14 * s, 0.75 * s, 0.14 * s);
-        addMatte(cylGeo, 0x94a3b8, x + 0.16 * s, 0.44 * s, z, 0, 0, -0.24, 0.14 * s, 0.75 * s, 0.14 * s);
-        addGlass(boxGeo, 0xfef08a, x, 0.86 * s, z, 0, 0, 0, 0.32 * s, 0.24 * s, 0.32 * s);
-        addMatte(coneGeo, 0x64748b, x, 1.12 * s, z, 0, Math.PI / 4, 0, 0.72 * s, 0.32 * s, 0.72 * s);
-        addMatte(sphereGeo, 0x15803d, x - 0.58 * s, 0.65 * s, z - 0.2 * s, 0, 0, 0, 0.65 * s, 0.42 * s, 0.65 * s);
-      } else if (type.indexOf('plum') >= 0) {
-        // Mito Kairakuen crimson & pink plum grove + pavilion
-        addMatte(boxGeo, 0x78350f, x, 0.34 * s, z, 0, 0, 0, 0.75 * s, 0.46 * s, 0.65 * s);
-        addMatte(coneGeo, 0x1e293b, x, 0.74 * s, z, 0, Math.PI / 4, 0, 1.05 * s, 0.38 * s, 0.95 * s);
-        addMatte(sphereGeo, 0xf43f5e, x - 0.58 * s, 0.45 * s, z + 0.28 * s, 0, 0, 0, 0.62 * s, 0.52 * s, 0.62 * s);
-        addMatte(sphereGeo, 0xfb7185, x + 0.58 * s, 0.48 * s, z - 0.18 * s, 0, 0, 0, 0.65 * s, 0.54 * s, 0.65 * s);
-      } else if (type.indexOf('shrine') >= 0) {
-        // Grand Japanese Shrine (Nikko gold-trimmed / Ise cypress / Izumo shimenawa rope)
-        var isNikko = type.indexOf('nikko') >= 0;
-        var isIzumo = type.indexOf('izumo') >= 0;
-        addMatte(boxGeo, isNikko ? 0xf8fafc : 0xd6b88d, x, 0.42 * s, z, 0, 0, 0, 1.25 * s, 0.64 * s, 0.95 * s);
-        addMatte(coneGeo, isNikko ? 0x1e293b : 0x5c3a21, x, 1.02 * s, z, 0, Math.PI / 4, 0, 1.58 * s, 0.58 * s, 1.28 * s);
-        if (isNikko) {
-          addGlass(boxGeo, 0xfacc15, x, 0.72 * s, z + 0.48 * s, 0, 0, 0, 0.95 * s, 0.20 * s, 0.10 * s);
-          addGlass(boxGeo, 0xfacc15, x, 1.32 * s, z, 0, 0, 0, 0.85 * s, 0.14 * s, 0.18 * s);
-        } else if (isIzumo) {
-          // Iconic giant braided Shimenawa rope across front
-          addMatte(cylGeo, 0xeab308, x, 0.58 * s, z + 0.52 * s, 0, 0, Math.PI / 2, 0.24 * s, 1.15 * s, 0.24 * s);
-        } else {
-          // Ise Shrine chigi crossed roof finials
-          addGlass(boxGeo, 0xfacc15, x - 0.36 * s, 1.38 * s, z, 0, 0, 0.48, 0.10 * s, 0.52 * s, 0.10 * s);
-          addGlass(boxGeo, 0xfacc15, x + 0.36 * s, 1.38 * s, z, 0, 0, -0.48, 0.10 * s, 0.52 * s, 0.10 * s);
-        }
-      } else if (type.indexOf('onsen') >= 0 || type.indexOf('monkey') >= 0) {
-        if (type.indexOf('dogo') >= 0) {
-          // Historic 3-story wooden Dogo Onsen Honkan with red lantern & heron spire
-          addMatte(boxGeo, 0x92400e, x, 0.44 * s, z, 0, 0, 0, 1.32 * s, 0.68 * s, 0.96 * s);
-          addMatte(boxGeo, 0x1e293b, x, 0.84 * s, z, 0, 0, 0, 1.48 * s, 0.14 * s, 1.12 * s);
-          addMatte(boxGeo, 0xfef3c7, x, 1.12 * s, z, 0, 0, 0, 0.66 * s, 0.44 * s, 0.62 * s);
-          addMatte(coneGeo, 0x1e293b, x, 1.48 * s, z, 0, Math.PI / 4, 0, 0.96 * s, 0.34 * s, 0.92 * s);
-          addGlass(sphereGeo, 0xef4444, x, 1.14 * s, z + 0.32 * s, 0, 0, 0, 0.20 * s, 0.22 * s, 0.12 * s);
-        } else if (type.indexOf('beppu') >= 0) {
-          // Steaming crimson/cobalt Beppu Hell hot spring + rising white steam puffs
-          addGlass(cylGeo, 0xef4444, x, 0.14 * s, z, 0, 0, 0, 1.55 * s, 0.20 * s, 1.55 * s);
-          addMatte(torusGeo, 0x78716c, x, 0.22 * s, z, Math.PI / 2, 0, 0, 1.55 * s, 1.55 * s, 0.9 * s);
-          addMatte(sphereGeo, 0xf8fafc, x - 0.22 * s, 0.72 * s, z, 0, 0, 0, 0.48 * s, 0.42 * s, 0.48 * s);
-          addMatte(sphereGeo, 0xffffff, x + 0.20 * s, 1.12 * s, z - 0.1 * s, 0, 0, 0, 0.56 * s, 0.48 * s, 0.56 * s);
-        } else {
-          addGlass(cylGeo, 0x38bdf8, x, 0.14 * s, z, 0, 0, 0, 1.45 * s, 0.2 * s, 1.45 * s);
-          addMatte(torusGeo, 0x78716c, x, 0.22 * s, z, Math.PI / 2, 0, 0, 1.45 * s, 1.45 * s, 0.9 * s);
-          addMatte(sphereGeo, 0x854d0e, x, 0.42 * s, z, 0, 0, 0, 0.5 * s, 0.5 * s, 0.5 * s);
-          addMatte(sphereGeo, 0xfca5a5, x, 0.46 * s, z + 0.18 * s, 0, 0, 0, 0.3 * s, 0.25 * s, 0.22 * s);
-          addMatte(boxGeo, 0xffffff, x, 0.68 * s, z, 0, 0, 0, 0.26 * s, 0.08 * s, 0.22 * s);
-        }
-      } else if (type.indexOf('bridge') >= 0) {
-        addMatte(boxGeo, 0xe2e8f0, x, 0.32 * s, z, 0, 0, 0, 2.35 * s, 0.16 * s, 0.44 * s);
-        addMatte(boxGeo, 0xef4444, x - 0.72 * s, 0.78 * s, z, 0, 0, 0, 0.16 * s, 1.38 * s, 0.48 * s);
-        addMatte(boxGeo, 0xef4444, x + 0.72 * s, 0.78 * s, z, 0, 0, 0, 0.16 * s, 1.38 * s, 0.48 * s);
-        // Suspension cross-beams & cable arcs
-        addMatte(boxGeo, 0xf8fafc, x - 0.72 * s, 1.25 * s, z, 0, 0, 0, 0.22 * s, 0.09 * s, 0.52 * s);
-        addMatte(boxGeo, 0xf8fafc, x + 0.72 * s, 1.25 * s, z, 0, 0, 0, 0.22 * s, 0.09 * s, 0.52 * s);
-        addMatte(boxGeo, 0xcbd5e1, x, 0.96 * s, z + 0.20 * s, 0, 0, 0, 1.44 * s, 0.05 * s, 0.05 * s);
-        addMatte(boxGeo, 0xcbd5e1, x, 0.96 * s, z - 0.20 * s, 0, 0, 0, 1.44 * s, 0.05 * s, 0.05 * s);
-      } else if (type.indexOf('buddha') >= 0 || type.indexOf('daibutsu') >= 0) {
-        // Kamakura Daibutsu: stone base, lotus pedestal, seated bronze knees/shoulders, head curls (ushnisha) & golden urna
-        addMatte(boxGeo, 0x64748b, x, 0.16 * s, z, 0, 0, 0, 1.38 * s, 0.28 * s, 1.24 * s);
-        addMatte(cylGeo, 0x5c7c73, x, 0.34 * s, z, 0, 0, 0, 1.24 * s, 0.18 * s, 1.12 * s);
-        addMatte(sphereGeo, 0x4b776e, x, 0.56 * s, z + 0.08 * s, 0, 0, 0, 1.18 * s, 0.42 * s, 0.96 * s);
-        addMatte(coneGeo, 0x4b776e, x, 0.94 * s, z, 0, 0, 0, 0.96 * s, 0.88 * s, 0.82 * s);
-        addMatte(sphereGeo, 0x3d665d, x, 1.06 * s, z, 0, 0, 0, 0.86 * s, 0.36 * s, 0.56 * s);
-        addMatte(sphereGeo, 0x4b776e, x, 1.44 * s, z, 0, 0, 0, 0.54 * s, 0.56 * s, 0.54 * s);
-        addMatte(sphereGeo, 0x365b53, x, 1.74 * s, z, 0, 0, 0, 0.28 * s, 0.24 * s, 0.28 * s);
-        addGlass(sphereGeo, 0xfacc15, x, 1.48 * s, z + 0.27 * s, 0, 0, 0, 0.09 * s, 0.09 * s, 0.09 * s);
-      } else if (type.indexOf('ferris') >= 0) {
-        addMatte(torusGeo, 0xf8fafc, x, 1.35 * s, z, 0, 0, 0, 1.75 * s, 1.75 * s, 0.45 * s);
-        addMatte(boxGeo, 0xef4444, x - 0.3 * s, 0.7 * s, z, 0, 0, 0.25, 0.12 * s, 1.45 * s, 0.12 * s);
-        addMatte(boxGeo, 0xef4444, x + 0.3 * s, 0.7 * s, z, 0, 0, -0.25, 0.12 * s, 1.45 * s, 0.12 * s);
-        // Colorful passenger gondolas around rim
-        var gCols = [0xef4444, 0xfacc15, 0x3b82f6, 0x22c55e, 0xec4899, 0xf97316];
-        for (var gi = 0; gi < 6; gi++) {
-          var ga = (gi / 6) * Math.PI * 2;
-          addGlass(boxGeo, gCols[gi], x + Math.cos(ga) * 0.86 * s, 1.35 * s + Math.sin(ga) * 0.86 * s, z, 0, 0, 0, 0.18 * s, 0.20 * s, 0.18 * s);
-        }
-      } else if (type.indexOf('cherry') >= 0 || type.indexOf('sakura') >= 0) {
-        addMatte(cylGeo, 0x78350f, x, 0.24 * s, z, 0, 0, 0, 0.22 * s, 0.46 * s, 0.22 * s);
-        addMatte(sphereGeo, 0xff8ab8, x, 0.62 * s, z, 0, 0, 0, 1.15 * s, 0.68 * s, 1.15 * s);
-        addMatte(sphereGeo, 0xffb3d1, x - 0.35 * s, 0.52 * s, z + 0.22 * s, 0, 0, 0, 0.72 * s, 0.50 * s, 0.72 * s);
-        addMatte(sphereGeo, 0xffb3d1, x + 0.35 * s, 0.56 * s, z - 0.18 * s, 0, 0, 0, 0.70 * s, 0.48 * s, 0.70 * s);
-      } else {
-        addMatte(boxGeo, 0x94a3b8, x, 0.22 * s, z, 0, 0, 0, 1.05 * s, 0.36 * s, 1.05 * s);
-        addMatte(boxGeo, 0xf8fafc, x, 0.65 * s, z, 0, 0, 0, 0.72 * s, 0.6 * s, 0.72 * s);
-        addMatte(coneGeo, 0xef4444, x, 1.18 * s, z, 0, Math.PI / 4, 0, 1.05 * s, 0.5 * s, 1.05 * s);
-      }
-    }
-
-    boxGeo.dispose();
-    cylGeo.dispose();
-    coneGeo.dispose();
-    sphereGeo.dispose();
-    torusGeo.dispose();
-
-    var matteMerged = this._track(mergeColoredGeometries(matteParts));
-    if (fujiGeo) fujiGeo.dispose();
-    if (matteMerged) {
-      var matteMat = this._track(new THREE.MeshLambertMaterial({ vertexColors: true }));
-      this.worldGroup.add(new THREE.Mesh(matteMerged, matteMat));
-    }
-
-    var glassMerged = this._track(mergeColoredGeometries(glassParts));
-    if (glassMerged) {
-      var glassMat = this._track(new THREE.MeshPhongMaterial({
-        vertexColors: true,
-        specular: 0xe0f2fe,
-        shininess: 75
-      }));
-      this.worldGroup.add(new THREE.Mesh(glassMerged, glassMat));
-    }
+    if (!parts.length) return;
+    var geometry=this._track(mergeColoredGeometries(parts));
+    parts.forEach(function (part) {part.geo.dispose();});
+    var mat=this._track(new THREE.MeshLambertMaterial({vertexColors:true}));
+    this.worldGroup.add(new THREE.Mesh(geometry,mat));
   };
 
   // ---------------------------------------------------------------------------
@@ -4106,7 +3693,7 @@
 
     if (buildingList.length > 0) {
       var facadeTex = this._track(createBuildingFacadeTexture());
-      var bGeo = this._track(new THREE.BoxGeometry(1, 1, 1));
+      var bGeo = this._track(Mini.building(1,1,1,.063));
       var bMat = this._track(new THREE.MeshPhongMaterial({
         map: facadeTex,
         color: 0xffffff,
@@ -4132,9 +3719,9 @@
         }
       }
       if (officeList.length > 0) {
-        var rPent = new THREE.BoxGeometry(0.42, 0.20, 0.36);
-        var rAc = new THREE.BoxGeometry(0.22, 0.12, 0.20);
-        var rTank = new THREE.CylinderGeometry(0.10, 0.10, 0.22, 8);
+        var rPent = Mini.building(.49,.205,.391,.059);
+        var rAc = Mini.building(.235,.147,.198,.03);
+        var rTank = new THREE.CylinderGeometry(.093,.123,.241,12);
         var rAnt = new THREE.CylinderGeometry(0.015, 0.02, 0.36, 5);
         var roofDetailGeo = this._track(mergeColoredGeometries([
           { geo: rPent, color: 0xcbd5e1, matrix: makeMatrix(-0.14, 0.10, -0.10) },
@@ -4409,7 +3996,7 @@
     }
 
     if (treeList.length > 0) {
-      var crownGeo = this._track(createBroadleafCrownGeometry());
+      var crownGeo = this._track(Mini.canopy());
       var crownMat = this._track(new THREE.MeshLambertMaterial({ color: 0xffffff }));
       var crownMesh = new THREE.InstancedMesh(crownGeo, crownMat, treeList.length);
       crownMesh.frustumCulled = false;
@@ -4453,7 +4040,7 @@
     }
 
     if (sakuraList.length > 0) {
-      var sCrownGeo = this._track(createBroadleafCrownGeometry());
+      var sCrownGeo = this._track(Mini.canopy(true));
       var sCrownMat = this._track(new THREE.MeshLambertMaterial({ color: 0xffffff }));
       var sCrownMesh = new THREE.InstancedMesh(sCrownGeo, sCrownMat, sakuraList.length);
       sCrownMesh.frustumCulled = false;
@@ -4475,7 +4062,7 @@
     // Shared warm brown trunks split per foliage kind so low-quality density hides trunks together with canopies
     var totalTrunks = treeList.length + pineList.length + sakuraList.length;
     if (totalTrunks > 0) {
-      var trunkGeo = this._track(new THREE.CylinderGeometry(0.065, 0.105, 0.34, 6));
+      var trunkGeo = this._track(new THREE.CylinderGeometry(.05,.101,.416,8));
       var trunkMat = this._track(new THREE.MeshLambertMaterial({ color: 0x7c4a26 }));
       if (treeList.length > 0) {
         var tTrunkMesh = new THREE.InstancedMesh(trunkGeo, trunkMat, treeList.length);
@@ -4516,91 +4103,12 @@
     this._static3DPropMeshes = [];
     var staticPropCounts = {};
     var propSharedMat = this._track(new THREE.MeshLambertMaterial({ vertexColors: true }));
-    var pBox = new THREE.BoxGeometry(1, 1, 1);
-    var pCyl = new THREE.CylinderGeometry(0.5, 0.5, 1, 10);
-    var pCone = new THREE.ConeGeometry(0.5, 1, 10);
-    var pSphere = new THREE.SphereGeometry(0.5, 10, 8);
-    var pTorus = new THREE.TorusGeometry(0.5, 0.14, 8, 16);
-
-    function buildStaticPropGeo(kind) {
-      var pts = [];
-      function addP(geo, col, x, y, z, rx, ry, rz, sx, sy, sz) {
-        pts.push({ geo: geo, color: col, matrix: makeMatrix(x, y, z, rx, ry, rz, sx, sy, sz) });
-      }
-      if (kind === 'volcano') {
-        addP(pCone, 0x6b4c3b, 0, 0.58, 0, 0, 0, 0, 1.85, 1.16, 1.85);
-        addP(pCyl, 0x4a3228, 0, 1.06, 0, 0, 0, 0, 0.62, 0.16, 0.62);
-        addP(pSphere, 0xef4444, 0, 1.14, 0, 0, 0, 0, 0.44, 0.22, 0.44);
-        addP(pSphere, 0xf97316, 0, 1.22, 0, 0, 0, 0, 0.26, 0.16, 0.26);
-        addP(pSphere, 0xf8fafc, -0.08, 1.46, 0.04, 0, 0, 0, 0.44, 0.34, 0.44);
-        addP(pSphere, 0xffffff, 0.14, 1.72, -0.06, 0, 0, 0, 0.56, 0.40, 0.52);
-        addP(pSphere, 0xf1f5f9, 0.34, 1.92, -0.10, 0, 0, 0, 0.46, 0.32, 0.44);
-      } else if (kind === 'farm') {
-        addP(pBox, 0x8b5a2b, 0, 0.05, 0, 0, 0, 0, 1.80, 0.10, 1.45);
-        for (var fr = -2; fr <= 2; fr++) {
-          addP(pBox, fr % 2 === 0 ? 0x22c55e : 0x65a30d, -0.16, 0.13, fr * 0.24, 0, 0, 0, 1.15, 0.11, 0.15);
-        }
-        addP(pBox, 0xfef3c7, 0.60, 0.30, -0.22, 0, 0, 0, 0.48, 0.42, 0.48);
-        addP(pCone, 0xdc2626, 0.60, 0.64, -0.22, 0, Math.PI / 4, 0, 0.68, 0.32, 0.68);
-        addP(pCyl, 0x78350f, 0.56, 0.26, 0.38, 0, 0, 0, 0.06, 0.48, 0.06);
-        addP(pBox, 0x78350f, 0.56, 0.38, 0.38, 0, 0, 0, 0.38, 0.05, 0.05);
-        addP(pSphere, 0xfde047, 0.56, 0.52, 0.38, 0, 0, 0, 0.16, 0.16, 0.16);
-      } else if (kind === 'lake') {
-        addP(pCyl, 0x7cb342, 0, 0.06, 0, 0, 0, 0, 1.95, 0.12, 1.65);
-        addP(pCyl, 0xd4a373, 0, 0.09, 0, 0, 0, 0, 1.72, 0.10, 1.42);
-        addP(pCyl, 0x38bdf8, 0, 0.11, 0, 0, 0, 0, 1.54, 0.08, 1.24);
-        addP(pSphere, 0x94a3b8, -0.68, 0.20, 0.34, 0, 0, 0, 0.34, 0.24, 0.28);
-        addP(pSphere, 0x64748b, 0.62, 0.18, -0.32, 0, 0, 0, 0.28, 0.20, 0.26);
-        addP(pSphere, 0x22c55e, -0.76, 0.32, -0.26, 0, 0, 0, 0.32, 0.28, 0.32);
-      } else if (kind === 'cave') {
-        addP(pSphere, 0x78716c, 0, 0.42, -0.06, 0, 0, 0, 1.85, 1.28, 1.52);
-        addP(pTorus, 0x57534e, 0, 0.36, 0.54, 0, 0, 0, 0.96, 0.92, 0.72);
-        addP(pCyl, 0x0f172a, 0, 0.34, 0.42, Math.PI / 2, 0, 0, 0.74, 0.42, 0.68);
-        addP(pSphere, 0xa8a29e, -0.68, 0.18, 0.52, 0, 0, 0, 0.34, 0.26, 0.30);
-        addP(pSphere, 0xa8a29e, 0.68, 0.16, 0.54, 0, 0, 0, 0.30, 0.24, 0.28);
-      } else if (kind === 'onsen') {
-        addP(pCyl, 0x38bdf8, 0, 0.14, 0, 0, 0, 0, 1.48, 0.20, 1.48);
-        for (var rk = 0; rk < 8; rk++) {
-          var ra = (rk / 8) * Math.PI * 2;
-          addP(pSphere, rk % 2 === 0 ? 0x78716c : 0x94a3b8, Math.cos(ra) * 0.74, 0.22, Math.sin(ra) * 0.74, 0, 0, 0, 0.42, 0.32, 0.42);
-        }
-        addP(pCyl, 0xdc2626, 0.44, 0.30, 0.54, 0, 0, 0, 0.26, 0.18, 0.26);
-        addP(pSphere, 0xf8fafc, -0.14, 0.64, 0.0, 0, 0, 0, 0.40, 0.30, 0.40);
-        addP(pSphere, 0xffffff, 0.16, 0.92, -0.06, 0, 0, 0, 0.46, 0.34, 0.46);
-      } else if (kind === 'windmill') {
-        addP(pCyl, 0xf8fafc, -0.28, 0.62, 0, 0, 0, 0, 0.62, 1.24, 0.62);
-        addP(pCone, 0xdc2626, -0.28, 1.44, 0, 0, 0, 0, 0.76, 0.42, 0.76);
-        addP(pBox, 0xfef3c7, -0.28, 1.05, 0.34, 0, 0, 0.78, 1.38, 0.13, 0.05);
-        addP(pBox, 0xfef3c7, -0.28, 1.05, 0.34, 0, 0, -0.78, 1.38, 0.13, 0.05);
-        addP(pBox, 0xf8fafc, 0.46, 0.30, 0.08, 0, 0, 0, 0.76, 0.52, 0.62);
-        addP(pCone, 0xef4444, 0.46, 0.72, 0.08, 0, Math.PI / 4, 0, 0.98, 0.36, 0.84);
-      } else if (kind === 'lighthouse') {
-        addP(pCyl, 0xe2e8f0, 0, 0.10, 0, 0, 0, 0, 0.94, 0.20, 0.94);
-        addP(pCyl, 0xf8fafc, 0, 0.44, 0, 0, 0, 0, 0.56, 0.48, 0.56);
-        addP(pCyl, 0xef4444, 0, 0.82, 0, 0, 0, 0, 0.48, 0.30, 0.48);
-        addP(pCyl, 0xf8fafc, 0, 1.14, 0, 0, 0, 0, 0.42, 0.34, 0.42);
-        addP(pTorus, 0x2563eb, 0, 1.36, 0, Math.PI / 2, 0, 0, 0.56, 0.56, 0.35);
-        addP(pCyl, 0xfef08a, 0, 1.48, 0, 0, 0, 0, 0.32, 0.24, 0.32);
-        addP(pSphere, 0xdc2626, 0, 1.66, 0, 0, 0, 0, 0.38, 0.28, 0.38);
-      } else {
-        // torii (vermilion shrine gate + stone path + wooden mini shrine)
-        addP(pBox, 0x94a3b8, 0, 0.04, 0.06, 0, 0, 0, 0.76, 0.08, 1.56);
-        addP(pCyl, 0xdc2626, -0.38, 0.52, 0.44, 0, 0, 0, 0.13, 0.96, 0.13);
-        addP(pCyl, 0xdc2626, 0.38, 0.52, 0.44, 0, 0, 0, 0.13, 0.96, 0.13);
-        addP(pBox, 0xdc2626, 0, 0.84, 0.44, 0, 0, 0, 0.98, 0.10, 0.14);
-        addP(pBox, 0x1e293b, 0, 1.02, 0.44, 0, 0, 0, 1.18, 0.14, 0.22);
-        addP(pBox, 0xd6b88d, 0, 0.32, -0.44, 0, 0, 0, 0.66, 0.52, 0.54);
-        addP(pCone, 0x5c3a21, 0, 0.76, -0.44, 0, Math.PI / 4, 0, 0.96, 0.42, 0.82);
-      }
-      return mergeColoredGeometries(pts);
-    }
-
     for (var stIdx = 0; stIdx < staticPropTypes.length; stIdx++) {
       var spType = staticPropTypes[stIdx];
       var spItems = staticPropBuckets[spType] || [];
       staticPropCounts[spType] = spItems.length;
       if (spItems.length === 0) continue;
-      var spGeo = this._track(buildStaticPropGeo(spType));
+      var spGeo = this._track(Mini.landmark(spType));
       var spMesh = new THREE.InstancedMesh(spGeo, propSharedMat, spItems.length);
       spMesh.frustumCulled = false;
       for (var spi = 0; spi < spItems.length; spi++) {
@@ -4611,7 +4119,6 @@
       this.worldGroup.add(spMesh);
       this._static3DPropMeshes.push({ type: spType, mesh: spMesh, count: spItems.length });
     }
-    pBox.dispose(); pCyl.dispose(); pCone.dispose(); pSphere.dispose(); pTorus.dispose();
     this._sceneryCounts.staticProps = totalStaticPlaced;
 
     // 4. 8 Animated Momotetsu-style 2D Sprites (8 InstancedMeshes + 1 shared drop-shadow InstancedMesh = 9 draw calls)
@@ -4861,50 +4368,8 @@
       steamGroup.add(new THREE.Mesh(steamGeo, steamMat));
       root.add(steamGroup);
 
-      // Sleek 3D Jetliner Airplane model (auto-morphed on air routes)
-      var fuseGeo = new THREE.CylinderGeometry(0.19, 0.17, 1.18, 12);
-      fuseGeo.rotateX(Math.PI / 2);
-      var noseConeGeo = new THREE.ConeGeometry(0.19, 0.42, 12);
-      noseConeGeo.rotateX(Math.PI / 2);
-      var tailConeGeo = new THREE.ConeGeometry(0.16, 0.34, 12);
-      tailConeGeo.rotateX(-Math.PI / 2);
-      var cockpitGeo = new THREE.BoxGeometry(0.24, 0.11, 0.20);
-      var cheatStripeGeo = new THREE.BoxGeometry(0.39, 0.06, 1.05);
-      var wingBoxGeo = new THREE.BoxGeometry(0.76, 0.055, 0.34);
-      var podGeo = new THREE.CylinderGeometry(0.065, 0.075, 0.24, 10);
-      podGeo.rotateX(Math.PI / 2);
-      var vFinGeo = new THREE.BoxGeometry(0.06, 0.40, 0.30);
-      var hStabGeo = new THREE.BoxGeometry(0.66, 0.045, 0.18);
-
-      var planeGeo = this._track(mergeColoredGeometries([
-        { geo: fuseGeo, color: 0xf8fafc, matrix: makeMatrix(0, 0.24, 0.02) },
-        { geo: noseConeGeo, color: 0xf8fafc, matrix: makeMatrix(0, 0.24, 0.80) },
-        { geo: tailConeGeo, color: 0xf8fafc, matrix: makeMatrix(0, 0.24, -0.72) },
-        { geo: cockpitGeo, color: 0x0f172a, matrix: makeMatrix(0, 0.34, 0.60, -0.25, 0, 0) },
-        { geo: cheatStripeGeo, color: colorHex, matrix: makeMatrix(0, 0.24, 0.02) },
-        { geo: wingBoxGeo, color: colorHex, matrix: makeMatrix(-0.42, 0.20, -0.02, 0, 0.34, -0.05) },
-        { geo: wingBoxGeo, color: colorHex, matrix: makeMatrix(0.42, 0.20, -0.02, 0, -0.34, 0.05) },
-        { geo: podGeo, color: 0x334155, matrix: makeMatrix(-0.34, 0.11, 0.04) },
-        { geo: podGeo, color: 0x334155, matrix: makeMatrix(0.34, 0.11, 0.04) },
-        { geo: vFinGeo, color: colorHex, matrix: makeMatrix(0, 0.48, -0.62, -0.26, 0, 0) },
-        { geo: hStabGeo, color: colorHex, matrix: makeMatrix(0, 0.28, -0.64) }
-      ]));
-
-      fuseGeo.dispose();
-      noseConeGeo.dispose();
-      tailConeGeo.dispose();
-      cockpitGeo.dispose();
-      cheatStripeGeo.dispose();
-      wingBoxGeo.dispose();
-      podGeo.dispose();
-      vFinGeo.dispose();
-      hStabGeo.dispose();
-
-      var planeMat = this._track(new THREE.MeshPhongMaterial({
-        vertexColors: true,
-        specular: 0xffffff,
-        shininess: 65
-      }));
+      var planeGeo = this._track(Mini.liner(colorHex));
+      var planeMat = this._track(new THREE.MeshLambertMaterial({ vertexColors:true }));
       var procPlaneMesh = new THREE.Mesh(planeGeo, planeMat);
       var planeMesh = new THREE.Group();
       planeMesh.add(procPlaneMesh);
@@ -4912,39 +4377,8 @@
       planeMesh.visible = false;
       root.add(planeMesh);
 
-      // Cute toy-style Ferry / Cruise Ship 3D model for sea routes & ports (1 merged mesh!)
-      var sHull = new THREE.BoxGeometry(0.68, 0.24, 1.24);
-      var sBow = new THREE.ConeGeometry(0.48, 0.56, 4);
-      sBow.rotateX(Math.PI / 2);
-      sBow.rotateZ(Math.PI / 4);
-      var sStripe = new THREE.BoxGeometry(0.71, 0.08, 1.18);
-      var sDeck = new THREE.BoxGeometry(0.60, 0.06, 1.06);
-      var sCabin = new THREE.BoxGeometry(0.50, 0.28, 0.68);
-      var sBridge = new THREE.BoxGeometry(0.42, 0.16, 0.34);
-      var sWin = new THREE.BoxGeometry(0.44, 0.09, 0.36);
-      var sFunnel = new THREE.CylinderGeometry(0.09, 0.11, 0.34, 10);
-      var sFunnelTop = new THREE.CylinderGeometry(0.095, 0.095, 0.08, 10);
-      var sWake = new THREE.TorusGeometry(0.62, 0.045, 6, 18);
-      sWake.rotateX(Math.PI / 2);
-      var shipGeo = this._track(mergeColoredGeometries([
-        { geo: sHull, color: 0xf8fafc, matrix: makeMatrix(0, 0.14, -0.04) },
-        { geo: sBow, color: 0xf8fafc, matrix: makeMatrix(0, 0.14, 0.84, 0, 0, 0, 1.0, 0.52, 1.0) },
-        { geo: sStripe, color: colorHex, matrix: makeMatrix(0, 0.14, -0.04) },
-        { geo: sDeck, color: 0xd97706, matrix: makeMatrix(0, 0.28, -0.04) },
-        { geo: sCabin, color: 0xffffff, matrix: makeMatrix(0, 0.44, -0.10) },
-        { geo: sBridge, color: 0xf8fafc, matrix: makeMatrix(0, 0.62, 0.06) },
-        { geo: sWin, color: 0x38bdf8, matrix: makeMatrix(0, 0.62, 0.08) },
-        { geo: sFunnel, color: colorHex, matrix: makeMatrix(0, 0.74, -0.24, -0.12, 0, 0) },
-        { geo: sFunnelTop, color: 0x1e293b, matrix: makeMatrix(0, 0.90, -0.26, -0.12, 0, 0) },
-        { geo: sWake, color: 0xe0f2fe, matrix: makeMatrix(0, 0.03, 0.02, 0, 0, 0, 0.85, 1.0, 1.48) }
-      ]));
-      sHull.dispose(); sBow.dispose(); sStripe.dispose(); sDeck.dispose(); sCabin.dispose();
-      sBridge.dispose(); sWin.dispose(); sFunnel.dispose(); sFunnelTop.dispose(); sWake.dispose();
-      var shipMat = this._track(new THREE.MeshPhongMaterial({
-        vertexColors: true,
-        specular: 0xffffff,
-        shininess: 55
-      }));
+      var shipGeo = this._track(Mini.ship(colorHex));
+      var shipMat = this._track(new THREE.MeshLambertMaterial({ vertexColors:true }));
       var shipRoot = new THREE.Group();
       shipRoot.add(new THREE.Mesh(shipGeo, shipMat));
       shipRoot.scale.set(1.22, 1.22, 1.22);
@@ -5582,80 +5016,10 @@
     var root = new THREE.Group();
     root.visible = false;
 
-    // Switch-faithful Oidon: plump sumo silhouette, wisteria kimono + layered light-blue/white collar, crisp white obi w/ knot, warm smiling face w/ thick black inverted-eight brows, chonmage + white cord, adorable Shiba puppy peeking from chest
-    var kimonoGeo = new THREE.CylinderGeometry(0.47, 0.68, 0.92, 16);
-    var bellyGeo = new THREE.SphereGeometry(0.58, 14, 12);
-    var collarB = new THREE.BoxGeometry(0.34, 0.26, 0.14);
-    var collarW = new THREE.BoxGeometry(0.25, 0.21, 0.155);
-    var obiGeo = new THREE.CylinderGeometry(0.60, 0.62, 0.17, 16);
-    var obiKnot = new THREE.BoxGeometry(0.24, 0.18, 0.16);
-    var armGeo = new THREE.CylinderGeometry(0.16, 0.15, 0.56, 10);
-    var handGeo = new THREE.SphereGeometry(0.14, 8, 8);
-    var headGeo = new THREE.SphereGeometry(0.40, 16, 12);
-    var earGeo = new THREE.SphereGeometry(0.08, 8, 8);
-    var hairGeo = new THREE.SphereGeometry(0.415, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52);
-    var mageGeo = new THREE.CylinderGeometry(0.085, 0.115, 0.32, 10);
-    var cordGeo = new THREE.CylinderGeometry(0.125, 0.125, 0.065, 10);
-    var browGeo = new THREE.BoxGeometry(0.17, 0.07, 0.06);
-    var eyeGeo = new THREE.SphereGeometry(0.048, 8, 8);
-    var shineGeo = new THREE.SphereGeometry(0.016, 6, 6);
-    var noseGeo = new THREE.SphereGeometry(0.06, 8, 8);
-    var smileGeo = new THREE.TorusGeometry(0.08, 0.018, 6, 12, Math.PI);
-    var cheekGeo = new THREE.SphereGeometry(0.072, 8, 8);
-    var pupHead = new THREE.SphereGeometry(0.18, 12, 10);
-    var pupMuzzle = new THREE.SphereGeometry(0.098, 10, 8);
-    var pupEar = new THREE.ConeGeometry(0.06, 0.135, 6);
-    var pupPaw = new THREE.SphereGeometry(0.055, 8, 6);
-    var pupDot = new THREE.SphereGeometry(0.026, 6, 6);
-
-    var oidonGeo = this._track(mergeColoredGeometries([
-      { geo: kimonoGeo, color: 0x7c5eb8, matrix: makeMatrix(0, 0.46, 0) },
-      { geo: bellyGeo, color: 0x8668c2, matrix: makeMatrix(0, 0.45, 0.06, 0, 0, 0, 1.0, 0.85, 0.92) },
-      { geo: collarB, color: 0x93c5fd, matrix: makeMatrix(0, 0.84, 0.39) },
-      { geo: collarW, color: 0xf8fafc, matrix: makeMatrix(0, 0.84, 0.41) },
-      { geo: obiGeo, color: 0xf8fafc, matrix: makeMatrix(0, 0.47, 0) },
-      { geo: obiKnot, color: 0xe2e8f0, matrix: makeMatrix(0, 0.47, -0.60) },
-      { geo: armGeo, color: 0x7c5eb8, matrix: makeMatrix(-0.56, 0.62, 0.06, 0, 0, 0.38) },
-      { geo: armGeo, color: 0x7c5eb8, matrix: makeMatrix(0.56, 0.62, 0.06, 0, 0, -0.38) },
-      { geo: handGeo, color: 0xffd7b5, matrix: makeMatrix(-0.68, 0.38, 0.10) },
-      { geo: handGeo, color: 0xffd7b5, matrix: makeMatrix(0.68, 0.38, 0.10) },
-      { geo: headGeo, color: 0xffd7b5, matrix: makeMatrix(0, 1.22, 0.02) },
-      { geo: earGeo, color: 0xffcfa8, matrix: makeMatrix(-0.40, 1.20, 0.0) },
-      { geo: earGeo, color: 0xffcfa8, matrix: makeMatrix(0.40, 1.20, 0.0) },
-      { geo: hairGeo, color: 0x111827, matrix: makeMatrix(0, 1.26, 0.0, -0.25, 0, 0) },
-      { geo: mageGeo, color: 0x111827, matrix: makeMatrix(0, 1.64, 0.02, 0.55, 0, 0) },
-      { geo: cordGeo, color: 0xf8fafc, matrix: makeMatrix(0, 1.58, 0.02, 0.55, 0, 0) },
-      { geo: browGeo, color: 0x111827, matrix: makeMatrix(-0.145, 1.32, 0.39, 0, 0, -0.28) },
-      { geo: browGeo, color: 0x111827, matrix: makeMatrix(0.145, 1.32, 0.39, 0, 0, 0.28) },
-      { geo: eyeGeo, color: 0x111827, matrix: makeMatrix(-0.125, 1.22, 0.38) },
-      { geo: eyeGeo, color: 0x111827, matrix: makeMatrix(0.125, 1.22, 0.38) },
-      { geo: shineGeo, color: 0xffffff, matrix: makeMatrix(-0.135, 1.24, 0.42) },
-      { geo: shineGeo, color: 0xffffff, matrix: makeMatrix(0.115, 1.24, 0.42) },
-      { geo: noseGeo, color: 0xfdba74, matrix: makeMatrix(0, 1.15, 0.42) },
-      { geo: smileGeo, color: 0x7c2d12, matrix: makeMatrix(0, 1.09, 0.39, 0, 0, Math.PI) },
-      { geo: cheekGeo, color: 0xfb7185, matrix: makeMatrix(-0.23, 1.12, 0.33) },
-      { geo: cheekGeo, color: 0xfb7185, matrix: makeMatrix(0.23, 1.12, 0.33) },
-      // Adorable Shiba puppy peeking out of kimono chest
-      { geo: pupHead, color: 0xc26d27, matrix: makeMatrix(0, 0.80, 0.52) },
-      { geo: pupMuzzle, color: 0xf8fafc, matrix: makeMatrix(0, 0.75, 0.64) },
-      { geo: pupEar, color: 0xc26d27, matrix: makeMatrix(-0.13, 0.97, 0.52, 0, 0, 0.24) },
-      { geo: pupEar, color: 0xc26d27, matrix: makeMatrix(0.13, 0.97, 0.52, 0, 0, -0.24) },
-      { geo: pupPaw, color: 0xf8fafc, matrix: makeMatrix(-0.14, 0.64, 0.61) },
-      { geo: pupPaw, color: 0xf8fafc, matrix: makeMatrix(0.14, 0.64, 0.61) },
-      { geo: pupDot, color: 0x111827, matrix: makeMatrix(-0.065, 0.82, 0.67) },
-      { geo: pupDot, color: 0x111827, matrix: makeMatrix(0.065, 0.82, 0.67) },
-      { geo: pupDot, color: 0x111827, matrix: makeMatrix(0, 0.77, 0.72) }
-    ]));
-    kimonoGeo.dispose(); bellyGeo.dispose(); collarB.dispose(); collarW.dispose(); obiGeo.dispose();
-    obiKnot.dispose(); armGeo.dispose(); handGeo.dispose(); headGeo.dispose(); earGeo.dispose();
-    hairGeo.dispose(); mageGeo.dispose(); cordGeo.dispose(); browGeo.dispose(); eyeGeo.dispose();
-    shineGeo.dispose(); noseGeo.dispose(); smileGeo.dispose(); cheekGeo.dispose();
-    pupHead.dispose(); pupMuzzle.dispose(); pupEar.dispose(); pupPaw.dispose(); pupDot.dispose();
-
-    var oidonMat = this._track(new THREE.MeshLambertMaterial({ vertexColors: true }));
-    var bodyMesh = new THREE.Mesh(oidonGeo, oidonMat);
-    bodyMesh.rotation.x = -0.18;
-    root.add(bodyMesh);
+    var oidonGeo = this._track(Mini.companion());
+    var oidonMat = this._track(new THREE.MeshLambertMaterial({ vertexColors:true }));
+    this._oidonBody = new THREE.Mesh(oidonGeo,oidonMat);
+    root.add(this._oidonBody);
 
     var auraGeo = this._track(new THREE.RingGeometry(0.62, 0.92, 20));
     auraGeo.rotateX(-Math.PI / 2);
@@ -5681,94 +5045,18 @@
     var root = new THREE.Group();
     root.visible = false;
 
-    var hullMain = new THREE.SphereGeometry(0.47, 16, 12);
-    var hullBelly = new THREE.BoxGeometry(0.78, 0.24, 1.02);
-    var hullStripe = new THREE.BoxGeometry(0.84, 0.08, 0.94);
-    var cabinGlass = new THREE.SphereGeometry(0.40, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.56);
-    var sideWin = new THREE.BoxGeometry(0.86, 0.18, 0.34);
-    var enginePod = new THREE.CylinderGeometry(0.11, 0.13, 0.48, 10);
-    enginePod.rotateX(Math.PI / 2);
-    var exhaust = new THREE.CylinderGeometry(0.06, 0.07, 0.14, 8);
-    exhaust.rotateX(Math.PI / 2);
-    var tailBoom = new THREE.CylinderGeometry(0.085, 0.15, 1.18, 10);
-    tailBoom.rotateX(Math.PI / 2);
-    var tailFin = new THREE.BoxGeometry(0.075, 0.46, 0.30);
-    var tailFinCap = new THREE.BoxGeometry(0.085, 0.10, 0.24);
-    var hStab = new THREE.BoxGeometry(0.60, 0.055, 0.20);
-    var skidBar = new THREE.CylinderGeometry(0.035, 0.035, 1.24, 8);
-    skidBar.rotateX(Math.PI / 2);
-    var skidTip = new THREE.CylinderGeometry(0.035, 0.035, 0.22, 8);
-    skidTip.rotateX(Math.PI * 0.28);
-    var skidStrut = new THREE.CylinderGeometry(0.026, 0.026, 0.30, 6);
-    var mast = new THREE.CylinderGeometry(0.055, 0.075, 0.24, 10);
-    var swash = new THREE.CylinderGeometry(0.12, 0.12, 0.05, 10);
-    var emblem = new THREE.SphereGeometry(0.095, 8, 6);
-
-    var heliGeo = this._track(mergeColoredGeometries([
-      { geo: hullMain, color: 0xf8fafc, matrix: makeMatrix(0, 0.48, 0.12, 0, 0, 0, 0.94, 0.80, 1.40) },
-      { geo: hullBelly, color: 0xef4444, matrix: makeMatrix(0, 0.30, 0.10) },
-      { geo: hullStripe, color: 0xfacc15, matrix: makeMatrix(0, 0.42, 0.06) },
-      { geo: cabinGlass, color: 0x38bdf8, matrix: makeMatrix(0, 0.56, 0.35, 0.42, 0, 0, 0.89, 0.74, 1.06) },
-      { geo: sideWin, color: 0x7dd3fc, matrix: makeMatrix(0, 0.54, -0.02) },
-      { geo: enginePod, color: 0xe2e8f0, matrix: makeMatrix(0, 0.78, -0.04) },
-      { geo: exhaust, color: 0x334155, matrix: makeMatrix(-0.10, 0.78, -0.30) },
-      { geo: exhaust, color: 0x334155, matrix: makeMatrix(0.10, 0.78, -0.30) },
-      { geo: tailBoom, color: 0xef4444, matrix: makeMatrix(0, 0.48, -0.82) },
-      { geo: tailFin, color: 0xffffff, matrix: makeMatrix(0, 0.68, -1.34, -0.25, 0, 0) },
-      { geo: tailFinCap, color: 0xef4444, matrix: makeMatrix(0, 0.88, -1.40, -0.25, 0, 0) },
-      { geo: hStab, color: 0xef4444, matrix: makeMatrix(0, 0.48, -1.16) },
-      { geo: skidBar, color: 0x334155, matrix: makeMatrix(-0.35, 0.06, 0.10) },
-      { geo: skidBar, color: 0x334155, matrix: makeMatrix(0.35, 0.06, 0.10) },
-      { geo: skidTip, color: 0x334155, matrix: makeMatrix(-0.35, 0.13, 0.78) },
-      { geo: skidTip, color: 0x334155, matrix: makeMatrix(0.35, 0.13, 0.78) },
-      { geo: skidStrut, color: 0x475569, matrix: makeMatrix(-0.31, 0.18, 0.35, 0, 0, -0.22) },
-      { geo: skidStrut, color: 0x475569, matrix: makeMatrix(0.31, 0.18, 0.35, 0, 0, 0.22) },
-      { geo: skidStrut, color: 0x475569, matrix: makeMatrix(-0.31, 0.18, -0.18, 0, 0, -0.22) },
-      { geo: skidStrut, color: 0x475569, matrix: makeMatrix(0.31, 0.18, -0.18, 0, 0, 0.22) },
-      { geo: mast, color: 0x1e293b, matrix: makeMatrix(0, 0.90, 0.08) },
-      { geo: swash, color: 0xfacc15, matrix: makeMatrix(0, 0.94, 0.08) },
-      { geo: emblem, color: 0xfacc15, matrix: makeMatrix(0, 0.38, 0.76, 0, 0, 0, 1.0, 0.72, 0.5) }
-    ]));
-    hullMain.dispose(); hullBelly.dispose(); hullStripe.dispose(); cabinGlass.dispose();
-    sideWin.dispose(); enginePod.dispose(); exhaust.dispose(); tailBoom.dispose();
-    tailFin.dispose(); tailFinCap.dispose(); hStab.dispose(); skidBar.dispose();
-    skidTip.dispose(); skidStrut.dispose(); mast.dispose(); swash.dispose(); emblem.dispose();
-    var heliMat = this._track(new THREE.MeshPhongMaterial({
-      vertexColors: true,
-      specular: 0xffffff,
-      shininess: 65
-    }));
-    root.add(new THREE.Mesh(heliGeo, heliMat));
-
-    var bladeA = new THREE.BoxGeometry(2.35, 0.03, 0.14);
-    var bladeB = new THREE.BoxGeometry(0.14, 0.03, 2.35);
-    var hub = new THREE.CylinderGeometry(0.11, 0.11, 0.09, 10);
-    var tip = new THREE.BoxGeometry(0.16, 0.035, 0.16);
-    var mainRotorGeo = this._track(mergeColoredGeometries([
-      { geo: bladeA, color: 0x1e293b, matrix: makeMatrix(0, 0, 0) },
-      { geo: bladeB, color: 0x1e293b, matrix: makeMatrix(0, 0, 0) },
-      { geo: tip, color: 0xfacc15, matrix: makeMatrix(-1.12, 0, 0) },
-      { geo: tip, color: 0xfacc15, matrix: makeMatrix(1.12, 0, 0) },
-      { geo: tip, color: 0xfacc15, matrix: makeMatrix(0, 0, -1.12) },
-      { geo: tip, color: 0xfacc15, matrix: makeMatrix(0, 0, 1.12) },
-      { geo: hub, color: 0xef4444, matrix: makeMatrix(0, 0.02, 0) }
-    ]));
-    bladeA.dispose(); bladeB.dispose(); hub.dispose(); tip.dispose();
+    var heliMat = this._track(new THREE.MeshLambertMaterial({vertexColors:true}));
+    root.add(new THREE.Mesh(this._track(Mini.helicopter()), heliMat));
+    var mainRotorGeo = this._track(Mini.rotor());
     var rotorMat = this._track(new THREE.MeshLambertMaterial({ vertexColors: true }));
     var mainRotor = new THREE.Mesh(mainRotorGeo, rotorMat);
-    mainRotor.position.set(0, 0.99, 0.08);
+    mainRotor.position.set(0, 1.065, 0.08);
     root.add(mainRotor);
     this._heliMainRotor = mainRotor;
 
-    var tBlade = new THREE.BoxGeometry(0.03, 0.42, 0.07);
-    var tBlade2 = new THREE.BoxGeometry(0.03, 0.07, 0.42);
-    var tailRotorGeo = this._track(mergeColoredGeometries([
-      { geo: tBlade, color: 0xfacc15, matrix: makeMatrix(0, 0, 0) },
-      { geo: tBlade2, color: 0xfacc15, matrix: makeMatrix(0, 0, 0) }
-    ]));
-    tBlade.dispose(); tBlade2.dispose();
+    var tailRotorGeo = this._track(Mini.rotor(true));
     var tailRotor = new THREE.Mesh(tailRotorGeo, rotorMat);
-    tailRotor.position.set(0.07, 0.72, -1.36);
+    tailRotor.position.set(0.082, 0.754, -1.367);
     root.add(tailRotor);
     this._heliTailRotor = tailRotor;
 
@@ -5806,76 +5094,7 @@
     ringMesh.position.y = 0.25;
     root.add(ringMesh);
 
-    // Grand Switch-Momotetsu style Destination Station Building (stepped terrace + clock dormer + gold cornice)
-    var gSubBaseGeo = new THREE.BoxGeometry(1.48, 0.06, 0.74);
-    var gBaseGeo = new THREE.BoxGeometry(1.40, 0.08, 0.68);
-    var gWallGeo = new THREE.BoxGeometry(1.26, 0.46, 0.56);
-    var gTrimGeo = new THREE.BoxGeometry(0.50, 0.62, 0.62);
-    var gDoorGeo = new THREE.BoxGeometry(0.32, 0.30, 0.65);
-    var gDoorGlassGeo = new THREE.BoxGeometry(0.20, 0.24, 0.66);
-    var gCanopyGeo = new THREE.BoxGeometry(0.56, 0.05, 0.20);
-    var gWinFrameGeo = new THREE.BoxGeometry(0.22, 0.18, 0.59);
-    var gWinGeo = new THREE.BoxGeometry(0.16, 0.13, 0.60);
-    var gEaveGeo = new THREE.BoxGeometry(1.46, 0.05, 0.66);
-    var gRoofGeo = createGableRoofGeometry(1.44, 0.40, 0.64);
-    var gDormerGeo = createGableRoofGeometry(0.54, 0.34, 0.68);
-    var gRidgeGeo = new THREE.BoxGeometry(0.12, 0.07, 0.66);
-    var gClockRimGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.06, 12);
-    gClockRimGeo.rotateX(Math.PI / 2);
-    var gClockFaceGeo = new THREE.CylinderGeometry(0.10, 0.10, 0.07, 12);
-    gClockFaceGeo.rotateX(Math.PI / 2);
-    var gArchPillarGeo = new THREE.CylinderGeometry(0.055, 0.065, 0.82, 8);
-    var gArchRingGeo = new THREE.TorusGeometry(0.56, 0.06, 8, 18, Math.PI);
-    var gRibbonGeo = new THREE.BoxGeometry(0.18, 0.12, 0.08);
-    var gFinialGeo = new THREE.SphereGeometry(0.08, 8, 8);
-
-    var goalHouseGeo = this._track(mergeColoredGeometries([
-      { geo: gSubBaseGeo, color: 0x64748b, matrix: makeMatrix(0, 0.03, 0) },
-      { geo: gBaseGeo, color: 0xdbe4f0, matrix: makeMatrix(0, 0.09, 0) },
-      { geo: gWallGeo, color: 0xfffdf7, matrix: makeMatrix(0, 0.36, 0) },
-      { geo: gTrimGeo, color: 0xfef3c7, matrix: makeMatrix(0, 0.44, 0) },
-      { geo: gDoorGeo, color: 0x1e293b, matrix: makeMatrix(0, 0.28, 0) },
-      { geo: gDoorGlassGeo, color: 0x38bdf8, matrix: makeMatrix(0, 0.27, 0) },
-      { geo: gCanopyGeo, color: 0x6d28d9, matrix: makeMatrix(0, 0.42, 0.38) },
-      { geo: gWinFrameGeo, color: 0x1e293b, matrix: makeMatrix(-0.42, 0.38, 0) },
-      { geo: gWinFrameGeo, color: 0x1e293b, matrix: makeMatrix(0.42, 0.38, 0) },
-      { geo: gWinGeo, color: 0xfde68a, matrix: makeMatrix(-0.42, 0.38, 0) },
-      { geo: gWinGeo, color: 0xfde68a, matrix: makeMatrix(0.42, 0.38, 0) },
-      { geo: gEaveGeo, color: 0xfbbf24, matrix: makeMatrix(0, 0.60, 0) },
-      { geo: gRoofGeo, color: 0x7c3aed, matrix: makeMatrix(0, 0.61, 0) },
-      { geo: gDormerGeo, color: 0x5b21b6, matrix: makeMatrix(0, 0.72, 0) },
-      { geo: gRidgeGeo, color: 0xfbbf24, matrix: makeMatrix(0, 1.01, 0) },
-      { geo: gClockRimGeo, color: 0xfbbf24, matrix: makeMatrix(0, 0.80, 0.34) },
-      { geo: gClockFaceGeo, color: 0xffffff, matrix: makeMatrix(0, 0.80, 0.345) },
-      // Festive red-and-gold goal welcome arch + center ribbon bow in front of station
-      { geo: gArchPillarGeo, color: 0xe11d48, matrix: makeMatrix(-0.56, 0.45, 0.48) },
-      { geo: gArchPillarGeo, color: 0xe11d48, matrix: makeMatrix(0.56, 0.45, 0.48) },
-      { geo: gArchRingGeo, color: 0xfacc15, matrix: makeMatrix(0, 0.84, 0.48) },
-      { geo: gRibbonGeo, color: 0xe11d48, matrix: makeMatrix(-0.10, 1.40, 0.50, 0, 0, 0.35) },
-      { geo: gRibbonGeo, color: 0xe11d48, matrix: makeMatrix(0.10, 1.40, 0.50, 0, 0, -0.35) },
-      { geo: gFinialGeo, color: 0xfef08a, matrix: makeMatrix(0, 1.40, 0.52) }
-    ]));
-
-    gSubBaseGeo.dispose();
-    gBaseGeo.dispose();
-    gWallGeo.dispose();
-    gTrimGeo.dispose();
-    gDoorGeo.dispose();
-    gDoorGlassGeo.dispose();
-    gCanopyGeo.dispose();
-    gWinFrameGeo.dispose();
-    gWinGeo.dispose();
-    gEaveGeo.dispose();
-    gRoofGeo.dispose();
-    gDormerGeo.dispose();
-    gRidgeGeo.dispose();
-    gClockRimGeo.dispose();
-    gClockFaceGeo.dispose();
-    gArchPillarGeo.dispose();
-    gArchRingGeo.dispose();
-    gRibbonGeo.dispose();
-    gFinialGeo.dispose();
-
+    var goalHouseGeo = this._track(Mini.station().scale(.41,.41,.41));
     var goalHouseMat = this._track(new THREE.MeshLambertMaterial({ vertexColors: true }));
     var goalHouseMesh = new THREE.Mesh(goalHouseGeo, goalHouseMat);
     goalHouseMesh.position.set(0, 0.14, -1.42);
@@ -6001,6 +5220,7 @@
     var specs = [
       { key: 'train', method: '_installGlbTrain', arg: false },
       { key: 'bomby', method: '_installGlbBomby', arg: false },
+      { key: 'oidon', method: '_installGlbCompanion' },
       { key: 'goal_station', method: '_installGlbGoalStation', arg: false },
       { key: 'plane', method: '_installGlbPlane' }
     ];
@@ -6114,32 +5334,41 @@
     this._syncBombyVisuals();
   };
 
-  Renderer3D.prototype._installGlbPlane = function (gltf) {
-    if (!gltf || !gltf.scene || !this._trains || !this._trains.length) return;
-    var self = this;
-    var sourceTexture = null;
-    gltf.scene.traverse(function (obj) {
-      if (!sourceTexture && obj.isMesh && obj.material && obj.material.map) {
-        sourceTexture = obj.material.map;
-      }
-    });
+  Renderer3D.prototype._installGlbCompanion = function (gltf) {
+    if (!gltf || !gltf.scene || !this._oidonGroup) return;
+    applyBrightLambertToGlb(gltf.scene, this._track.bind(this), null, { emissiveIntensity: 0 });
+    this._oidonGroup.remove(this._oidonBody);
+    this._oidonBody = gltf.scene;
+    this._oidonGroup.add(this._oidonBody);
+  };
 
-    var playerTextures = sourceTexture ? createPlayerTrainTextures(sourceTexture, PLAYER_TRAIN_HUES, 512) : null;
-    var track = function (resource) { return self._track(resource); };
-    for (var i = 0; i < this._trains.length; i++) {
-      var train = this._trains[i];
+  Renderer3D.prototype._installGlbPlane = function (gltf) {
+    if (!gltf || !gltf.scene || !this._trains) return;
+    var THREE = global.THREE;
+    var paint = new THREE.Color(Mini.paint);
+    var track = this._track.bind(this);
+    this._trains.forEach(function (train,i) {
       var model = gltf.scene.clone(true);
-      var playerTexture = playerTextures ? track(playerTextures[i]) : null;
-      applyBrightLambertToGlb(model, track, playerTexture, { trackGeo: i === 0, emissiveIntensity: 0.18 });
+      var color = new THREE.Color(Momo.Config.PLAYER_COLORS[i].hexNum);
+      model.traverse(function (part) {
+        if (!part.isMesh) return;
+        part.geometry = part.geometry.clone();
+        var colors = part.geometry.attributes.color;
+        for (var k=0;k<colors.count;k++) {
+          if (Math.abs(colors.getX(k)-paint.r)<.0001 && Math.abs(colors.getY(k)-paint.g)<.0001 && Math.abs(colors.getZ(k)-paint.b)<.0001) {
+            colors.setXYZ(k,color.r,color.g,color.b);
+          }
+        }
+      });
+      applyBrightLambertToGlb(model, track, null, { emissiveIntensity: 0 });
       var wrapped = normalizeGlbScene(model, { targetLength: 2.00 });
       if (train.glbPlaneNode) train.planeMesh.remove(train.glbPlaneNode);
       train.planeMesh.add(wrapped);
       train.glbPlaneNode = wrapped;
       train.procPlaneMesh.visible = false;
-    }
-
-    if (playerTextures) sourceTexture.dispose();
+    });
   };
+
 
   Renderer3D.prototype._installGlbGoalStation = function (gltf) {
     if (!gltf || !gltf.scene || !this._goalGroup) return;
@@ -6297,9 +5526,9 @@
     this._unchiMesh = mesh;
 
     // Translucent X warning ring around each unchi blocker (1 shared InstancedMesh)
-    var ringGeo = new THREE.RingGeometry(0.67, 0.87, 32);
+    var ringGeo = new THREE.RingGeometry(.67,.886,44);
     ringGeo.rotateX(-Math.PI / 2);
-    var barA = new THREE.BoxGeometry(1.40, 0.03, 0.20);
+    var barA = Mini.building(1.44,.037,.203,.071);
     var warnGeo = this._track(mergeColoredGeometries([
       { geo: ringGeo, color: 0xbd2539, matrix: makeMatrix(0, 0.04, 0) },
       { geo: barA, color: 0xfacc15, matrix: makeMatrix(0, 0.035, 0, 0, Math.PI / 4, 0) },
@@ -6431,7 +5660,7 @@
 
   Renderer3D.prototype._buildShortestPathPool = function () {
     var THREE = global.THREE;
-    var pathGeo = this._track(new THREE.BoxGeometry(0.46, 0.055, 1.0));
+    var pathGeo = this._track(Mini.building(.49,.067,1,.076));
     var pathMat = this._track(new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
@@ -6535,27 +5764,7 @@
     atlasTex.generateMipmaps = false;
 
     // Rounded/beveled 3D die geometry (subdivided cube with soft-clamped corners)
-    var diceGeo = this._track(new THREE.BoxGeometry(1.15, 1.15, 1.15, 3, 3, 3));
-    var dPos = diceGeo.attributes.position;
-    var halfE = 1.15 * 0.5;
-    var innerE = halfE - 0.14;
-    for (var dv = 0; dv < dPos.count; dv++) {
-      var vx = dPos.getX(dv);
-      var vy = dPos.getY(dv);
-      var vz = dPos.getZ(dv);
-      var cx = Math.max(-innerE, Math.min(innerE, vx));
-      var cy = Math.max(-innerE, Math.min(innerE, vy));
-      var cz = Math.max(-innerE, Math.min(innerE, vz));
-      var dx = vx - cx;
-      var dy = vy - cy;
-      var dz = vz - cz;
-      var dl = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      if (dl > 0.0001) {
-        var scaleR = 0.14 / dl;
-        dPos.setXYZ(dv, cx + dx * scaleR, cy + dy * scaleR, cz + dz * scaleR);
-      }
-    }
-    diceGeo.computeVertexNormals();
+    var diceGeo = this._track(Mini.rounded(1.15,1.15,1.15,.149,4));
     var uvAttr = diceGeo.attributes.uv;
     var facePips = [2, 5, 1, 6, 3, 4];
     var vertsPerFace = Math.floor(uvAttr.count / 6);
@@ -6633,7 +5842,7 @@
 
     // 1. Neon-blue glowing starlight rail strips connecting galaxy edges (1 draw call)
     var railParts = [];
-    var unitBox = new THREE.BoxGeometry(1, 1, 1);
+    var unitBox = Mini.building();
     var listEdges = Array.isArray(edges) ? edges : [];
     for (var ei = 0; ei < listEdges.length; ei++) {
       var ed = listEdges[ei];
@@ -6674,9 +5883,9 @@
     outerRing.rotateX(Math.PI / 2);
     var innerRing = new THREE.TorusGeometry(2.6 * ws, 0.22 * ws, 8, 24);
     innerRing.rotateX(Math.PI / 2);
-    var spoke = new THREE.BoxGeometry(9.0 * ws, 0.18 * ws, 0.35 * ws);
-    var corePad = new THREE.CylinderGeometry(1.7 * ws, 2.0 * ws, 0.24 * ws, 20);
-    var asteroidGeo = new THREE.DodecahedronGeometry(0.65 * ws, 0);
+    var spoke = Mini.building(9*ws,.182*ws,.42*ws,.11*ws);
+    var corePad = new THREE.CylinderGeometry(1.71*ws,2.14*ws,.32*ws,12);
+    var asteroidGeo = new THREE.IcosahedronGeometry(.684*ws, 1);
     dockParts.push({ geo: outerRing, color: 0xcbd5e1, matrix: makeMatrix(gx, 0.14, gz) });
     dockParts.push({ geo: innerRing, color: 0x38bdf8, matrix: makeMatrix(gx, 0.18, gz) });
     dockParts.push({ geo: spoke, color: 0x94a3b8, matrix: makeMatrix(gx, 0.12, gz, 0, 0, 0) });
@@ -6700,21 +5909,7 @@
     gGroup.add(new THREE.Mesh(dockGeo, dockMat));
 
     // 3. Space Rocket hovering beside the GOAL station (1 draw call)
-    var rNose = new THREE.ConeGeometry(0.62 * ws, 1.35 * ws, 12);
-    var rBody = new THREE.CylinderGeometry(0.62 * ws, 0.68 * ws, 2.1 * ws, 12);
-    var rBand = new THREE.CylinderGeometry(0.66 * ws, 0.66 * ws, 0.35 * ws, 12);
-    var rFin = new THREE.BoxGeometry(0.14 * ws, 0.9 * ws, 0.75 * ws);
-    var rThruster = new THREE.ConeGeometry(0.45 * ws, 0.85 * ws, 10);
-    var rGeo = this._track(mergeColoredGeometries([
-      { geo: rNose, color: 0xf97316, matrix: makeMatrix(0, 1.72 * ws, 0) },
-      { geo: rBody, color: 0xf1f5f9, matrix: makeMatrix(0, 0, 0) },
-      { geo: rBand, color: 0x0f172a, matrix: makeMatrix(0, 0.55 * ws, 0) },
-      { geo: rBand, color: 0xf97316, matrix: makeMatrix(0, -0.55 * ws, 0) },
-      { geo: rFin, color: 0xea580c, matrix: makeMatrix(-0.72 * ws, -0.82 * ws, 0) },
-      { geo: rFin, color: 0xea580c, matrix: makeMatrix(0.72 * ws, -0.82 * ws, 0) },
-      { geo: rThruster, color: 0xfacc15, matrix: makeMatrix(0, -1.35 * ws, 0, Math.PI, 0, 0) }
-    ]));
-    rNose.dispose(); rBody.dispose(); rBand.dispose(); rFin.dispose(); rThruster.dispose();
+    var rGeo = this._track(Mini.rocket().scale(ws,ws,ws));
     var rMesh = new THREE.Mesh(rGeo, this._track(new THREE.MeshLambertMaterial({ vertexColors: true })));
     rMesh.position.set(gx - 5.2 * ws, 1.65 * ws, gz + 0.6 * ws);
     rMesh.rotation.z = -Math.PI * 0.44;
@@ -9498,5 +8693,6 @@
     });
   };
 
+  Momo.Diorama.fuji = createFujiGeometry;
   Momo.Renderer3D = Renderer3D;
 })(window);

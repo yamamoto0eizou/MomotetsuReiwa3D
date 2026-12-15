@@ -1,12 +1,14 @@
 {
   "name": "momotetsu-reiwa-3d",
-  "version": "2026.11.30-15",
+  "version": "2026.12.15-2",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node scripts/build-netlify.mjs",
+    "build": "node scripts/build-updates.mjs",
+    "build:models": "node scripts/build-models.mjs",
+    "release:prepare": "node scripts/build-updates.mjs --publish",
     "build:updates": "node scripts/build-updates.mjs",
-    "publish:cloudflare": "npm run build:updates -- --publish && npx --yes wrangler@4.170.0 deploy"
+    "test": "node scripts/test-online.mjs && node scripts/test-updater.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "latest",

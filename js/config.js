@@ -85,6 +85,7 @@
     });
   }
 
+  var startingHand = Object.freeze(['kyuko_shuyu', 'buttobi']);
   var GAME_MODES = {
     battle3: {
       id: 'battle3',
@@ -94,7 +95,7 @@
       minYears: 3,
       maxYears: 3,
       startMoney: 10000,
-      startCards: ['kyuko_shuyu', 'buttobi'],
+      startCards: startingHand,
       incomeMult: 2.0,
       desc: '最初から1億円＆強力カード2枚所持！収益2倍の短期決戦モード。'
     },
@@ -106,7 +107,7 @@
       minYears: 1,
       maxYears: 100,
       startMoney: 1000,
-      startCards: ['kyuko_shuyu', 'buttobi'],
+      startCards: startingHand,
       incomeMult: 1.0,
       desc: '1年〜100年まで自由に設定できる王道の桃鉄モード（全員に急行周遊・ぶっとびの2枚付き）。'
     }

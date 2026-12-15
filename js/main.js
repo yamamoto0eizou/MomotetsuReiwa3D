@@ -531,6 +531,7 @@
       var updateDialog = document.getElementById('update-banner');
       if (updateDialog && updateDialog.open) return;
       var activeEl = document.activeElement;
+      if (e.target && e.target.closest && e.target.closest('#chat-drawer-wrap')) return;
       if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT')) {
         return;
       }
@@ -1105,7 +1106,6 @@
 
   AppController.prototype._rejoinOnlineRoom = function (info) {
     if (!info || !info.passphrase) return;
-    if (info.serverChoice) Momo.Network.setServerChoice(info.serverChoice);
     if (typeof Momo.UI.hideOnlineRejoinPopup === 'function') {
       Momo.UI.hideOnlineRejoinPopup();
     }
@@ -1872,7 +1872,12 @@
             return;
           }
           if (evt.action.type === 'RELAY_MIRROR') {
-            var mPayload = Object.assign({}, evt.action.payload || {}, { fromSlotIdx: evt.fromSlotIdx });
+            // Mirror messages describe views only. State and events originate on the host.
+            if (['MODAL_CURSOR', 'CMD_CURSOR', 'REACHABLE_CURSOR', 'REACHABLE_MIRROR', 'VIEW_SYNC',
+                 'MODAL_MIRROR', 'MODAL_MIRROR_CLOSE', 'CMD_PEEK_HIDE'].indexOf(evt.action.eventType) < 0) return;
+            var mPayload = Object.assign({}, evt.action.payload || {}, {
+              type: evt.action.eventType, fromSlotIdx: evt.fromSlotIdx
+            });
             self._applySpectatorMirrorEvent(evt.action.eventType, mPayload);
             self._broadcastEvent(Object.assign({ type: evt.action.eventType }, mPayload));
             return;
@@ -2336,9 +2341,10 @@
     }
     this._isOnlineHost = false;
     var info = this.netAdapter ? this.netAdapter.getLobbyInfo() : { slotIdx: 1 };
-    var resolvedSlot = (typeof evt.slotIdx === 'number') ? evt.slotIdx
-      : ((evt.slotMap && info.peerId && typeof evt.slotMap[info.peerId] === 'number') ? evt.slotMap[info.peerId]
-        : (typeof info.slotIdx === 'number' ? info.slotIdx : 1));
+    // Lobby indices precede the turn-order shuffle. Prefer the host's final peer map.
+    var resolvedSlot = (evt.slotMap && info.peerId && Number.isInteger(evt.slotMap[info.peerId]))
+      ? evt.slotMap[info.peerId] : (Number.isInteger(evt.slotIdx) ? evt.slotIdx
+        : (Number.isInteger(info.slotIdx) ? info.slotIdx : 1));
     this._localSlotIdx = resolvedSlot;
     if (evt.state && evt.state.moveSpeed) {
       this._applySyncedMoveSpeed(evt.state.moveSpeed);
@@ -4710,6 +4716,18 @@
           this._broadcastState({ event: 'action_rejected', rejectedSeq: act.actionSeq, rejectedSlot: guestIdx });
           continue;
         }
+        // A delayed shop/bank action cannot be applied to a different stop or seat.
+        var openModal = modalMeta && modalMeta.modal;
+        var cardAction = ['buy_card', 'sell_card', 'card_bank_dep', 'card_bank_wdr', 'use_prop_card'].indexOf(act.type) >= 0;
+        if (cardAction && (!act.turnEpoch || !Number.isSafeInteger(act.actionSeq) ||
+            (act.type === 'buy_card' && (openModal !== 'card_shop' || !Array.isArray(modalMeta.shopCards) ||
+              !modalMeta.shopCards.some(function (card) { return card.id === act.cardId; }))) ||
+            (act.type === 'sell_card' && openModal !== 'card_shop' && openModal !== 'card_sell') ||
+            (act.type === 'use_prop_card' && openModal !== 'property') ||
+            ((act.type === 'card_bank_dep' || act.type === 'card_bank_wdr') && openModal !== 'card_bank'))) {
+          this._broadcastState({ event: 'action_rejected', rejectedSeq: act.actionSeq, rejectedSlot: guestIdx });
+          continue;
+        }
         if (act.actionSeq) this._lastActionBySlot[guestIdx] = act.actionSeq;
         if (act.type === 'buy_prop') {
           var rb = this.engine.buyProperty(guestIdx, act.propId);
@@ -4738,7 +4756,9 @@
           this._syncVisuals(true);
           this._broadcastState({ event: 'card_bank_updated' });
         } else if (act.type === 'card_bank_wdr') {
-          if (this.engine.withdrawCardBank) this.engine.withdrawCardBank(guestIdx, act.bankIdx);
+          var stored = this.engine.getState().cardBank[guestIdx] || [];
+          var bankIdx = act.cardUid ? stored.findIndex(function (c) { return c.uid === act.cardUid; }) : act.bankIdx;
+          if (this.engine.withdrawCardBank) this.engine.withdrawCardBank(guestIdx, bankIdx);
           this._syncVisuals(true);
           this._broadcastState({ event: 'card_bank_updated' });
         } else if (act.type === 'modal_choice') {
@@ -5049,7 +5069,8 @@
     this._broadcastState({ event: 'card_draw_resolved', playerIdx: playerIdx, cardUid: (res && res.card) ? res.card.uid : null });
 
     if (res && res.replaced) {
-      var discName = (res.discardedCard && res.discardedCard.name) || 'カード';
+      var discarded = res.discardedCard && cardsById[res.discardedCard.id];
+      var discName = (discarded && discarded.name) || 'カード';
       await this._showSyncedMessage(token, [
         { t: player.name + '社長は 「' + discName + '」を 捨てて、\n「' },
         { t: cName, tone: 'plus' },
@@ -5090,20 +5111,14 @@
     if (stopRes.goalReached && stopRes.goalEvent) {
       var ge = stopRes.goalEvent;
       this._focusCameraSynced(player.nodeId, 1.0);
-      var gVfx = {
-        theme: 'gold',
-        flash: 'gold',
-        telop: ge.isDoubleGoal ? 'ホノルル到着 2倍！！' : '目的地 一番乗り！！',
-        sub: ge.stationName + ' 到着！援助金 ' + Momo.Util.formatMoney(ge.bonus) + (ge.streak >= 2 ? ('（' + ge.streak + '連続ゴールボーナス!）') : ''),
-        speedlines: true,
-        particles: 'confetti',
-        shake: 'heavy',
-        duration: 2100
-      };
-      Momo.UI.triggerImpactFX(gVfx);
-      this._broadcastEvent({ type: 'VFX', opts: gVfx });
+      // The arrival stage owns the reveal, avoiding a second telop covering the train.
       await this._showSyncedCutin(token, {
         sceneType: 'goal_cutin',
+        actorIdx: playerIdx,
+        stationName: ge.stationName,
+        streak: ge.streak || 1,
+        isDoubleGoal: !!ge.isDoubleGoal,
+        bonusCardName: ge.bonusCard && ge.bonusCard.uid ? ge.bonusCard.name : '',
         charId: player.charId || 'momotaro',
         badge: ge.isDoubleGoal ? '海外目標2倍！' : '目的地一番乗り！',
         title: ge.stationName + ' に到着！',
@@ -6235,7 +6250,6 @@
         var jAwards = this.engine.getJikenboAwards ? this.engine.getJikenboAwards() : [];
         this._broadcastState({ event: 'settlement_complete', comp: comp, rankings: comp.finalRankings, awards: jAwards });
         this._broadcastEvent({ type: 'GAME_OVER_JIKENBO', rankings: comp.finalRankings, awards: jAwards });
-        if (typeof Momo.UI.clearChatMessages === 'function') Momo.UI.clearChatMessages();
         await Momo.UI._switchShowGameOverScreen(comp.finalRankings, this.engine.getState(), jAwards);
         if (token === this._gameToken) this.showTitle();
         return 'stop';
@@ -6950,7 +6964,6 @@
       if (Momo.Network && typeof Momo.Network.clearSavedRejoinInfo === 'function') {
         Momo.Network.clearSavedRejoinInfo();
       }
-      if (typeof Momo.UI.clearChatMessages === 'function') Momo.UI.clearChatMessages();
       if (Momo.UI.activeScreen === 'gameover') return;
       var gt = this._gameToken;
       await Momo.UI._switchShowGameOverScreen(payload.rankings, this.engine.getState(), payload.awards || []);
@@ -7360,7 +7373,6 @@
       if (Momo.Network && typeof Momo.Network.clearSavedRejoinInfo === 'function') {
         Momo.Network.clearSavedRejoinInfo();
       }
-      if (typeof Momo.UI.clearChatMessages === 'function') Momo.UI.clearChatMessages();
       if (Momo.UI.activeScreen === 'gameover') return;
       var selfGo = this;
       var gtGo = this._gameToken;
@@ -7669,7 +7681,7 @@
             },
             withdrawCardBank: function (idx, bIdx) {
               var r = self.engine.withdrawCardBank(idx, bIdx);
-              if (r && r.ok && self.netAdapter) self._sendGuestAction({ type: 'card_bank_wdr', bankIdx: bIdx });
+              if (r && r.ok && self.netAdapter) self._sendGuestAction({ type: 'card_bank_wdr', bankIdx: bIdx, cardUid: r.card.uid });
               return r;
             }
           }, pIdx);
@@ -7777,7 +7789,7 @@
                     getStationInfo: function (id) { return self.engine.getStationInfo(id); },
                     getEffectiveBuyPrice: function (i, c) { return self.engine.getEffectiveBuyPrice(i, c); },
                     canTakeover100x: function () { return self.engine.canTakeover100x ? self.engine.canTakeover100x() : false; },
-                    getBulkBuyQuote: function (i, id) { return self.engine.getBulkBuyQuote ? self.engine.getBulkBuyQuote(i, id) : null; },
+                    getBulkBuyQuote: function (i, id, ids) { return self.engine.getBulkBuyQuote(i, id, ids); },
                     buyProperty: function (i, propId) {
                       var r = self.engine.buyProperty(i, propId);
                       if (r && r.ok && self.netAdapter) self._sendGuestAction({ type: 'buy_prop', propId: propId });
