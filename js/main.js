@@ -369,6 +369,16 @@
     });
   };
 
+  // Selection is complete. Close the local route list and its mirror once,
+  // before any step is sent. Never generate another list while following a path.
+  AppController.prototype._finishRouteSelection = function () {
+    if (!this._reachableVisible) return;
+    this._reachableVisible = false;
+    this._stopReachableMarkerLoop();
+    Momo.UI.setReachableActive(false);
+    if (this._onlineMode) this._emitNetSync('REACHABLE_MIRROR', { open: false, details: [] });
+  };
+
   AppController.prototype._syncReachableOverlay = function (playerIdx, isGuest) {
     if (!this.engine) return;
     var self = this;
@@ -483,7 +493,13 @@
     }
     this._startReachableMarkerLoop(playerIdx);
     if (this._onlineMode && playerIdx === this._localSlotIdx) {
-      this._emitNetSync('REACHABLE_MIRROR', { open: true, details: details });
+      // Spectators render station labels, never a path for each possible destination.
+      var preview = details.map(function (item) {
+        return { nodeId: item.nodeId, name: item.name, type: item.type,
+          isAirRoute: item.isAirRoute, distToGoal: item.distToGoal,
+          canBuyProperty: item.canBuyProperty, canMonopoly: item.canMonopoly };
+      });
+      this._emitNetSync('REACHABLE_MIRROR', { open: true, details: preview });
     }
   };
 
@@ -2397,7 +2413,8 @@
     if (this._pendingCardTrade) this._pendingCardTrade.finish();
     this._lastCardReply = null;
     this._shopReceipts = null;
-    if (this._pendingGuestBulkPurchase) this._pendingGuestBulkPurchase.finish({ ok: false });
+    this._lastPropertyReceipt = null;
+    if (this._pendingPropertyTrade) this._pendingPropertyTrade.finish({ ok: false });
     if (this._pendingHumanWaiter) {
       var w1 = this._pendingHumanWaiter;
       this._pendingHumanWaiter = null;
@@ -2978,25 +2995,40 @@
     this._actionWatchdog = setTimeout(requestSnapshot, 1200);
   };
 
-  AppController.prototype._requestGuestBulkPurchase = function (nodeId, propIds) {
-    var self = this;
-    if (!this.netAdapter || this._pendingGuestBulkPurchase) return Promise.resolve({ ok: false, reason: '購入結果を確認中です。' });
+  // A property transaction can consume a discount card. Await the same host
+  // snapshot for the balance, ownership and hand before accepting more input.
+  AppController.prototype._requestPropertyTrade = function (action) {
+    var app = this;
+    if (!app.netAdapter || app._pendingPropertyTrade) return Promise.resolve({ ok: false, reason: '取引を確認中です。' });
     return new Promise(function (resolve) {
+      var timer;
       var request = {
-        token: self._gameToken,
-        seq: self._guestActionSeq + 1,
+        token: app._gameToken,
+        epoch: turnEpoch(app.engine.getState()),
+        seq: app._guestActionSeq + 1,
         finish: function (result) {
+          if (app._pendingPropertyTrade !== request) return;
           clearTimeout(timer);
-          if (self._pendingGuestBulkPurchase === request) self._pendingGuestBulkPurchase = null;
-          resolve(result);
+          app._pendingPropertyTrade = null;
+          resolve(result || { ok: false, reason: '取引の結果を確認してください。' });
         }
       };
-      self._pendingGuestBulkPurchase = request;
-      var timer = setTimeout(function () {
-        request.finish({ ok: false, reason: '確認がタイムアウトしました。画面の所持物件を確認してください。' });
-      }, 7000);
-      self._sendGuestAction({ type: 'buy_bulk', nodeId: nodeId, propIds: propIds });
+      app._pendingPropertyTrade = request;
+      timer = setTimeout(function () {
+        if (app._pendingPropertyTrade !== request) return;
+        timer = setTimeout(function () { request.finish(); }, 5000);
+        if (app.netAdapter) app.netAdapter.sendAction({ type: 'resync_request' });
+      }, 2000);
+      try { app._sendGuestAction(action); } catch (err) { request.finish(); }
     });
+  };
+
+  AppController.prototype._publishPropertyTrade = function (slot, act, result) {
+    this._syncVisuals(false);
+    if (Momo.UI && Momo.UI.refreshCardView) Momo.UI.refreshCardView(this.engine);
+    this._lastPropertyReceipt = { bulkSlot: slot, bulkSeq: act.actionSeq, bulkResult: result,
+      propertyEpoch: turnEpoch(this.engine.getState()) };
+    this._broadcastState(Object.assign({ event: 'prop_updated' }, this._lastPropertyReceipt));
   };
 
   AppController.prototype._broadcastState = function (meta) {
@@ -3016,6 +3048,8 @@
       if (m.recovery) {
         if (this._lastCardReply && this._lastCardReply.slot === m.recipientSlot &&
             this._lastCardReply.epoch === m.turnEpoch) m.cardReply = this._lastCardReply;
+        var receipt = this._lastPropertyReceipt;
+        if (receipt && receipt.bulkSlot === m.recipientSlot && receipt.propertyEpoch === m.turnEpoch) Object.assign(m, receipt);
         m.promptId = this._activePrompt ? this._activePrompt.promptId : null;
         if (this._activePrompt && (this._activePrompt.actorIdx === m.recipientSlot || this._activePrompt.canAnyoneAdvance)) {
           m.prompt = this._activePrompt.spec;
@@ -4346,6 +4380,7 @@
       }.bind(this));
 
       if (token !== this._gameToken || !pick) break;
+      if (pick.kind === 'dest') this._finishRouteSelection();
 
       if (typeof Momo.UI.hideReachablePanel === 'function') {
         Momo.UI.hideReachablePanel();
@@ -4423,6 +4458,8 @@
       prevNodeId: stepRes.prevNodeId !== undefined ? stepRes.prevNodeId : stepRes.fromNodeId,
       toNodeId: stepRes.toNodeId,
       remainingSteps: stepRes.remainingSteps,
+      speedScale: opts && opts.speedScale || 1,
+      pathBusy: !!this._remotePathBusy,
       undone: !!stepRes.undone
     });
 
@@ -4810,6 +4847,14 @@
         // A delayed shop/bank action cannot be applied to a different stop or seat.
         var openModal = modalMeta && modalMeta.modal;
         var cardAction = ['buy_card', 'sell_card', 'card_bank_dep', 'card_bank_wdr', 'use_prop_card'].indexOf(act.type) >= 0;
+        var propertyTrade = ['buy_prop', 'buy_bulk', 'takeover_100x', 'sell_prop'].indexOf(act.type) >= 0;
+        if (propertyTrade && (!act.turnEpoch || !Number.isSafeInteger(act.actionSeq) ||
+            (openModal !== 'property' && !(openModal === 'selling' && act.type === 'sell_prop')) ||
+            (act.type === 'buy_bulk' && !Array.isArray(act.propIds)) ||
+            (act.nodeId && act.nodeId !== this.engine.getState().players[guestIdx].nodeId))) {
+          this._broadcastState({ event:'action_rejected', rejectedSeq:act.actionSeq, rejectedSlot:guestIdx });
+          continue;
+        }
         if (cardAction && (!act.turnEpoch || !Number.isSafeInteger(act.actionSeq) ||
             (act.type === 'buy_card' && (openModal !== 'card_shop' || !Array.isArray(modalMeta.shopCards) ||
               !modalMeta.shopCards.some(function (card) { return card.id === act.cardId; }))) ||
@@ -4823,21 +4868,17 @@
         if (act.type === 'buy_prop') {
           var rb = this.engine.buyProperty(guestIdx, act.propId);
           if (rb && rb.ok && rb.heroEntranceEvent) queuedHeroEvents.push(rb.heroEntranceEvent);
-          this._syncVisuals(false);
-          this._broadcastState({ event: 'prop_updated' });
+          this._publishPropertyTrade(guestIdx, act, rb);
         } else if (act.type === 'buy_bulk' && Array.isArray(act.propIds)) {
           var rbulk = this.engine.buyPropertiesBulk ? this.engine.buyPropertiesBulk(guestIdx, act.nodeId, act.propIds) : null;
           if (rbulk && rbulk.ok && Array.isArray(rbulk.heroEvents)) {
             for (var bhk = 0; bhk < rbulk.heroEvents.length; bhk++) queuedHeroEvents.push(rbulk.heroEvents[bhk]);
           }
-          this._syncVisuals(false);
-          this._broadcastState({ event: 'prop_updated', bulkResult: rbulk,
-            bulkSeq: act.actionSeq, bulkSlot: guestIdx });
+          this._publishPropertyTrade(guestIdx, act, rbulk);
         } else if (act.type === 'takeover_100x') {
           var rt100 = this.engine.takeoverProperty100x ? this.engine.takeoverProperty100x(guestIdx, act.nodeId, act.propId) : null;
           if (rt100 && rt100.ok && rt100.heroEntranceEvent) queuedHeroEvents.push(rt100.heroEntranceEvent);
-          this._syncVisuals(false);
-          this._broadcastState({ event: 'prop_updated' });
+          this._publishPropertyTrade(guestIdx, act, rt100);
         } else if (cardAction && act.type !== 'use_prop_card') {
           this._commitCardTrade(guestIdx, act);
         } else if (act.type === 'modal_choice') {
@@ -4850,9 +4891,7 @@
           this._syncVisuals(false);
           this._broadcastState({ event: 'prop_updated' });
         } else if (act.type === 'sell_prop') {
-          this.engine.sellProperty(guestIdx, act.propId);
-          this._syncVisuals(false);
-          this._broadcastState({ event: 'prop_updated' });
+          this._publishPropertyTrade(guestIdx, act, this.engine.sellProperty(guestIdx, act.propId));
         } else if (act.type === 'use_prop_card') {
           var uProp = this.engine.useCard(guestIdx, act.cardUid, act.targetPayload || {});
           this._syncVisuals(false);
@@ -4967,7 +5006,10 @@
           actorName: p.name,
           nodeId: nodeId
         }, function () {
-          return Momo.UI.openPropertyBuyModal(p, nodeId, this.engine);
+          var host = this;
+          return Momo.UI.openPropertyBuyModal(p, nodeId, this.engine, null, function () {
+            host._broadcastState({ event: 'prop_updated' });
+          });
         }.bind(this));
         if (token !== this._gameToken) break;
         this._syncVisuals(true);
@@ -6832,6 +6874,13 @@
     }
   };
 
+  // Remote paths are already paced by the host. Match its duration rather
+  // than replaying short steps at walking speed and queuing station events.
+  function playbackScale(payload, stepsAhead) {
+    var scale = Number.isFinite(payload.speedScale) ? Math.max(.15, Math.min(1, payload.speedScale)) : 1;
+    return scale * (stepsAhead >= 3 ? .35 : stepsAhead > 0 ? .55 : 1);
+  }
+
   AppController.prototype._handleGuestGameEvent = async function (payload, stepsAhead, token) {
     if (!payload || !this.engine) return;
     var self = this;
@@ -6930,12 +6979,13 @@
         trainObj && trainObj.group && toNodeObj &&
         Math.hypot((trainObj.group.position.x || 0) - toNodeObj.x, (trainObj.group.position.z || 0) - toNodeObj.z) < 0.25
       );
+      if (Momo.UI._spectatorReachableOpen) this._clearSpectatorViewSync();
       this._applyGuestTrainStepToState(stStep, payload);
       var sp = stStep && stStep.players ? stStep.players[payload.playerIdx] : null;
       if (this.renderer && !alreadyAtDest) {
         this._guestAnimActive = true;
         try {
-          var guestStepOpts = stepsAhead > 0 ? { speedScale: stepsAhead >= 3 ? 0.35 : 0.55 } : null;
+          var guestStepOpts = { speedScale: playbackScale(payload, stepsAhead) };
           await this.renderer.animateTrainStep(payload.playerIdx, payload.fromNodeId, payload.toNodeId, payload.undone, guestStepOpts);
         } finally {
           if (token === undefined || token === this._gameToken) this._guestAnimActive = false;
@@ -6966,6 +7016,7 @@
           });
         }
       }
+      if (payload.pathBusy || stepsAhead > 0 || (payload.playerIdx === this._localSlotIdx && this._guestActionLock)) return;
       if (payload.playerIdx === this._localSlotIdx && payload.remainingSteps > 0 && stStep && stStep.phase === 'moving') {
         this._refreshGuestTurnUI({ event: 'moving', forceArrows: true });
       } else {
@@ -7384,7 +7435,7 @@
         this._guestOptimisticQueue = [];
         this._queuedGuestMoveInput = null;
       }
-      this.engine.importState(evt.state);
+      this.engine.importState(evt.state, { liveSync: true });
     }
     if (incomingPre.event === 'turn_start' || incomingPre.event === 'moving' || incomingPre.event === 'end_turn') {
       if (evt.state.currentPlayerIdx !== this._localSlotIdx) {
@@ -7412,10 +7463,15 @@
       }
     }
     if (Momo.UI && Momo.UI.refreshCardView) Momo.UI.refreshCardView(this.engine);
-    var purchase = this._pendingGuestBulkPurchase;
-    if (purchase && purchase.token === this._gameToken && incoming.bulkSlot === this._localSlotIdx &&
-        incoming.bulkSeq === purchase.seq) {
-      purchase.finish(incoming.bulkResult || { ok: false, reason: '購入結果を確認できませんでした。' });
+    var purchase = this._pendingPropertyTrade;
+    if (purchase && purchase.token === this._gameToken) {
+      if (incoming.bulkSlot === this._localSlotIdx && incoming.bulkSeq === purchase.seq &&
+          (!incoming.propertyEpoch || incoming.propertyEpoch === purchase.epoch)) {
+        purchase.finish(incoming.bulkResult);
+      } else if ((incoming.rejectedSlot === this._localSlotIdx && incoming.rejectedSeq === purchase.seq) ||
+          turnEpoch(evt.state) !== purchase.epoch) {
+        purchase.finish({ ok: false, reason: '物件と手札を再同期しました。' });
+      }
     }
     this._inEndTurnPersonalPhase = !!incoming.inEndTurnPersonalPhase;
     this._turnActorIdx = Number.isInteger(incoming.actorIdx)
@@ -7503,7 +7559,11 @@
       var pendingMeta = this._pendingGuestRefreshMeta;
       this._pendingGuestRefreshMeta = null;
       var needsSpectatorBusy = !!(st && st.currentPlayerIdx !== this._localSlotIdx && Momo.UI._lastControlMode !== 'busy' && !Momo.UI.isModalOpen());
-      if (pendingMeta || needsSpectatorBusy || (st && st.currentPlayerIdx === this._localSlotIdx && (st.phase === 'idle' || st.phase === 'moving'))) {
+      var mine = st && st.currentPlayerIdx === this._localSlotIdx && !this._guestActionLock && !Momo.UI.isModalOpen();
+      var missingCommands = mine && st.phase === 'idle' && this._guestCommandTurn === st.turnNumber && !this._guestCommandVisible();
+      var missingArrows = mine && st.phase === 'moving' && st.pendingSteps > 0 &&
+        !(this.renderer && this.renderer._arrowItems && this.renderer._arrowItems.length);
+      if (pendingMeta || needsSpectatorBusy || missingCommands || missingArrows) {
         this._syncVisuals(true);
         this._refreshGuestTurnUI(pendingMeta || undefined);
       }
@@ -7516,6 +7576,7 @@
     if (!this.engine) return;
     var st = this.engine.getState();
     var openingModal = !!(meta && meta.event === 'open_stop_modal');
+    if (!openingModal && st.phase === 'moving' && this._guestActionLock && st.currentPlayerIdx === this._localSlotIdx) return;
     if (openingModal && Momo.UI._spectatorMode) Momo.UI.closeModal(null);
     if (openingModal && Momo.UI._propMenuSpectator) Momo.UI.closePropertyStationMenu();
     var pIdx = (openingModal && meta && Number.isInteger(meta.actorIdx))
@@ -7640,11 +7701,7 @@
         var debtProxy = {
           getState: function () { return self.engine.getState(); },
           sellProperty: function (idx, propId) {
-            var r = self.engine.sellProperty(idx, propId);
-            if (r && r.ok && self.netAdapter) {
-              self._sendGuestAction({ type: 'sell_prop', propId: propId });
-            }
-            return r;
+            return self._requestPropertyTrade({ type: 'sell_prop', propId: propId });
           }
         };
         this._runMirroredModal(pIdx, { kind: 'debt_sell', actorIdx: pIdx, actorName: p.name }, function () {
@@ -7841,17 +7898,13 @@
                     canTakeover100x: function () { return self.engine.canTakeover100x ? self.engine.canTakeover100x() : false; },
                     getBulkBuyQuote: function (i, id, ids) { return self.engine.getBulkBuyQuote(i, id, ids); },
                     buyProperty: function (i, propId) {
-                      var r = self.engine.buyProperty(i, propId);
-                      if (r && r.ok && self.netAdapter) self._sendGuestAction({ type: 'buy_prop', propId: propId });
-                      return r;
+                      return self._requestPropertyTrade({ type: 'buy_prop', propId: propId });
                     },
                     buyPropertiesBulk: function (i, stId, propIds) {
-                      return self._requestGuestBulkPurchase(stId, propIds);
+                      return self._requestPropertyTrade({ type: 'buy_bulk', nodeId: stId, propIds: propIds });
                     },
                     takeoverProperty100x: function (i, stId, propId) {
-                      var r = self.engine.takeoverProperty100x ? self.engine.takeoverProperty100x(i, stId, propId) : { ok: false };
-                      if (r && r.ok && self.netAdapter) self._sendGuestAction({ type: 'takeover_100x', nodeId: stId, propId: propId });
-                      return r;
+                      return self._requestPropertyTrade({ type: 'takeover_100x', nodeId: stId, propId: propId });
                     },
                   });
                 });
@@ -7866,9 +7919,8 @@
                     return Momo.UI.openPropertySellModal(pIdx, self.engine);
                   });
                   if (!gSellPropId) break;
-                  var gSellRes = self.engine.sellProperty(pIdx, gSellPropId);
+                  var gSellRes = await self._requestPropertyTrade({ type: 'sell_prop', propId: gSellPropId });
                   if (gSellRes && gSellRes.ok) {
-                    if (self.netAdapter) self._sendGuestAction({ type: 'sell_prop', propId: gSellPropId });
                     Momo.UI.showToast((gSellRes.propName || '物件') + 'を売却しました（+' + Momo.Util.formatMoney(gSellRes.refund || 0) + '）');
                   } else {
                     Momo.UI.showToast((gSellRes && gSellRes.reason) || '売却できませんでした');
@@ -8209,7 +8261,7 @@
       this._guestAnimActive = true;
       try {
         if (this.renderer) {
-          await this.renderer.animateTrainStep(pIdx, optStep.fromNodeId, optStep.toNodeId, !!optStep.undone);
+          await this.renderer.animateTrainStep(pIdx, optStep.fromNodeId, optStep.toNodeId, !!optStep.undone, { speedScale: .45 });
         }
       } finally {
         this._guestAnimActive = false;
@@ -8234,6 +8286,7 @@
       var path = reach.pathsByNodeId && reach.pathsByNodeId[payload.nodeId];
       if (path && path.length > 0) {
         this._queuedGuestMoveInput = null;
+        this._finishRouteSelection();
         this._clearMoveOverlaysForStep();
         this._guestActionLock = true;
         this._sendGuestAction({ type: 'move_path', path: path });

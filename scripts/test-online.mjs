@@ -328,3 +328,73 @@ console.log('PASS contiguous 60-second finales and unique eliminations for 2–8
   assert.equal(awards[0].winner,st.players.slice(1).map(p=>p.name).join('・'));
   console.log('PASS zero records and shared awards');
 }
+
+
+{
+  const s = engine.initNewGame({ mode:'battle3', playerCount:2, isOnline:true, startMoney:100000 });
+  for (const phase of ['property','airport','station_modal','card_shop','selling']) {
+    s.phase=phase;
+    sync();
+    assert.equal(peer.getState().phase,phase);
+  }
+  const p=s.players[0];
+  const discount=engine._giveCard(p,'gold',false,'テスト').card;
+  const next=engine.getStationInfo('tokyo').properties[0];
+  const purchase=action('buy_prop',{propId:next.id});
+  const oldMoney=p.money;
+  await runModal({modal:'property',nodeId:'tokyo'},[purchase,purchase]);
+  assert.equal(p.money,oldMoney-Math.round(next.price*.1));
+  assert.ok(!p.cards.some(c=>c.uid===discount.uid));
+  assert.equal(s.propertyOwners[next.id].ownerIdx,0);
+  const accepted=sent.filter(e=>e.meta.bulkSeq===purchase.action.actionSeq);
+  assert.equal(accepted.length,1);
+  assert.equal(accepted[0].meta.bulkResult.ok,true);
+  assert.equal(accepted[0].state.players[0].money,p.money);
+  assert.equal(hands(accepted[0].state),hands(peer.getState()));
+  const beforeSale=p.money;
+  await runModal({modal:'card_shop'},[action('sell_prop',{propId:next.id})]);
+  assert.equal(beforeSale,p.money);
+  await runModal({modal:'selling'},[action('sell_prop',{propId:next.id})]);
+  assert.ok(p.money>beforeSale);
+  assert.equal(p.money,peer.getState().players[0].money);
+  console.log('PASS station phases, single authoritative discounted purchase, replay, sale and balances');
+}
+{
+  const a=guest.App,oldUI=guest.UI;
+  a.engine=peer;
+  a._localSlotIdx=0;
+  a._guestOptimisticQueue=[];
+  let redraws=0;
+  const speed=[];
+  a.renderer={animateTrainStep:async (...args)=>speed.push(args[4].speedScale),setCameraFocus:()=>{}};
+  a._refreshGuestTurnUI=()=>{redraws++};
+  guest.UI={isCutinOpen:()=>false,updateHUD:()=>{},setTurnControlMode:()=>{}};
+  const s=peer.getState();
+  s.phase='moving';
+  const step={type:'TRAIN_STEP',playerIdx:0,fromNodeId:'tokyo',toNodeId:'ginza',remainingSteps:2,pathBusy:true,speedScale:.3};
+  await a._handleGuestGameEvent(step,0);
+  await a._handleGuestGameEvent({...step,fromNodeId:'ginza',toNodeId:'shinagawa',remainingSteps:1},2);
+  assert.equal(redraws,0);
+  assert.equal(speed[0],.3);
+  assert.ok(speed[1]<.3);
+  assert.equal(s.players[0].nodeId,'shinagawa');
+  await a._handleGuestGameEvent({...step,fromNodeId:'shinagawa',toNodeId:'ginza',speedScale:undefined,pathBusy:false},0);
+  assert.equal(redraws,1);
+  assert.equal(speed[2],1);
+  guest.UI=oldUI;
+  console.log('PASS guest route timing, catch-up, intermediate steps and older host compatibility');
+}
+
+{
+  const landing = JSON.parse(JSON.stringify(engine.exportState()));
+  landing.phase='moving';
+  landing.pendingSteps=0;
+  landing.stepHistory=[{fromNodeId:'tokyo',toNodeId:'ginza'}];
+  peer.importState(landing,{liveSync:true});
+  assert.equal(peer.getState().phase,'moving');
+  assert.equal(peer.getState().stepHistory.length,1);
+  peer.importState(landing);
+  assert.equal(peer.getState().phase,'idle');
+  assert.equal(peer.getState().stepHistory.length,0);
+  console.log('PASS landing step synchronization and independent offline recovery');
+}

@@ -5446,6 +5446,8 @@
     idle: true,
     moving: true,
     station_modal: true,
+    property: true,
+    airport: true,
     card_shop: true,
     selling: true,
     settlement: true,
@@ -5589,7 +5591,7 @@
     return snap;
   };
 
-  Engine.prototype.importState = function (snapshot) {
+  Engine.prototype.importState = function (snapshot, options) {
     if (!snapshot || typeof snapshot !== 'object' || !Array.isArray(snapshot.players) || snapshot.players.length === 0) {
       return null;
     }
@@ -5628,7 +5630,9 @@
     var pSteps = typeof restored.pendingSteps === 'number' && isFinite(restored.pendingSteps)
       ? Math.max(0, Math.floor(restored.pendingSteps))
       : 0;
-    if (restored.phase === 'moving' && pSteps <= 0) {
+    // A live host can send the landing step before it resolves the station.
+    // Only an offline save needs recovery from a zero-step movement.
+    if (restored.phase === 'moving' && pSteps <= 0 && !(options && options.liveSync)) {
       restored.phase = 'idle';
       restored.pendingSteps = 0;
       restored.stepHistory = [];
@@ -8202,8 +8206,8 @@
   };
 
   var _origImportState2 = Engine.prototype.importState;
-  Engine.prototype.importState = function (raw) {
-    var st = _origImportState2.call(this, raw);
+  Engine.prototype.importState = function (raw, options) {
+    var st = _origImportState2.call(this, raw, options);
     if (!st || !this.state) return st;
     if (raw && typeof raw === 'object') {
       if (typeof raw.isOnline === 'boolean') this.state.isOnline = raw.isOnline;

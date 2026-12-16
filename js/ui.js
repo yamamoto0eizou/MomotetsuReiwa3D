@@ -3767,9 +3767,9 @@
     });
   };
 
-  UIManager.prototype.openPropertyBuyModal = function (player, nodeId, engine, mirrorOpts) {
+  UIManager.prototype.openPropertyBuyModal = function (player, nodeId, engine, mirrorOpts, onTrade) {
     if (this._switchOpenPropertyBuyModal) {
-      return this._switchOpenPropertyBuyModal(player, nodeId, engine, mirrorOpts);
+      return this._switchOpenPropertyBuyModal(player, nodeId, engine, mirrorOpts, onTrade);
     }
     var self = this;
     this.setTurnColor(player.idx);
@@ -3883,7 +3883,7 @@
   };
 
   // Prevent queued double clicks and Escape from confirming a second purchase.
-  UIManager.prototype._tradeCard = async function (box, action) {
+  UIManager.prototype._stationTrade = async function (box, action) {
     if (this._spectatorMode || this._cardBusy || !this._modalResolve) return null;
     var modal = this._modalResolve;
     this._cardBusy = modal;
@@ -4074,7 +4074,7 @@
               finish({ buyCardId: cid, needReplace: true, cardDef: pickedCard });
               return;
             }
-            var res = await self._tradeCard(box, function () { return engine.buyCardFromShop(player.idx, cid); });
+            var res = await self._stationTrade(box, function () { return engine.buyCardFromShop(player.idx, cid); });
             if (res && res.ok) {
               self.showToast((res.def ? res.def.name : 'カード') + 'を購入しました！');
               self.updateHUD(engine.getState(), (Momo.App && Momo.App.engine) || engine);
@@ -4645,9 +4645,9 @@
 
         var btns = box.querySelectorAll('[data-sell-prop]');
         for (var b = 0; b < btns.length; b++) {
-          btns[b].onclick = function (e) {
+          btns[b].onclick = async function (e) {
             var pid = e.currentTarget.getAttribute('data-sell-prop');
-            var res = engine.sellProperty(playerIdx, pid);
+            var res = await self._stationTrade(box, function () { return engine.sellProperty(playerIdx, pid); });
             if (res && res.ok) {
               self.showToast((res.propName || '物件') + 'を売却しました（+' + formatMoney(res.refund || 0) + '）');
               self.updateHUD(engine.getState(), (Momo.App && Momo.App.engine) || engine);
@@ -4658,6 +4658,7 @@
         self._applySpectatorBanner(box, mirrorOpts);
       }
       render();
+      if (self._modalResolve) self.watchCardView(engine, playerIdx, render);
     }, undefined, mirrorOpts);
   };
 
@@ -7247,7 +7248,7 @@
   // =========================================================================
   // Switch UI 拡張 2: まとめ買い(ミント緑)・100倍乗っ取り・各種駅/イベントモーダル・決算/事件簿
   // =========================================================================
-  UIManager.prototype._switchOpenPropertyBuyModal = function (player, nodeId, engine, mirrorOpts) {
+  UIManager.prototype._switchOpenPropertyBuyModal = function (player, nodeId, engine, mirrorOpts, onTrade) {
     var self = this;
     this.setTurnColor(player.idx);
     var propResult = { done: true, heroEvents: [] };
@@ -7372,14 +7373,17 @@
         }
       }
 
-      function executeBuy(pid) {
+      async function executeBuy(pid) {
         var ref = cardRefs[pid];
         if (spectator || !ref || !ref.btn || ref.btn.disabled) return;
         var mode = ref.btn.getAttribute('data-mode');
-        var res = mode === 'takeover100x'
-          ? engine.takeoverProperty100x(player.idx, nodeId, pid)
-          : engine.buyProperty(player.idx, pid);
+        var res = await self._stationTrade(box, function () {
+          return mode === 'takeover100x'
+            ? engine.takeoverProperty100x(player.idx, nodeId, pid)
+            : engine.buyProperty(player.idx, pid);
+        });
         if (res && res.ok) {
+          if (onTrade) onTrade();
           if (mode === 'takeover100x') {
             statusNote = (res.prop ? res.prop.name : '物件') + ' を100倍乗っ取り！！';
             self.triggerImpactFX({ theme: 'purple', flash: 'purple', telop: '100倍 乗っ取り！！', sub: res.prevOwnerName + 'から強奪買収完了！', speedlines: true, particles: 'lightning', shake: 'heavy', topBanner: true, duration: 1900 });
@@ -7526,10 +7530,13 @@
               btnBulkExec.onclick = async function () {
                 if (btnBulkExec.disabled) return;
                 btnBulkExec.disabled = true;
-                var bRes = await engine.buyPropertiesBulk(player.idx, nodeId, bulkSelectedIds.slice());
+                var bRes = await self._stationTrade(box, function () {
+                  return engine.buyPropertiesBulk(player.idx, nodeId, bulkSelectedIds.slice());
+                });
                 if (!btnBulkExec.isConnected || !self.isModalOpen()) return;
                 btnBulkExec.disabled = false;
                 if (bRes && bRes.ok) {
+                  if (onTrade) onTrade();
                   bulkSelectedIds = [];
                   statusNote = bRes.bought.length + '件をまとめて購入！';
                   if (bRes.boughtMomotaroLand) {
@@ -7585,7 +7592,7 @@
       // Space / Enter / Arrow keyboard navigation inside property buy modal
       var onPropKeyDown = function (e) {
         if (inRoomChat(e.target)) return;
-        if (spectator || !self.isModalOpen() || !box.classList.contains('is-prop-list')) return;
+        if (spectator || self._cardBusy || !self.isModalOpen() || !box.classList.contains('is-prop-list')) return;
         if (self.isRouletteOpen && self.isRouletteOpen()) return;
         var k = e.key;
         if (k === 'Escape' && document.activeElement.classList.contains('prop-bulk-chk')) {
@@ -7625,6 +7632,7 @@
       done.hidden = spectator;
       done.onclick = function () { finish(propResult); };
       updateInPlace(true);
+      self.watchCardView(engine, player.idx, function () { updateInPlace(false); });
     }, propResult, mirrorOpts);
   };
 
@@ -7869,7 +7877,7 @@
           '<div style="margin-top:12px;text-align:right;"><button type="button" id="btn-cb-done" class="teal-pill-btn">とじる [ESC]</button></div>';
         box.querySelectorAll('[data-dep],[data-wdr]').forEach(function (button) {
           button.onclick = async function () {
-            var result = await self._tradeCard(box, function () {
+            var result = await self._stationTrade(box, function () {
               return button.hasAttribute('data-dep') ? engine.depositCardBank(playerIdx, button.dataset.dep) :
                 engine.withdrawCardBank(playerIdx, Number(button.dataset.wdr));
             });
@@ -8306,7 +8314,7 @@
           btns[b].onclick = async function (e) {
             var uid = e.currentTarget.getAttribute('data-sell-uid');
             if (typeof engine.sellCardAtStation === 'function') {
-              var sRes = await self._tradeCard(box, function () { return engine.sellCardAtStation(player.idx, uid); });
+              var sRes = await self._stationTrade(box, function () { return engine.sellCardAtStation(player.idx, uid); });
               if (sRes && sRes.ok) {
                 soldAny = true;
                 self.showToast((sRes.cardName || 'カード') + ' を ' + formatMoney(sRes.sellPrice || sRes.amount || 0) + ' で売却しました！');
