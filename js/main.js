@@ -304,12 +304,7 @@
         return;
       }
 
-      if (Momo.UI.activeScreen === 'gameover' && typeof Momo.UI._gameoverConfirm === 'function') {
-        if (Momo.UI._ceremony) return;
-        if (!target || !target.closest || !target.closest('#btn-gameover-title')) {
-          Momo.UI._gameoverConfirm();
-        }
-      }
+      // Final results accept only the explicit title button or keyboard confirmation.
     });
   };
 
@@ -2399,6 +2394,9 @@
   };
 
   AppController.prototype._cancelPendingWaiters = function () {
+    if (this._pendingCardTrade) this._pendingCardTrade.finish();
+    this._lastCardReply = null;
+    this._shopReceipts = null;
     if (this._pendingGuestBulkPurchase) this._pendingGuestBulkPurchase.finish({ ok: false });
     if (this._pendingHumanWaiter) {
       var w1 = this._pendingHumanWaiter;
@@ -2872,6 +2870,93 @@
     return [state.currentYear, state.currentMonth, state.turnNumber, state.currentPlayerIdx].join(':');
   }
 
+  // A card action is committed only by the host. A repeated request can only
+  // refresh a snapshot, never trade the same card a second time.
+  AppController.prototype._commitCardTrade = function (idx, act) {
+    var engine = this.engine;
+    var kind = 'card_bank_updated';
+    var result;
+    if (act.type === 'buy_card') {
+      kind = 'shop_updated';
+      // Earlier guests send the same purchase token with a new sequence on retries.
+      // Treat it as a receipt for this stop, never as the new card's identity.
+      var epoch = turnEpoch(engine.getState());
+      if (!this._shopReceipts || this._shopReceipts.epoch !== epoch) {
+        this._shopReceipts = { epoch: epoch, seen: new Set() };
+      }
+      var receipt = typeof act.cardUid === 'string' ? act.cardUid.trim() : '';
+      if (receipt && this._shopReceipts.seen.has(receipt)) {
+        result = { ok: false, reason: '購入済みのカードです。' };
+      } else {
+        result = engine.buyCardFromShop(idx, act.cardId, act.replaceUid);
+        if (receipt && result.ok) this._shopReceipts.seen.add(receipt);
+      }
+    } else if (act.type === 'sell_card') {
+      kind = 'card_sold';
+      result = engine.sellCardAtStation(idx, act.cardUid);
+    } else if (act.type === 'card_bank_dep') {
+      result = engine.depositCardBank(idx, act.cardUid);
+    } else if (act.type === 'card_bank_wdr') {
+      var bank = engine.getState().cardBank[idx] || [];
+      var pos = bank.findIndex(function (c) { return c.uid && c.uid === act.cardUid; });
+      result = engine.withdrawCardBank(idx, pos);
+    } else {
+      return { ok: false, reason: 'カード操作を確認できません。' };
+    }
+    if (this._onlineMode && this._isOnlineHost) {
+      this._syncVisuals(false);
+      if (Momo.UI && Momo.UI.refreshCardView) Momo.UI.refreshCardView(engine);
+      var reply = { slot: idx, seq: act.actionSeq, result: result, epoch: turnEpoch(engine.getState()) };
+      if (act.actionSeq) this._lastCardReply = reply;
+      this._broadcastState({ event: kind, playerIdx: idx, cardReply: act.actionSeq ? reply : null });
+    }
+    return result;
+  };
+
+  AppController.prototype._cardStationProxy = function (idx) {
+    var app = this;
+    function trade(act) {
+      if (!app._onlineMode || app._isOnlineHost) return app._commitCardTrade(idx, act);
+      if (idx !== app._localSlotIdx || !app.netAdapter || app._pendingCardTrade) {
+        return { ok: false, reason: 'カードの同期を待っています。' };
+      }
+      return new Promise(function (resolve) {
+        var pending = {
+          seq: app._guestActionSeq + 1, token: app._gameToken, epoch: turnEpoch(app.engine.getState()),
+          finish: function (result) {
+            if (app._pendingCardTrade !== pending) return;
+            clearTimeout(timer);
+            app._pendingCardTrade = null;
+            resolve(result || { ok: false, reason: '手札を再確認してください。' });
+          }
+        };
+        var attempts = 0;
+        function recover() {
+          if (app._pendingCardTrade !== pending) return;
+          if (app.netAdapter && pending.token === app._gameToken) {
+            app.netAdapter.sendAction({ type: 'resync_request' });
+            if (++attempts < 4) { timer = setTimeout(recover, 2300); return; }
+          }
+          pending.finish({ ok: false, reason: '応答がありません。手札と所持金を確認してください。' });
+        }
+        var timer = setTimeout(recover, 1800);
+        app._pendingCardTrade = pending;
+        try { app._sendGuestAction(act); } catch (err) { pending.finish(); }
+      });
+    }
+    return {
+      getState: function () { return app.engine.getState(); },
+      buyCardFromShop: function (_, id, replace) { return trade({ type: 'buy_card', cardId: id, replaceUid: replace || null }); },
+      sellCardAtStation: function (_, uid) { return trade({ type: 'sell_card', cardUid: uid }); },
+      depositCardBank: function (_, uid) { return trade({ type: 'card_bank_dep', cardUid: uid }); },
+      withdrawCardBank: function (_, pos) {
+        var card = (app.engine.getState().cardBank[idx] || [])[pos];
+        if (!card) return { ok: false, reason: '手札を再確認してください。' };
+        return trade({ type: 'card_bank_wdr', cardUid: card.uid });
+      }
+    };
+  };
+
   AppController.prototype._sendGuestAction = function (action) {
     var state = this.engine.getState();
     action.turnEpoch = turnEpoch(state);
@@ -2929,6 +3014,8 @@
       m.commandOpen = !!(this._remoteCommandOpen && exported.phase === 'idle' &&
         !isEndPersonal && m.waitingRemoteSlot === exported.currentPlayerIdx);
       if (m.recovery) {
+        if (this._lastCardReply && this._lastCardReply.slot === m.recipientSlot &&
+            this._lastCardReply.epoch === m.turnEpoch) m.cardReply = this._lastCardReply;
         m.promptId = this._activePrompt ? this._activePrompt.promptId : null;
         if (this._activePrompt && (this._activePrompt.actorIdx === m.recipientSlot || this._activePrompt.canAnyoneAdvance)) {
           m.prompt = this._activePrompt.spec;
@@ -4053,6 +4140,7 @@
     }
 
     if (res.effectType === 'roll') {
+      this._broadcastState({ event: 'card_roll_announce', playerIdx: playerIdx });
       await this._announceCardUsed(token, playerIdx, res.cardName, check.def, false, res.message);
       if (token !== this._gameToken) return { consumedTurn: true };
       var r = res.rollResult;
@@ -4091,7 +4179,9 @@
 
     if (res.openCardBank || res.action === 'open_card_bank') {
       if (typeof Momo.UI.showCardBankModal === 'function') {
-        await Momo.UI.showCardBankModal(this.engine, playerIdx);
+        var bankEngine = this._cardStationProxy(playerIdx);
+        await this._runMirroredModal(playerIdx, { kind: 'card_bank', actorIdx: playerIdx, actorName: player.name },
+          function () { return Momo.UI.showCardBankModal(bankEngine, playerIdx); });
       }
       return { consumedTurn: false };
     }
@@ -4492,6 +4582,7 @@
         var usedDef = pickedDef && pickedDef.name ? pickedDef : ((Momo.ContentData && Momo.ContentData.CARDS_BY_ID && cardRes.cardId) ? Momo.ContentData.CARDS_BY_ID[cardRes.cardId] : null);
         if (cardRes.effectType === 'roll') {
           rollRes = cardRes.rollResult;
+          this._broadcastState({ event: 'card_roll_announce', playerIdx: playerIdx });
           await this._announceCardUsed(token, playerIdx, cardRes.cardName, usedDef, true, cardRes.message);
           if (token !== this._gameToken) return;
           Momo.UI.setTurnControlMode('rolling');
@@ -4747,20 +4838,8 @@
           if (rt100 && rt100.ok && rt100.heroEntranceEvent) queuedHeroEvents.push(rt100.heroEntranceEvent);
           this._syncVisuals(false);
           this._broadcastState({ event: 'prop_updated' });
-        } else if (act.type === 'sell_card') {
-          if (this.engine.sellCardAtStation) this.engine.sellCardAtStation(guestIdx, act.cardUid);
-          this._syncVisuals(false);
-          this._broadcastState({ event: 'card_sold' });
-        } else if (act.type === 'card_bank_dep') {
-          if (this.engine.depositCardBank) this.engine.depositCardBank(guestIdx, act.cardUid);
-          this._syncVisuals(true);
-          this._broadcastState({ event: 'card_bank_updated' });
-        } else if (act.type === 'card_bank_wdr') {
-          var stored = this.engine.getState().cardBank[guestIdx] || [];
-          var bankIdx = act.cardUid ? stored.findIndex(function (c) { return c.uid === act.cardUid; }) : act.bankIdx;
-          if (this.engine.withdrawCardBank) this.engine.withdrawCardBank(guestIdx, bankIdx);
-          this._syncVisuals(true);
-          this._broadcastState({ event: 'card_bank_updated' });
+        } else if (cardAction && act.type !== 'use_prop_card') {
+          this._commitCardTrade(guestIdx, act);
         } else if (act.type === 'modal_choice') {
           this.engine.getState().phase = 'idle';
           this._syncVisuals(true);
@@ -4788,10 +4867,6 @@
               canAnyoneAdvance: false
             });
           }
-        } else if (act.type === 'buy_card') {
-          this.engine.buyCardFromShop(guestIdx, act.cardId, act.replaceUid, act.cardUid || null);
-          this._syncVisuals(false);
-          this._broadcastState({ event: 'shop_updated' });
         } else if (act.type === 'fly_airport') {
           var fRes = this.engine.flyToAirport(guestIdx, act.destNodeId);
           this.engine.getState().phase = 'idle';
@@ -5269,7 +5344,7 @@
           this._broadcastState({ event: 'open_stop_modal', modal: 'card_bank', prompt: spPrompt });
           await this._waitRemoteStopModal(token, playerIdx, { modal: 'card_bank', prompt: spPrompt });
         } else {
-          await this._runMirroredModal(playerIdx, { kind: 'card_bank', actorIdx: playerIdx, actorName: player.name, prompt: spPrompt }, function () { return Momo.UI.showCardBankModal(self.engine, playerIdx); });
+          await this._runMirroredModal(playerIdx, { kind: 'card_bank', actorIdx: playerIdx, actorName: player.name, prompt: spPrompt }, function () { return Momo.UI.showCardBankModal(self._cardStationProxy(playerIdx), playerIdx); });
         }
       } else if (spPrompt.kind === 'dubbing') {
         var dubUid = isCPU
@@ -5752,19 +5827,7 @@
 
   AppController.prototype._handleShopFlow = async function (token, playerIdx, shopCards) {
     var self = this;
-    var shopProxy = {
-      getState: function () { return self.engine.getState(); },
-      buyCardFromShop: function (idx, cardId, repUid) {
-        var r = self.engine.buyCardFromShop(idx, cardId, repUid);
-        if (r && r.ok) {
-          self._syncVisuals(false);
-          if (self._onlineMode && self._isOnlineHost) {
-            self._broadcastState({ event: 'shop_updated', playerIdx: idx });
-          }
-        }
-        return r;
-      }
-    };
+    var shopProxy = this._cardStationProxy(playerIdx);
     while (token === this._gameToken) {
       var st = this.engine.getState();
       var p = st.players[playerIdx];
@@ -5783,7 +5846,7 @@
           actorIdx: playerIdx,
           actorName: p ? p.name : ''
         }, function () {
-          return Momo.UI.openCardSellModal(self.engine.getState().players[playerIdx], self.engine);
+          return Momo.UI.openCardSellModal(self.engine.getState().players[playerIdx], shopProxy);
         });
         if (token !== this._gameToken) break;
         this._syncVisuals(true);
@@ -5963,6 +6026,14 @@
           var prActorIdx = typeof pr.playerIdx === 'number' ? pr.playerIdx : prevIdx;
           var prActorP = (stPassive && stPassive.players) ? stPassive.players[prActorIdx] : null;
           var prIsCpu = !prActorP || !prActorP.isHuman || !!prActorP.isCPU;
+          if (pr.evolution) {
+            await this._showSyncedCutin(token, {
+              sceneType: 'evolution_cutin', actorIdx: prActorIdx, autoCloseMs: 2250,
+              evolution: pr.evolution, kind: pr.evolution.good ? 'good' : 'bad',
+              title: (prActorP ? prActorP.name + '社長の' : '') + 'カードが進化！'
+            });
+            if (token !== this._gameToken) return 'stop';
+          }
           var pParts = [{ t: pr.text || (pr.cardName + ' の効果が発動した！') }];
           if (pr.amount && pr.amount !== 0) {
             pParts.push({ t: ' ' });
@@ -7266,6 +7337,7 @@
 
   AppController.prototype._onGuestStateSync = function (evt) {
     if (!evt || !evt.state || !this.engine) return;
+    if (Momo.UI && Momo.UI.activeScreen === 'gameover') return;
     if (evt.meta && typeof evt.meta.syncSeq === 'number') {
       if (evt.meta.syncSeq <= this._lastGuestSyncSeq) return;
       this._lastGuestSyncSeq = evt.meta.syncSeq;
@@ -7300,15 +7372,14 @@
       evt.state.phase === 'moving' &&
       evt.state.pendingSteps > 0
     );
-    var staleCardModalSync = !!(
-      (incomingPre.event === 'shop_updated' || incomingPre.event === 'card_sold' || incomingPre.event === 'card_bank_updated') &&
-      this._activeMirrorSpec &&
-      this._activeMirrorSpec.actorIdx === this._localSlotIdx &&
-      (this._activeMirrorSpec.kind === 'card_shop' || this._activeMirrorSpec.kind === 'card_sell' || this._activeMirrorSpec.kind === 'card_bank') &&
-      this._guestActionSeq > 0 &&
-      (!incomingPre.ack || (incomingPre.ack[this._localSlotIdx] || 0) < this._guestActionSeq)
-    );
-    if (!keepOptimistic && !staleCardModalSync) {
+    if (keepOptimistic) {
+      // Keep the predicted train position only. Hand and bank always follow the host.
+      evt.state.players.forEach(function (source, i) {
+        curStPre.players[i].cards = Momo.Util.deepClone(source.cards);
+      });
+      curStPre.cardBank = Momo.Util.deepClone(evt.state.cardBank || {});
+      this.engine._syncAllPlayerFlags();
+    } else {
       if (hasRemoteSideEffect || hostAhead || incomingPre.rejectedSlot === this._localSlotIdx || incomingPre.event === 'turn_start' || evt.state.pendingSteps <= 0 || evt.state.phase !== 'moving') {
         this._guestOptimisticQueue = [];
         this._queuedGuestMoveInput = null;
@@ -7330,6 +7401,17 @@
       this.renderer.setOnlineMode(true);
     }
     var incoming = evt.meta || {};
+    var trade = this._pendingCardTrade;
+    if (trade && trade.token === this._gameToken) {
+      var reply = incoming.cardReply;
+      if (reply && reply.slot === this._localSlotIdx && reply.seq === trade.seq && reply.epoch === trade.epoch) {
+        trade.finish(reply.result);
+      } else if ((incoming.rejectedSlot === this._localSlotIdx && incoming.rejectedSeq === trade.seq) ||
+                 turnEpoch(evt.state) !== trade.epoch) {
+        trade.finish({ ok: false, reason: '操作が確定しなかったため、手札を同期しました。' });
+      }
+    }
+    if (Momo.UI && Momo.UI.refreshCardView) Momo.UI.refreshCardView(this.engine);
     var purchase = this._pendingGuestBulkPurchase;
     if (purchase && purchase.token === this._gameToken && incoming.bulkSlot === this._localSlotIdx &&
         incoming.bulkSeq === purchase.seq) {
@@ -7573,17 +7655,9 @@
         });
       } else if (normKind === 'card_shop' && meta && Array.isArray(meta.shopCards)) {
         (async function () {
-          var shopProxy = {
-            getState: function () { return self.engine.getState(); },
-            buyCardFromShop: function (idx, cardId, repUid) {
-              var r = self.engine.buyCardFromShop(idx, cardId, repUid);
-              if (r && r.ok && self.netAdapter) {
-                self._sendGuestAction({ type: 'buy_card', cardId: cardId, replaceUid: repUid || null, cardUid: r.card ? r.card.uid : null });
-              }
-              return r;
-            }
-          };
-          while (true) {
+          var shopProxy = self._cardStationProxy(pIdx);
+          var shopToken = self._gameToken;
+          while (self._gameToken === shopToken) {
             var curShopP = self.engine.getState().players[pIdx];
             var res = await self._runMirroredModal(pIdx, {
               kind: 'card_shop',
@@ -7595,14 +7669,7 @@
             });
             if (!res || res.done) break;
             if (res.openSell && typeof Momo.UI.openCardSellModal === 'function') {
-              var shopSellProxy = {
-                getState: function () { return self.engine.getState(); },
-                sellCardAtStation: function (idx, uid) {
-                  var r = self.engine.sellCardAtStation ? self.engine.sellCardAtStation(idx, uid) : { ok: false };
-                  if (r && r.ok && self.netAdapter) self._sendGuestAction({ type: 'sell_card', cardUid: uid });
-                  return r;
-                }
-              };
+              var shopSellProxy = shopProxy;
               await self._runMirroredModal(pIdx, {
                 kind: 'card_sell',
                 actorIdx: pIdx,
@@ -7638,15 +7705,14 @@
                 ? rep.replaceUid
                 : ((rep && !rep.action && rep.cardUid) ? rep.cardUid : null);
               if (gRepUid) {
-                var bRes = self.engine.buyCardFromShop(pIdx, res.buyCardId, gRepUid);
-                if (bRes && bRes.ok && self.netAdapter) {
-                  self._sendGuestAction({ type: 'buy_card', cardId: res.buyCardId, replaceUid: gRepUid, cardUid: bRes.card ? bRes.card.uid : null });
-                } else if (bRes && bRes.reason) {
+                var bRes = await shopProxy.buyCardFromShop(pIdx, res.buyCardId, gRepUid);
+                if (bRes && !bRes.ok && bRes.reason) {
                   Momo.UI.showToast(bRes.reason);
                 }
               }
             }
           }
+          if (self._gameToken !== shopToken) return;
           self._completedGuestStopKeys[stopModalKey] = true;
           if (self.netAdapter) self._sendGuestAction({ type: 'finish_modal' });
         })();
@@ -7675,19 +7741,7 @@
         });
       } else if (normKind === 'card_bank') {
         this._runMirroredModal(pIdx, { kind: 'card_bank', actorIdx: pIdx, actorName: p.name, prompt: meta.prompt || {} }, function () {
-          return Momo.UI.showCardBankModal({
-            getState: function () { return self.engine.getState(); },
-            depositCardBank: function (idx, uid) {
-              var r = self.engine.depositCardBank(idx, uid);
-              if (r && r.ok && self.netAdapter) self._sendGuestAction({ type: 'card_bank_dep', cardUid: uid });
-              return r;
-            },
-            withdrawCardBank: function (idx, bIdx) {
-              var r = self.engine.withdrawCardBank(idx, bIdx);
-              if (r && r.ok && self.netAdapter) self._sendGuestAction({ type: 'card_bank_wdr', bankIdx: bIdx, cardUid: r.card.uid });
-              return r;
-            }
-          }, pIdx);
+          return Momo.UI.showCardBankModal(self._cardStationProxy(pIdx), pIdx);
         }).then(function () {
           self._completedGuestStopKeys[stopModalKey] = true;
           if (self.netAdapter) self._sendGuestAction({ type: 'finish_modal' });
@@ -7739,14 +7793,7 @@
           if (self.netAdapter) self._sendGuestAction({ type: 'modal_choice', value: choiceVal });
         });
       } else if (normKind === 'card_sell') {
-        var sellProxy = {
-          getState: function () { return self.engine.getState(); },
-          sellCardAtStation: function (idx, uid) {
-            var r = self.engine.sellCardAtStation ? self.engine.sellCardAtStation(idx, uid) : { ok: false };
-            if (r && r.ok && self.netAdapter) self._sendGuestAction({ type: 'sell_card', cardUid: uid });
-            return r;
-          }
-        };
+        var sellProxy = self._cardStationProxy(pIdx);
         this._runMirroredModal(pIdx, { kind: 'card_sell', actorIdx: pIdx, actorName: p.name }, function () {
           return Momo.UI.openCardSellModal(p, sellProxy);
         }).then(function () {

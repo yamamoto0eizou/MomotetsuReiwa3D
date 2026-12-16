@@ -3598,6 +3598,12 @@
   };
 
   UIManager.prototype.closeModal = function (resolveVal) {
+    if (this._cardBusy) {
+      $('modal-box').inert = false;
+      $('modal-box').removeAttribute('aria-busy');
+    }
+    this._watchedCardView = null;
+    this._cardBusy = null;
     var layer = $('modal-layer');
     var box = $('modal-box');
     this._spectatorMode = false;
@@ -3728,7 +3734,7 @@
       };
       self._modalKeyHandler = function (e) {
         if (inRoomChat(e.target)) return;
-        if (self._spectatorMode) return;
+        if (self._spectatorMode || self._cardBusy) return;
         if (e.key === 'Tab') {
           self._trapTab(e, layer);
           return;
@@ -3859,7 +3865,7 @@
                 propResult.heroEvents.push(res.heroEntranceEvent);
               }
               self.showToast((res.propName || '物件') + 'を購入しました！');
-              self.updateHUD(engine.getState(), engine);
+              self.updateHUD(engine.getState(), (Momo.App && Momo.App.engine) || engine);
               render();
             } else if (res && res.reason) {
               self.showToast(res.reason);
@@ -3876,13 +3882,56 @@
     }, propResult, mirrorOpts);
   };
 
+  // Prevent queued double clicks and Escape from confirming a second purchase.
+  UIManager.prototype._tradeCard = async function (box, action) {
+    if (this._spectatorMode || this._cardBusy || !this._modalResolve) return null;
+    var modal = this._modalResolve;
+    this._cardBusy = modal;
+    box.setAttribute('aria-busy', 'true');
+    box.inert = true;
+    try {
+      var result = await action();
+      return this._modalResolve === modal ? result : null;
+    } finally {
+      if (this._cardBusy === modal) {
+        this._cardBusy = null;
+        box.inert = false;
+        box.removeAttribute('aria-busy');
+      }
+    }
+  };
+
+  function handStamp(engine, idx) {
+    var st = engine.getState();
+    var p = st.players[idx];
+    return JSON.stringify([p.money, p.cards, st.cardBank && st.cardBank[idx]]);
+  }
+
+  UIManager.prototype.refreshCardView = function (engine) {
+    var view = this._watchedCardView;
+    if (!view || !this.isModalOpen() || this._cardBusy) return;
+    var stamp = handStamp(engine, view.idx);
+    if (view.stamp !== stamp) {
+      view.stamp = stamp;
+      view.render(engine.getState().players[view.idx]);
+    }
+  };
+
+  UIManager.prototype.watchCardView = function (engine, idx, render) {
+    if (engine && engine.getState() && engine.getState().players[idx]) {
+      this._watchedCardView = { idx: idx, stamp: handStamp(engine, idx), render: render };
+    }
+  };
+
   UIManager.prototype.openCardBagModal = function (player, options, mirrorOpts) {
     var opts = options || {};
     var mOpts = mirrorOpts || (opts.spectatorMode ? opts : null);
+    var self = this;
     var discardMode = !!opts.discardMode;
     this.setTurnColor(player.idx);
 
     return this._openModalPromise(function (box, finish) {
+      function fillBag(player) {
       var cards = player.cards || [];
       var excludeUid = opts.excludeUid || null;
       var rowsHtml = '';
@@ -3911,7 +3960,7 @@
             ? !!(def.isDevil || def.category === 'devil' || def.keepable === false)
             : (isPassive || isDubbingAlone || (opts.disabledCardUids && opts.disabledCardUids.indexOf(inst.uid) >= 0) || (opts.disableMove && def.category === 'move') || (opts.onlyPropertyCards && (def.category !== 'property' || def.id === 'bukken_tobi')));
           var usesLeft = typeof inst.usesLeft === 'number' ? inst.usesLeft : (def.uses || 1);
-          var usesBadge = (def.uses > 1 || def.isShuyu || (typeof inst.usesLeft === 'number' && inst.usesLeft > 1)) ? ('残り' + usesLeft + '回') : '';
+          var usesBadge = inst.turnsLeft ? ('残り' + inst.turnsLeft + '回') : (def.uses > 1 || def.isShuyu || (typeof inst.usesLeft === 'number' && inst.usesLeft > 1)) ? ('残り' + usesLeft + '回') : '';
           rowsHtml +=
             '<button type="button" class="modal-row-item" data-card-uid="' + escapeHtml(inst.uid) + '"' + (isDisabled ? ' disabled' : '') + '>' +
               '<div class="row-main">' +
@@ -3953,6 +4002,10 @@
       $('btn-card-cancel').onclick = function () {
         finish({ action: 'cancel', cardUid: null });
       };
+      self._applySpectatorBanner(box, mOpts);
+      }
+      fillBag(player);
+      self.watchCardView(Momo.App && Momo.App.engine, player.idx, fillBag);
     }, { action: 'cancel', cardUid: null }, mOpts);
   };
 
@@ -4007,7 +4060,8 @@
 
         var sBtns = box.querySelectorAll('[data-shop-card-id]');
         for (var b = 0; b < sBtns.length; b++) {
-          sBtns[b].onclick = function (e) {
+          sBtns[b].onclick = async function (e) {
+            if (isSpectator || self._cardBusy) return;
             var cid = e.currentTarget.getAttribute('data-shop-card-id');
             var pickedCard = null;
             for (var si = 0; si < shopCards.length; si++) {
@@ -4020,10 +4074,10 @@
               finish({ buyCardId: cid, needReplace: true, cardDef: pickedCard });
               return;
             }
-            var res = engine.buyCardFromShop(player.idx, cid);
+            var res = await self._tradeCard(box, function () { return engine.buyCardFromShop(player.idx, cid); });
             if (res && res.ok) {
               self.showToast((res.def ? res.def.name : 'カード') + 'を購入しました！');
-              self.updateHUD(engine.getState(), engine);
+              self.updateHUD(engine.getState(), (Momo.App && Momo.App.engine) || engine);
               render(cid);
             } else if (res && res.reason) {
               self.showToast(res.reason);
@@ -4054,6 +4108,7 @@
         }
       }
       render();
+      self.watchCardView(engine, player.idx, function () { render(); });
     }, { done: true }, mirrorOpts);
   };
 
@@ -4595,7 +4650,7 @@
             var res = engine.sellProperty(playerIdx, pid);
             if (res && res.ok) {
               self.showToast((res.propName || '物件') + 'を売却しました（+' + formatMoney(res.refund || 0) + '）');
-              self.updateHUD(engine.getState(), engine);
+              self.updateHUD(engine.getState(), (Momo.App && Momo.App.engine) || engine);
               render();
             }
           };
@@ -4631,6 +4686,8 @@
       this.openCardReplaceModal(p, spec.newCardDef || spec.cardDef || {}, spec.options || {}, mirrorOpts);
     } else if (spec.kind === 'card_shop') {
       this.openCardShopModal(p, spec.shopCards || [], engine, mirrorOpts);
+    } else if (spec.kind === 'card_sell') {
+      this.openCardSellModal(p, engine, mirrorOpts);
     } else if (spec.kind === 'unchi_tile') {
       this.openUnchiTargetModal(engine, mirrorOpts);
     } else if (spec.kind === 'target_player') {
@@ -4895,7 +4952,7 @@
               ((pl.cards && pl.cards.length)
                 ? pl.cards.map(function (c) {
                     var def = Momo.ContentData.CARDS_BY_ID[c.id];
-                    return escapeHtml(def ? def.name : c.id);
+                    return escapeHtml(def ? def.name : c.id) + (c.turnsLeft ? '（残り' + c.turnsLeft + '回）' : '');
                   }).join('、')
                 : 'なし') +
             '</div>' +
@@ -5160,7 +5217,6 @@
           root.dataset.cut = cut.id;
           if (cut.party) root.classList.add('cine-celebrating');
           root.style.setProperty('--beat', Math.round(span) + 'ms');
-          if (kind === 'finale' && cut.id.indexOf('race-') !== 0) root.classList.add('cine-race-finished');
           shot.innerHTML = (cut.title ? '<header><span class="cine-overline">' + escapeHtml(cut.label) +
             '</span><h2>' + escapeHtml(cut.title) + '</h2></header>' : '') + (cut.body || '');
           dialog.textContent = cut.line || '';
@@ -5182,22 +5238,16 @@
         }
         return;
       }
-      if (kind === 'finale' && elapsed >= openAt + 650 && !control.ready) {
-        control.ready = true;
-        button.textContent = '演出をスキップ';
-        button.classList.remove('hidden');
-      }
       scheduleNext();
     }
     var control = { kind: kind, ready: false, close: close, skip: function () {
-      if (kind === 'finale' && control.ready) finish(true);
+      if (kind === 'settlement') finish(true);
     } };
     ui._ceremony = control;
     if (button) {
       button.onclick = function (event) {
         event.stopPropagation();
-        if (kind === 'finale') control.skip();
-        else if (control.ready) ui.triggerCutinAdvance();
+        if (control.ready) ui.triggerCutinAdvance();
       };
     }
     scheduleNext();
@@ -5267,49 +5317,6 @@
     });
   }
 
-  function finaleCeremony(ui, ranks, state, screen, onReveal) {
-    if (!ranks || !ranks.length) return;
-    var years = (state && state.totalYears) || 1;
-    var reduced = prefersReducedMotion();
-    var winner = ranks[0];
-    var racers = ranks.slice().sort(function (a, b) { return a.idx - b.idx; });
-    var cuts = [];
-    var runtime = 0;
-    function add(ms, cut) {
-      cut.at = runtime;
-      cuts.push(cut);
-      runtime += ms;
-    }
-    function resultTicket(row, index) {
-      var person = state && state.players && state.players[row.idx];
-      var color = sceneColor(row.idx);
-      var place = index === 0 ? getIconSVG('trophy', '#ffcf56', 34) + '優勝' : '第' + (index + 1) + '位';
-      return '<div class="result-ticket" style="--company:' + color + '">' +
-        '<div class="result-place">' + place + '</div>' +
-        scenePortrait(person && person.charId || row.charId, color) +
-        '<div class="result-lines"><b>' + escapeHtml(row.name) + '社長</b>' +
-        '<span>総資産　' + sceneMoney(row.totalAssets) + '</span></div></div>';
-    }
-    add(reduced ? 1000 : 1900, { id: 'race-start', label: years + '年間の旅', title: '最終結果発表！',
-      line: '最後の決算が終わりました。総資産の順位を発表します！' });
-    if (!reduced) add(1200, { id: 'race-suburb', label: '総資産ランキング', title: 'いよいよ発表！',
-      line: '各社の列車が、表彰台に向かいます！' });
-    for (var index = ranks.length - 1; index > 0; index--) {
-      var row = ranks[index];
-      add(reduced ? 1350 : 1950, { id: 'place-' + (index + 1), label: years + '年間の総資産', title: '',
-        body: resultTicket(row, index),
-        line: '第' + (index + 1) + '位は ' + row.name + '社長！　所有物件は' + (row.propertyCount || 0) + '件です。' });
-    }
-    add(reduced ? 650 : 1450, { id: 'anticipation', label: '最終順位', title: '栄えある優勝は…',
-      line: 'いよいよ、最後の列車が入ります！' });
-    add(reduced ? 2550 : 3900, { id: 'champion', party: true, label: '総資産 第１位', title: '',
-      body: resultTicket(winner, 0), line: winner.name + '社長、優勝おめでとうございます！' });
-    cuts.forEach(function (cut) { cut.at /= runtime; });
-    playCeremony(ui, 'finale', screen, '', cuts, runtime + 390, onReveal, {
-      actorIdx: winner.idx, rankings: ranks, racers: racers, years: years
-    });
-  }
-
   UIManager.prototype.isCutinOpen = function () {
     return !$('cutin-layer').classList.contains('hidden');
   };
@@ -5356,7 +5363,7 @@
     var layer = $('cutin-layer');
     if (layer) {
       layer.classList.add('hidden');
-      layer.classList.remove('is-news-studio', 'is-news-broadcast');
+      layer.classList.remove('is-news-studio', 'is-news-broadcast', 'is-evolution');
     }
     this._dismissEventStage(layer);
     if (this._cutinResolve) {
@@ -5410,7 +5417,18 @@
     layer.classList.toggle('is-news-broadcast', isNews);
     layer.classList.toggle('is-news-studio', isStudio);
 
-    if (isStudio) {
+    var evo = stType === 'evolution_cutin' && data.evolution;
+    layer.classList.toggle('is-evolution', !!evo);
+    if (evo) {
+      frame.innerHTML = '<button id="btn-cutin-next" type="button" class="evo-scene ' + kindClass + '">' +
+        '<span class="evo-title">' + escapeHtml(data.title) + '</span>' +
+        '<span class="evo-cards"><span>' + escapeHtml(evo.from) + '</span><i>➜</i><strong>' +
+        '<svg viewBox="0 0 120 84" aria-hidden="true">' + (evo.good ?
+          '<path fill="#fffaf2" d="M57 53 Q36 18 6 17 Q7 49 22 45 Q15 60 40 59 L54 69 M63 53 Q84 18 114 17 Q113 49 98 45 Q105 60 80 59 L66 69"/><ellipse cx="60" cy="13" rx="24" ry="8" fill="none" stroke="#ffdf4b" stroke-width="7"/>' :
+          '<path fill="#ff6686" d="M51 38 Q21 9 10 6 Q6 31 38 50 L13 57 L36 64 L48 76 M69 38 Q99 9 110 6 Q114 31 82 50 L107 57 L84 64 L72 76"/>') +
+        '<path fill="#ffdd50" d="M60 23 L69 42 L91 44 L75 59 L79 80 L60 70 L41 80 L45 59 L29 44 L51 42Z"/></svg>' +
+        escapeHtml(evo.to) + '</strong></span><span class="evo-next">次の手番から 全' + escapeHtml(String(evo.turns)) + '回</span></button>';
+    } else if (isStudio) {
       var anchorId = data.charId || (isNews ? 'announcer' : 'momotaro');
       var anchorHtml = getCharSVG(anchorId, 260);
       var monitorTheme = data.kind === 'bad' ? 'is-bad' : (data.kind === 'good' ? 'is-good' : 'is-info');
@@ -7374,7 +7392,7 @@
             }
           }
           if (res.heroEntranceEvent) propResult.heroEvents.push(res.heroEntranceEvent);
-          self.updateHUD(engine.getState(), engine);
+          self.updateHUD(engine.getState(), (Momo.App && Momo.App.engine) || engine);
           updateInPlace(true);
         } else if (res && res.reason) {
           statusNote = res.reason;
@@ -7524,7 +7542,7 @@
                       propResult.heroEvents.push(bRes.heroEvents[bhe]);
                     }
                   }
-                  self.updateHUD(engine.getState(), engine);
+                  self.updateHUD(engine.getState(), (Momo.App && Momo.App.engine) || engine);
                   updateInPlace(true);
                 } else if (bRes && bRes.reason) self.showToast(bRes.reason);
               };
@@ -7685,7 +7703,7 @@
       function finish() {
         clearTimeout(timer);
         if (self._settlementPresentation === presentation) {
-          if (self._ceremony) self._ceremony.close();
+          if (self._ceremony && self._ceremony.kind === 'settlement') self._ceremony.close();
           self._settlementConfirm = null;
         }
         resolve(true);
@@ -7747,16 +7765,14 @@
     var content = $('gameover-content');
     content.innerHTML =
       '<div class="cream-panel podium-card">' +
-        '<div class="settlement-year-pill" style="display:inline-flex;align-items:center;gap:8px;">' + getIconSVG('trophy', null, 18) + '<span>' + (state ? state.totalYears : 3) + '年間の大激闘 終了！</span></div>' +
-        '<h2 class="settlement-gold-title" style="font-size:30px;letter-spacing:0.06em;">優勝：' + escapeHtml(winner.name) + '社長！</h2>' +
-        '<div class="podium-winner-hero">' + getCharSVG(charId, 84) + '<div style="font-size:18px;font-weight:900;color:#b45309;">最終総資産: ' + escapeHtml(formatMoney(winner.totalAssets)) + '</div></div>' +
-        '<div class="podium-list">' + rowsHtml + '</div>' + jikenHtml +
-        '<button type="button" id="btn-gameover-title" class="btn-start-cta" style="margin-top:8px;">タイトルへもどる [ENTER]</button>' +
-      '</div>';
+        '<div class="podium-lead"><div class="settlement-year-pill">' + getIconSVG('trophy', null, 18) + ' ' + (state ? state.totalYears : 3) + '年間の大激闘 終了！</div>' +
+        '<h2 class="settlement-gold-title">優勝　' + escapeHtml(winner.name) + '社長！</h2>' +
+        '<div class="podium-winner-hero">' + getCharSVG(charId, 84) + '総資産 ' + escapeHtml(formatMoney(winner.totalAssets)) + '</div></div>' +
+        '<div class="podium-layout"><div class="podium-list">' + rowsHtml + '</div>' + jikenHtml + '</div>' +
+      '</div><button type="button" id="btn-gameover-title" class="btn-start-cta">タイトルへもどる [ENTER]</button>';
     var screen = $('gameover-screen');
     screen.classList.remove('hidden');
-    finaleCeremony(this, rankings, state, screen, function (skipped) {
-      if (skipped) return;
+    Momo.Finale.play(this, rankings && rankings.length ? rankings : [winner], state || {}, screen, function () {
       content.querySelectorAll('.jikenbo-card').forEach(function (card, i) { card.style.setProperty('--i', i); });
       content.querySelector('.podium-card').classList.add('cine-awards-reveal');
     });
@@ -7766,10 +7782,7 @@
       var done = false;
       function finishGo() {
         if (done) return;
-        if (selfGo._ceremony && selfGo._ceremony.kind === 'finale') {
-          selfGo._ceremony.skip();
-          return;
-        }
+        if (btn.disabled || (selfGo._ceremony && selfGo._ceremony.kind === 'finale')) return;
         done = true;
         selfGo._gameoverConfirm = null;
         selfGo._gameOverConfirm = null;
@@ -7830,7 +7843,7 @@
       var rem = (def && typeof def.uses === 'number' && def.uses > 1 && cd && typeof cd.usesLeft === 'number')
         ? (' (残' + cd.usesLeft + '回)')
         : '';
-      return nm + rem;
+      return nm + (cd && cd.turnsLeft ? ' (残' + cd.turnsLeft + '回)' : rem);
     }
     return this._openModalPromise(function (box, finish) {
       function render() {
@@ -7854,14 +7867,22 @@
             '<div><div style="font-weight:900;margin-bottom:6px;">金庫 (' + bank.length + '/16枚)</div>' + (bHtml || '<div>なし</div>') + '</div>' +
           '</div>' +
           '<div style="margin-top:12px;text-align:right;"><button type="button" id="btn-cb-done" class="teal-pill-btn">とじる [ESC]</button></div>';
-        var ds = box.querySelectorAll('[data-dep]');
-        for (var di = 0; di < ds.length; di++) ds[di].onclick = function (e) { var r = engine.depositCardBank(playerIdx, e.currentTarget.getAttribute('data-dep')); if (!r.ok) self.showToast(r.reason); render(); };
-        var ws = box.querySelectorAll('[data-wdr]');
-        for (var wi = 0; wi < ws.length; wi++) ws[wi].onclick = function (e) { var r = engine.withdrawCardBank(playerIdx, parseInt(e.currentTarget.getAttribute('data-wdr'), 10)); if (!r.ok) self.showToast(r.reason); render(); };
+        box.querySelectorAll('[data-dep],[data-wdr]').forEach(function (button) {
+          button.onclick = async function () {
+            var result = await self._tradeCard(box, function () {
+              return button.hasAttribute('data-dep') ? engine.depositCardBank(playerIdx, button.dataset.dep) :
+                engine.withdrawCardBank(playerIdx, Number(button.dataset.wdr));
+            });
+            if (!result) return;
+            if (!result.ok) self.showToast(result.reason);
+            render();
+          };
+        });
         $('btn-cb-done').onclick = function () { finish(true); };
         self._applySpectatorBanner(box, mirrorOpts);
       }
       render();
+      self.watchCardView(engine, playerIdx, function () { render(); });
     }, true, mirrorOpts);
   };
 
@@ -8254,13 +8275,13 @@
         for (var i = 0; i < cards.length; i++) {
           var c = cards[i];
           var def = (Momo.ContentData && Momo.ContentData.CARDS_BY_ID && Momo.ContentData.CARDS_BY_ID[c.id]) || { name: c.name || c.id, price: 400, category: 'other' };
-          var isDevil = def.category === 'devil' || def.unsellable === true || c.id === 'devil' || c.id === 'king_devil' || c.id === 'little_devil';
+          var isDevil = def.category === 'devil' || def.sellPrice === 0 || def.unsellable === true || c.id === 'devil' || c.id === 'king_devil' || c.id === 'little_devil';
           var sellPrice = (typeof def.sellPrice === 'number' && def.sellPrice > 0)
             ? def.sellPrice
             : Math.max(100, Math.round((def.price || 200) * 0.5));
           rows +=
             '<button type="button" class="modal-row-item' + (isDevil ? ' is-unaffordable' : '') + '" data-sell-uid="' + escapeHtml(c.uid || c.id) + '"' + (isDevil ? ' disabled' : '') + '>' +
-              '<div class="row-main"><div class="row-title">' + escapeHtml(def.name) + '</div><div class="row-sub">' + (isDevil ? 'デビル系カードは売却できません' : escapeHtml(def.desc || '')) + '</div></div>' +
+              '<div class="row-main"><div class="row-title">' + escapeHtml(def.name) + '</div><div class="row-sub">' + (isDevil ? 'このカードは売却できません' : escapeHtml(def.desc || '')) + '</div></div>' +
               '<div class="row-meta"><span class="price-label">' + (isDevil ? '売却不可' : ('+' + formatMoney(sellPrice))) + '</span></div>' +
             '</button>';
         }
@@ -8282,14 +8303,14 @@
           '</div>';
         var btns = box.querySelectorAll('[data-sell-uid]');
         for (var b = 0; b < btns.length; b++) {
-          btns[b].onclick = function (e) {
+          btns[b].onclick = async function (e) {
             var uid = e.currentTarget.getAttribute('data-sell-uid');
             if (typeof engine.sellCardAtStation === 'function') {
-              var sRes = engine.sellCardAtStation(player.idx, uid);
+              var sRes = await self._tradeCard(box, function () { return engine.sellCardAtStation(player.idx, uid); });
               if (sRes && sRes.ok) {
                 soldAny = true;
                 self.showToast((sRes.cardName || 'カード') + ' を ' + formatMoney(sRes.sellPrice || sRes.amount || 0) + ' で売却しました！');
-                self.updateHUD(engine.getState(), engine);
+                self.updateHUD(engine.getState(), (Momo.App && Momo.App.engine) || engine);
                 render();
               } else if (sRes && sRes.reason) {
                 self.showToast(sRes.reason);
@@ -8307,6 +8328,7 @@
         self._applySpectatorBanner(box, mirrorOpts);
       }
       render();
+      self.watchCardView(engine, player.idx, function () { render(); });
     }, { done: true, soldAny: false }, mirrorOpts);
   };
 

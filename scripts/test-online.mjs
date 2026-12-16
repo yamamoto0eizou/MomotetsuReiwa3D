@@ -6,9 +6,12 @@ import assert from 'node:assert/strict';
 function client() {
   const ctx = vm.createContext({ console, document: { addEventListener() {} }, clearTimeout, setTimeout });
   ctx.window = ctx;
-  for (const file of ['config', 'map_data', 'cards_events_data', 'engine', 'main']) {
+  for (const file of ['config', 'map_data', 'cards_events_data', 'engine', 'main', 'finale']) {
     vm.runInContext(readFileSync(new URL('../js/' + file + '.js', import.meta.url), 'utf8'), ctx, { filename: file });
   }
+  const random = vm.runInContext('Math', ctx);
+  const normal = random.random;
+  ctx.Momo.setRoll = value => { random.random = value == null ? normal : () => value; };
   return ctx.Momo;
 }
 const host = client();
@@ -85,6 +88,7 @@ const order = buy();
 await runModal(shop, [order, order, buy()]);
 assert.equal(p.money, before-host.ContentData.CARDS_BY_ID.buttobi.price);
 assert.equal(p.cards.length, 4);
+assert.notEqual(p.cards.at(-1).uid,'test-purchase');
 assert.equal(sent.filter(e => e.meta.event==='action_rejected').length, 3);
 assert.equal(hands(sent.at(-1).state), hands(peer.getState()));
 const first = p.cards[0].uid;
@@ -220,4 +224,107 @@ console.log('PASS goal awards, cash, Honolulu and one-time save migration');
   }
   def.actions = original;
   console.log('PASS special zones and prevention of consecutive repeats');
+}
+
+
+{
+  const settings = [
+    ['angel',5,.12,'michael'],['michael',3,0,null],
+    ['mini_devil',4,.15,'devil'],['devil',3,.08,'king_devil'],['king_devil',2,0,null]
+  ];
+  const s = engine.initNewGame({mode:'classic',isOnline:true,playerCount:2});
+  const p = s.players[0];
+  for(const [id,duration,chance,target] of settings) {
+    const def=host.ContentData.CARDS_BY_ID[id];
+    assert.equal(def.evolutionChance,chance);
+    assert.equal(def.durationTurns,duration);
+    assert.equal(def.evolvesTo,target);
+    p.cards=[];
+    const card=engine._giveCard(p,id,false,'テスト').card;
+    assert.equal(card.turnsLeft,duration);
+    host.setRoll(chance);
+    for(let left=duration;left>0;left--) {
+      if(left===1) host.setRoll(0);
+      const cash=p.money, effects=engine._runPassiveCards(p);
+      assert.equal(effects.length,1);
+      assert.equal(effects[0].amount,p.money-cash);
+      assert.equal(effects[0].amount>0,!def.isDevil);
+      assert.equal(effects[0].evolution,undefined);
+      assert.equal(p.cards.length,left===1 ? 0 : 1);
+      if(left>1) assert.equal(card.turnsLeft,left-1);
+      sync();
+    }
+    if(target) {
+      host.setRoll(chance-.000001);
+      const {card}=engine._giveCard(p,id,false,'テスト'), uid=card.uid;
+      const trigger=engine._runPassiveCards(p);
+      assert.equal(trigger.length,1);
+      assert.equal(trigger[0].type,id);
+      assert.equal(trigger[0].evolution.to,host.ContentData.CARDS_BY_ID[target].name);
+      assert.equal(p.cards[0].uid,uid);
+      assert.equal(card.id,target);
+      assert.equal(card.turnsLeft,host.ContentData.CARDS_BY_ID[target].durationTurns);
+      sync();
+    }
+  }
+  host.setRoll(.8);
+  p.cards=[];
+  const angel=engine._giveCard(p,'angel',false).card;
+  engine._runPassiveCards(p);
+  assert.equal(engine.depositCardBank(0,angel.uid).ok,true);
+  assert.equal(engine._runPassiveCards(p).length,0);
+  sync();
+  assert.equal(peer.getState().cardBank[0][0].turnsLeft,4);
+  const legacy=JSON.parse(JSON.stringify(engine.exportState()));
+  delete legacy.cardBank[0][0].turnsLeft;
+  peer.importState(legacy);
+  assert.equal(peer.getState().cardBank[0][0].turnsLeft,5);
+  engine.withdrawCardBank(0,0);
+  assert.equal(angel.turnsLeft,4);
+  const michael=engine._giveCard(p,'michael',false).card;
+  assert.equal(engine.sellCardAtStation(0,michael.uid).ok,false);
+  const devil=engine._giveCard(p,'devil',false).card;
+  assert.equal(engine.depositCardBank(0,devil.uid).ok,false);
+  p.zekkochoTurns=1;
+  const turn=engine.endTurn();
+  assert.equal(turn.passiveResults.some(e=>e.type==='zekkocho_purge'),true);
+  assert.equal(p.cards.some(c=>c.id==='devil'),false);
+  assert.equal(angel.turnsLeft,3);
+  sync();
+  host.setRoll(null);
+  p.cards=[];
+  for(let i=0;i<engine._getMaxCards();i++)engine._giveCard(p,i===0?'buttobi':'king_devil',false);
+  const report=engine._giveDevilCards(p,3,false);
+  assert.ok(report.includes(host.ContentData.CARDS_BY_ID.buttobi.name));
+  assert.ok(report.includes(host.ContentData.CARDS_BY_ID.mini_devil.name));
+  const snapshot=hands(s);
+  assert.match(engine._giveDevilCards(p,3,false),/変わらなかった/);
+  assert.equal(hands(s),snapshot);
+  sync();
+  console.log('PASS exact durations, evolution thresholds, last turn, bank, save migration and full-hand events');
+}
+for (let n=2;n<=8;n++) {
+  const rows=Array.from({length:n},(_,i)=>({idx:n-i-1}));
+  const cuts=host.Finale.sequence(rows);
+  assert.equal(cuts[0].at,0);
+  assert.equal(cuts.at(-1).end,60);
+  const gone=cuts.filter(s=>s.id==='out');
+  assert.equal(gone.length,n-1);
+  for(let i=0;i<cuts.length;i++){
+    assert.ok(cuts[i].end>cuts[i].at);
+    if(i) assert.ok(Math.abs(cuts[i-1].end-cuts[i].at)<1e-8);
+  }
+  gone.forEach((s,i)=>{assert.equal(s.actor,rows[n-1-i]);assert.equal(s.left,n-i);});
+  assert.equal(cuts.at(-1).actor,rows[0]);
+}
+console.log('PASS contiguous 60-second finales and unique eliminations for 2–8 players');
+
+{
+  const st = engine.initNewGame({mode:'classic',playerCount:3});
+  assert.equal(engine.getJikenboAwards().length,0);
+  st.players[1].stats.goals=st.players[2].stats.goals=2;
+  const awards=engine.getJikenboAwards();
+  assert.equal(awards.length,1);
+  assert.equal(awards[0].winner,st.players.slice(1).map(p=>p.name).join('・'));
+  console.log('PASS zero records and shared awards');
 }

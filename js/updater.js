@@ -3,7 +3,7 @@
 
   var Momo = (global.Momo = global.Momo || {});
 
-  var CURRENT_VERSION = '2026.12.15.4';
+  var CURRENT_VERSION = '2026.12.16.1';
   var DEFAULT_UPDATE_BASE_URL = 'https://raw.githubusercontent.com/yamamoto0eizou/MomotetsuReiwa3D/main/';
   var PAGES_URL = 'https://yamamoto0eizou.github.io/MomotetsuReiwa3D/';
   var DRIVE_MANIFEST_ID = '';

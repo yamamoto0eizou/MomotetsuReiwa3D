@@ -1484,6 +1484,23 @@
       CARDS_BY_ID[extraCard.id] = extraCard;
     }
   }
+  // 進化は最終回以外の入出金後に1回。カード説明と抽選が同じ設定を参照する。
+  [
+    ['angel', 5, 'michael', 0.12, '手番終了時にお小遣いをもらう。'],
+    ['michael', 3, null, 0, '手番終了時に高額のボーナスをもらう。'],
+    ['mini_devil', 4, 'devil', 0.15, '手番終了時に少額を奪われる。'],
+    ['devil', 3, 'king_devil', 0.08, '手番終了時に持ち金を奪われる。'],
+    ['king_devil', 2, null, 0, '手番終了時に大金を奪われる。']
+  ].forEach(function (rule) {
+    var def = CARDS_BY_ID[rule[0]];
+    def.durationTurns = rule[1];
+    def.evolvesTo = rule[2];
+    def.evolutionChance = rule[3];
+    def.desc = rule[4] + '全' + rule[1] + '回。' +
+      (rule[2] ? '最終回を除き毎回' + Math.round(rule[3] * 100) + '％で' + CARDS_BY_ID[rule[2]].name + 'に進化。' : '') +
+      (def.isDevil ? 'おはらいで消去可能。' : '');
+  });
+
   if (CARDS_BY_ID.pato) {
     CARDS_BY_ID.pato.desc = 'スリの銀次をサイレン出動で完全撃退！持ってて安心の防犯カード。';
   }

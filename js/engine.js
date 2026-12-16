@@ -125,11 +125,20 @@
     var def = cardsById[cardId];
     if (!def) return null;
     var customUid = (typeof forcedUidOpt === 'string' && forcedUidOpt.trim()) ? forcedUidOpt.trim() : '';
-    return {
+    return ensureCardTimer({
       uid: customUid || uid('card'),
       id: def.id,
       usesLeft: typeof def.uses === 'number' ? def.uses : 1
-    };
+    });
+  }
+
+  function ensureCardTimer(card) {
+    var def = getCardDef(card);
+    if (def && def.durationTurns) {
+      if (!Number.isInteger(card.turnsLeft) || card.turnsLeft < 1) card.turnsLeft = def.durationTurns;
+      card.turnsLeft = Math.min(card.turnsLeft, def.durationTurns);
+    }
+    return card;
   }
 
   function getCardDef(cardOrId) {
@@ -1554,6 +1563,21 @@
     return null;
   };
 
+  Engine.prototype._giveDevilCards = function (player, count, random) {
+    var ids = ['mini_devil', 'devil', 'king_devil'];
+    var received = [], lost = [];
+    for (var i = 0; i < count; i++) {
+      var id = ids[random ? Math.floor(Math.random() * ids.length) : i % ids.length];
+      var given = this._giveCard(player, id, true, '貧乏神');
+      if (!given.ok) break;
+      received.push(given.def.name);
+      if (given.replacedName) lost.push(given.replacedName);
+    }
+    if (!received.length) return '　すでにデビル系で満杯！ 手札は変わらなかった。';
+    return '　追加【' + received.join('・') + '】' +
+      (lost.length ? '　失ったカード【' + lost.join('・') + '】' : '');
+  };
+
   Engine.prototype._giveCard = function (player, cardId, allowReplaceIfDevil, source) {
     var def = getCardDef(cardId);
     var inst = createCardInstance(cardId);
@@ -1572,7 +1596,7 @@
         if (!d || !d.isDevil) {
           player.cards.splice(i, 1, inst);
           this._syncPlayerFlags(player);
-          return { ok: true, overflow: true, replaced: true, card: inst, cardId: def.id, def: def };
+          return { ok: true, overflow: true, replaced: true, replacedName: d ? d.name : "不明なカード", card: inst, cardId: def.id, def: def };
         }
       }
     }
@@ -4215,6 +4239,7 @@
         return { ok: true, effectType: 'dubbing', cardId: def.id, cardName: def.name, message: '複製できるカードがありませんでした。', events: events };
       }
       var dupRes = this._giveCard(p, copySource.id, false, 'ダビングカード');
+      if (dupRes.ok && copySource.turnsLeft) dupRes.card.turnsLeft = copySource.turnsLeft;
       var cDef = getCardDef(copySource);
       return {
         ok: true,
@@ -4293,7 +4318,10 @@
       var stolenCard = pickRandom(stealPool);
       this._removeCardByUid(kTarget, stolenCard.uid);
       var scDef = getCardDef(stolenCard);
-      this._giveCard(p, stolenCard.id, false, '刀狩り');
+      // Transfer the physical card with its original UID, uses and remaining turns.
+      stolenCard.source = '刀狩り';
+      p.cards.push(stolenCard);
+      this._syncPlayerFlags(p);
       return {
         ok: true,
         effectType: 'katanagari',
@@ -4717,31 +4745,60 @@
     };
   };
 
+  // 所持者の手番終了ごとに1回。入出金を済ませた後に期限・進化を判定する。
   Engine.prototype._runPassiveCards = function (p) {
-    var results = [];
+    this._ensureSwitchState();
+    if (!p || !Array.isArray(p.cards)) return [];
     var year = this.state.currentYear || 1;
-    var cardsCopy = p.cards.slice();
-    for (var i = 0; i < cardsCopy.length; i++) {
-      var c = cardsCopy[i];
-      if (!c) continue;
-      if (c.id === 'angel') {
-        var gain = roundToHundred(300 + year * 150 + Math.random() * 200);
-        p.money += gain;
-        results.push({ type: 'angel', playerIdx: p.idx, cardName: 'エンジェルカード', amount: gain, text: 'エンジェルが幸福のお小遣いを届けてくれた！' });
-      } else if (c.id === 'mini_devil') {
-        var mLoss = roundToHundred(200 + year * 100);
-        p.money -= mLoss;
-        results.push({ type: 'mini_devil', playerIdx: p.idx, cardName: 'ミニデビルカード', amount: -mLoss, text: 'ミニデビルが持ち金をこっそり持ち去った！' });
-      } else if (c.id === 'devil') {
-        var dLoss = roundToHundred(500 + year * 250);
-        p.money -= dLoss;
-        results.push({ type: 'devil', playerIdx: p.idx, cardName: 'デビルカード', amount: -dLoss, text: 'デビルがニヤリと笑って資金を奪っていった！' });
-      } else if (c.id === 'king_devil') {
-        var kLoss = roundToHundred(2000 + year * 800);
-        p.money -= kLoss;
-        results.push({ type: 'king_devil', playerIdx: p.idx, cardName: 'キングデビルカード', amount: -kLoss, text: 'キングデビルが巨額の資金を容赦なく奪い去った！' });
+    var results = [], removed = [], purge = [];
+    var lucky = p.zekkochoTurns > 0 || (p.buffs && p.buffs.chouZekkochoTurns > 0);
+    p.cards.forEach(function (card) {
+      var def = getCardDef(card);
+      if (!def) return;
+      if (lucky && (def.isDevil || def.category === 'devil')) {
+        purge.push(def.name);
+        removed.push(card);
+        return;
       }
-    }
+      if (!def.durationTurns) return;
+      ensureCardTimer(card);
+      var amount;
+      switch (card.id) {
+        case 'angel': amount = 300 + year * 150 + Math.random() * 200; break;
+        case 'michael': amount = 2800 + year * 900; break;
+        case 'mini_devil': amount = -(200 + year * 100); break;
+        case 'devil': amount = -(500 + year * 250); break;
+        case 'king_devil': amount = -(2000 + year * 800); break;
+        default: return;
+      }
+      amount = Math.sign(amount) * roundToHundred(Math.abs(amount));
+      p.money += amount;
+      var effect = {
+        type: card.id, cardName: def.name, playerIdx: p.idx, amount: amount, uid: card.uid,
+        text: amount > 0 ? '天から贈り物が届いた！' : '持ち金を奪われた！'
+      };
+      card.turnsLeft--;
+      if (!card.turnsLeft) {
+        removed.push(card);
+        effect.expired = true;
+        effect.text += '　' + def.name + 'は役目を終えて消えた。';
+      } else if (def.evolvesTo && Math.random() < def.evolutionChance) {
+        var next = getCardDef(def.evolvesTo);
+        card.id = next.id;
+        card.source = def.name + 'から進化';
+        card.turnsLeft = next.durationTurns;
+        card.usesLeft = next.uses || 1;
+        effect.evolution = { from: def.name, to: next.name, turns: card.turnsLeft, good: !!next.isAngel };
+        effect.text += '　次の手番から' + next.name + 'が' + card.turnsLeft + '回発動！';
+      } else {
+        effect.text += '　あと' + card.turnsLeft + '回。';
+      }
+      results.push(effect);
+    });
+    if (removed.length) p.cards = p.cards.filter(function (card) { return removed.indexOf(card) < 0; });
+    if (purge.length) results.push({ type: 'zekkocho_purge', playerIdx: p.idx,
+      text: '絶好調の黄金オーラで【' + purge.join('・') + '】が消滅した！' });
+    this._syncPlayerFlags(p);
     return results;
   };
 
@@ -5110,10 +5167,9 @@
     this.state.stepHistory = [];
 
     if (p.sleepTurns > 0) p.sleepTurns -= 1;
+    var passiveResults = this._runPassiveCards(p);
     if (p.zekkochoTurns > 0) p.zekkochoTurns -= 1;
     if (p.gyuhoTurns > 0) p.gyuhoTurns -= 1;
-
-    var passiveResults = this._runPassiveCards(p);
     for (var pr = 0; pr < passiveResults.length; pr++) {
       events.push(passiveResults[pr]);
     }
@@ -5613,9 +5669,11 @@
         if (typeof rc.usesLeft !== 'number' || !isFinite(rc.usesLeft)) {
           rc.usesLeft = typeof cDef.uses === 'number' ? cDef.uses : 1;
         }
-        normCards.push(rc);
+        normCards.push(ensureCardTimer(rc));
       }
       rp.cards = normCards;
+      var savedBank = restored.cardBank && restored.cardBank[pi];
+      if (Array.isArray(savedBank)) savedBank.forEach(ensureCardTimer);
     }
 
     this.state = restored;
@@ -6367,6 +6425,7 @@
     }
     if (!found) return { ok: false, reason: '複製元カードがありません。' };
     var res = this._giveCard(p, found.id, false, 'ダビング駅');
+    if (res.ok && found.turnsLeft) res.card.turnsLeft = found.turnsLeft;
     var def = getCardDef(found);
     return res && res.ok ? { ok: true, card: res.card || found, cardName: def ? def.name : found.id } : { ok: false, reason: '複製できませんでした。' };
   };
@@ -7195,17 +7254,8 @@
       if (pickedC) {
         amountLost = roundToHundred(pickedC.price * 2);
         p.money -= amountLost;
-        var displacedName = '';
-        if (Array.isArray(p.cards) && p.cards.length >= this._getMaxCards()) {
-          for (var dbi = 0; dbi < p.cards.length; dbi++) {
-            var dbDef = getCardDef(p.cards[dbi]);
-            if (!dbDef || !dbDef.isDevil) {
-              displacedName = (dbDef && dbDef.name) || p.cards[dbi].id;
-              break;
-            }
-          }
-        }
         var dbGive = this._giveCard(p, pickedC.id, true, '貧乏神');
+        var displacedName = dbGive.replacedName;
         if (dbGive && dbGive.replaced && displacedName) {
           detailText = '「' + pickedC.name + '」を定価の2倍（' + amountLost + '万円）で買ってきたなのねん！（袋が満杯のため「' + displacedName + '」と入れ替わった！）';
         } else if (dbGive && dbGive.overflow && !dbGive.ok) {
@@ -7345,23 +7395,15 @@
     } else if (actId === 'king_buy_garbage') {
       amountLost = roundToHundred(5500 * scale);
       p.money -= amountLost;
-      var garbagePool = ['mini_devil', 'devil', 'king_devil'];
-      var garbageAdded = [];
-      for (var gb = 0; gb < 2; gb++) {
-        var gCid = garbagePool[Math.floor(Math.random() * garbagePool.length)];
-        var gRes = this._giveCard(p, gCid, true, '貧乏神');
-        if (gRes && gRes.def) garbageAdded.push(gRes.def.name);
-      }
-      detailText = '超高額ゴミカード強制購入！！ ' + amountLost + '万円を奪われ【' + (garbageAdded.join('・') || 'デビルカード') + '】を押し付けられた！！';
+      detailText = '超高額ゴミカード強制購入！ ' + amountLost + '万円を奪われた！';
+      detailText += this._giveDevilCards(p, 2, true);
     } else if (actId === 'king_destroy_all_cards') {
       var wiped = p.cards.length;
       p.cards = [];
       this._syncPlayerFlags(p);
       detailText = '全カード破棄！！持っていたカード ' + wiped + '枚がすべて灰になった！！';
     } else if (actId === 'devil_party' || actId === 'replace_devil') {
-      var devPool = ['mini_devil', 'devil', 'king_devil'];
-      for (var dv = 0; dv < 3; dv++) this._giveCard(p, devPool[dv % devPool.length], true, '貧乏神');
-      detailText = 'デビルパーティー開宴！！カード袋にデビル系カードが詰め込まれた！！';
+      detailText = (actId === 'devil_party' ? 'デビルパーティー開宴！' : 'デビルカード増殖！') + this._giveDevilCards(p, 3, false);
     } else if (actId === 'force_warp') {
       var bEnter = this.enterBombirasPlanet(p.idx);
       detailText = '「ボンビラス星ツアーへようこそ！！」所持カード' + (bEnter && bEnter.wipedCards ? (bEnter.wipedCards + '枚を没収され、') : 'を没収され、') + '極悪赤字の星『ボンビラス星』へ連行された！！';
@@ -7686,43 +7728,6 @@
     }
     if (isFarewell) eventLimiter(this.state).oidonMonth = monthNumber(this.state) + 13;
     return { type: 'oidon', playerIdx: p.idx, actionId: act.id, amount: amount, text: text, left: isFarewell, isFarewell: isFarewell, goalEvent: goalEvent, heroEntranceEvent: heroEntranceEvent };
-  };
-
-  var _origRunPassiveCards = Engine.prototype._runPassiveCards;
-  Engine.prototype._runPassiveCards = function (p) {
-    this._ensureSwitchState();
-    var isZek = !!(p && ((p.zekkochoTurns > 0) || (p.buffs && (p.buffs.zekkochoTurns > 0 || p.buffs.chouZekkochoTurns > 0))));
-    var purgedDevils = [];
-    if (isZek && p && Array.isArray(p.cards)) {
-      for (var i = p.cards.length - 1; i >= 0; i--) {
-        var cd = p.cards[i];
-        var cdDef = getCardDef(cd);
-        if (cd && ((cdDef && (cdDef.category === 'devil' || cdDef.isDevil)) || cd.id === 'devil' || cd.id === 'mini_devil' || cd.id === 'king_devil')) {
-          purgedDevils.push((cdDef && cdDef.name) || cd.id);
-          p.cards.splice(i, 1);
-        }
-      }
-      if (purgedDevils.length > 0) this._syncPlayerFlags(p);
-    }
-    var evolvedToMichael = false;
-    var michaelGain = 0;
-    if (p && Array.isArray(p.cards)) {
-      for (var k = 0; k < p.cards.length; k++) {
-        if (p.cards[k].id === 'angel' && Math.random() < 0.025) {
-          p.cards[k].id = 'michael';
-          evolvedToMichael = true;
-        } else if (p.cards[k].id === 'michael') {
-          michaelGain += roundToHundred(2800 + (this.state.currentYear || 1) * 900);
-        }
-      }
-      if (michaelGain > 0) p.money += michaelGain;
-    }
-    var baseRes = _origRunPassiveCards ? _origRunPassiveCards.call(this, p) : [];
-    if (!Array.isArray(baseRes)) baseRes = baseRes ? [baseRes] : [];
-    if (purgedDevils.length > 0) baseRes.push({ type: 'zekkocho_purge', playerIdx: p.idx, text: '絶好調の黄金オーラで【' + purgedDevils.join('・') + '】が消滅した！' });
-    if (evolvedToMichael) baseRes.push({ type: 'angel_evolve', playerIdx: p.idx, text: 'エンジェルが神聖なる「ミカエルカード」へ進化した！！' });
-    if (michaelGain > 0) baseRes.push({ type: 'michael_bonus', playerIdx: p.idx, amount: michaelGain, text: 'ミカエルカードの神聖ボーナス ' + michaelGain + '万円を獲得！' });
-    return baseRes;
   };
 
   Engine.prototype.acceptHero = function (playerIdx, stationId) {
@@ -8125,9 +8130,11 @@
     if (ps.length === 0) return [];
     var self = this;
     var pickMax = function (fn, label, unit) {
-      var best = ps[0], val = fn(ps[0]);
-      for (var i = 1; i < ps.length; i++) { var v = fn(ps[i]); if (v > val) { val = v; best = ps[i]; } }
-      return { title: label, winner: best.name, color: best.color, value: val + unit };
+      var values = ps.map(fn), val = Math.max.apply(null, values);
+      if (!(val > 0)) return null;
+      var tied = ps.filter(function (_, i) { return values[i] === val; });
+      return { title: label, winner: tied.map(function (p) { return p.name; }).join('・'),
+        color: tied[0].color, value: unit === '万円' ? Momo.Util.formatMoney(val) : val + unit };
     };
     return [
       pickMax(function (p) { return (p.stats && p.stats.goals) || 0; }, '目的地最多到着王', '回'),
@@ -8138,7 +8145,7 @@
       pickMax(function (p) { return (p.stats && p.stats.bombyDamage) || 0; }, 'ボンビー被害総額王', '万円'),
       pickMax(function (p) { return (p.stats && p.stats.ginjiLost) || 0; }, 'スリの銀次カモられ賞', '万円'),
       pickMax(function (p) { return (p.stats && p.stats.ginjiBlocked) || 0; }, '防犯・銀次撃退賞', '回')
-    ];
+    ].filter(Boolean);
   };
 
   var _origExportState2 = Engine.prototype.exportState;
